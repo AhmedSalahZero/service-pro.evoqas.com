@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Concerns\PlanHelpers;
+use App\Jobs\RecalculateAllocationsJob;
 use App\Models\Company;
 use App\Models\FinancialAnnualPlan;
 use App\Models\PlanActual;
@@ -235,6 +236,8 @@ class EnterActualsController extends Controller
             $plan->update(['has_actuals' => true]);
         });
 
+        RecalculateAllocationsJob::dispatch($plan->id);
+
         return redirect()
             ->route('company.plans.actuals', [$company->id, $plan->id])
             ->with('success', 'Actuals saved successfully.');
@@ -324,6 +327,8 @@ class EnterActualsController extends Controller
 
             $plan->update(['has_actuals' => true]);
         });
+
+        RecalculateAllocationsJob::dispatch($plan->id);
 
         return response()->json([
             'message'         => 'Actuals imported successfully.',

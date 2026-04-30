@@ -35,6 +35,7 @@ use App\Http\Controllers\ExpenseDataEditorController;
 use App\Http\Controllers\ContractDataEditorController;
 use App\Http\Controllers\BusinessUnitPLController;
 use App\Http\Controllers\CompanySubscriptionStatusController;
+use App\Http\Controllers\PlanAllocationController;
 
 // ══════════════════════════════════════════════════════
 // PUBLIC — Welcome / Login redirect
@@ -83,6 +84,10 @@ Route::middleware(['auth', 'verified', 'subscription.active'])->group(function (
     Route::prefix('api/companies/{company}/plans')->name('api.company.plans.')->group(function () {
         Route::get('/{plan}/actuals/template/download', [EnterActualsController::class, 'downloadTemplate'])->name('actuals.template.download');
         Route::post('/{plan}/actuals/template/import',  [EnterActualsController::class, 'importTemplate'])  ->name('actuals.template.import');
+        Route::get('/{plan}/allocations', [PlanAllocationController::class, 'overview'])->name('allocations.overview');
+        Route::get('/{plan}/allocations/{row}', [PlanAllocationController::class, 'cell'])->name('allocations.cell');
+        Route::post('/{plan}/allocations/{row}', [PlanAllocationController::class, 'save'])->name('allocations.save');
+        Route::delete('/{plan}/allocations/{row}', [PlanAllocationController::class, 'reset'])->name('allocations.reset');
     });
 
     // ══════════════════════════════════════════════════════

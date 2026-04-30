@@ -812,6 +812,9 @@ async function startImport() {
     importProgress.value = 100
     importNotice.type = 'success'
     importNotice.message = `${response.data.message} ${response.data.imported_rows} rows updated.`
+    window.dispatchEvent(new CustomEvent('actuals-imported', {
+      detail: { companyId: props.company.id, planId: props.plan.id },
+    }))
     selectedFile.value = null
     if (fileInput.value) fileInput.value.value = ''
     router.reload({ preserveScroll: true })

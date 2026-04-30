@@ -221,6 +221,13 @@
                           <!-- Action buttons row — shown as soon as sales projection is done -->
                           <div v-if="plan.has_sales_projection" class="flex items-center gap-2 mt-2 flex-wrap">
 
+                            <!-- Allocation -->
+                            <button @click="openAllocationOverview(plan)"
+                              class="inline-flex items-center gap-1.5 text-[11px] font-semibold px-3 py-1.5 rounded-md transition-all hover:opacity-90"
+                              style="background:rgba(72,196,216,0.12); color:#48C4D8; border:1px solid rgba(72,196,216,0.3);">
+                              📊 Allocation
+                            </button>
+
                             <!-- Enter Actuals -->
                             <Link :href="route('company.plans.actuals', { company: company.id, plan: plan.id })"
                               class="inline-flex items-center gap-1.5 text-[11px] font-semibold px-3 py-1.5 rounded-md transition-all hover:opacity-90"
@@ -542,6 +549,166 @@
       </div>
     </Transition>
 
+    <!-- ══ ALLOCATION OVERVIEW MODAL ═══════════════════════════════ -->
+    <Transition name="modal">
+      <div v-if="allocationModal.show" class="fixed inset-0 z-50 flex items-center justify-center p-4"
+        style="background:rgba(0,0,0,0.72);">
+        <div class="fv-modal rounded-xl w-full max-w-6xl max-h-[88vh] overflow-hidden flex flex-col">
+          <div class="px-6 py-4 border-b fv-border flex items-center justify-between gap-4">
+            <div>
+              <h3 class="text-base font-bold fv-text-primary">Allocation — {{ allocationModal.plan?.name }}</h3>
+              <p class="text-xs fv-text-muted mt-0.5">Distribute actual expense values across business units.</p>
+            </div>
+            <button @click="allocationModal.show = false" class="fv-action-btn w-8 h-8 rounded-lg">×</button>
+          </div>
+
+          <div v-if="allocationStore.loading && !allocationStore.overview" class="p-8 text-center fv-text-muted text-sm">
+            Loading allocations…
+          </div>
+
+          <div v-else-if="allocationStore.error" class="m-6 rounded-lg px-4 py-3 text-sm"
+            style="background:rgba(248,113,113,.12);color:#f87171;border:1px solid rgba(248,113,113,.35);">
+            {{ allocationStore.error }}
+          </div>
+
+          <div v-else class="overflow-auto p-6">
+            <div v-if="!allocationStore.overview?.business_units?.length"
+              class="rounded-lg px-4 py-3 text-sm"
+              style="background:rgba(186,117,23,.12);color:var(--fv-gold);border:1px solid var(--fv-gold-border);">
+              No business units found. Add business unit names in Company Settings first.
+            </div>
+
+            <table v-else class="w-full text-sm" style="min-width:1300px;border-collapse:separate;border-spacing:0;">
+              <thead>
+                <tr style="background:rgba(255,255,255,.03);">
+                  <th class="text-left sticky left-0 z-10 px-4 py-3 text-[11px] font-semibold fv-text-muted uppercase tracking-wider"
+                    style="background:var(--fv-bg-card);border-bottom:1px solid var(--fv-border);min-width:260px;">
+                    Expense / Row
+                  </th>
+                  <th v-for="month in allocationStore.overview?.months ?? []" :key="month.date"
+                    class="text-center px-3 py-3 text-[11px] font-semibold fv-text-muted uppercase tracking-wider"
+                    style="border-bottom:1px solid var(--fv-border);min-width:120px;">
+                    {{ month.label }}
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="row in allocationStore.overview?.rows ?? []" :key="row.id" class="border-b fv-border">
+                  <td class="sticky left-0 z-10 px-4 py-3 text-xs font-semibold fv-text-primary"
+                    style="background:var(--fv-bg-card);border-bottom:1px solid var(--fv-border);">
+                    {{ row.label }}
+                  </td>
+                  <td v-for="cell in row.months" :key="cell.month" class="px-3 py-2 text-center"
+                    style="border-bottom:1px solid var(--fv-border);">
+                    <button @click="openAllocationCell(row, cell)"
+                      class="w-full rounded-lg px-2 py-2 transition-all hover:opacity-90"
+                      :style="allocationCellStyle(cell.status)">
+                      <span class="inline-flex items-center justify-center gap-1 text-[11px] font-bold">
+                        <span :style="`width:7px;height:7px;border-radius:999px;display:inline-block;background:${allocationDotColor(cell.status)};`"></span>
+                        {{ allocationStatusLabel(cell.status) }}
+                      </span>
+                      <span class="block text-[10px] mt-1 fv-text-muted">{{ fmtMoney(cell.actual_value) }}</span>
+                    </button>
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </Transition>
+
+    <!-- ══ BUSINESS UNIT ALLOCATION MODAL ═══════════════════════════ -->
+    <Transition name="modal">
+      <div v-if="allocationCellModal.show" class="fixed inset-0 z-[60] flex items-center justify-center p-4"
+        style="background:rgba(0,0,0,0.76);">
+        <div class="fv-modal rounded-xl w-full max-w-3xl overflow-hidden">
+          <div class="px-6 py-4 border-b fv-border flex items-start justify-between gap-4">
+            <div>
+              <h3 class="text-base font-bold fv-text-primary">{{ allocationCellModal.row?.label }} — {{ allocationCellModal.month?.label }}</h3>
+              <p class="text-xs fv-text-muted mt-1">
+                Actual Value: <strong style="color:var(--fv-cyan);">{{ fmtMoney(allocationActualValue) }} {{ allocationModal.plan?.study_currency }}</strong>
+              </p>
+            </div>
+            <button @click="allocationCellModal.show = false" class="fv-action-btn w-8 h-8 rounded-lg">×</button>
+          </div>
+
+          <div class="p-6 space-y-4">
+            <div v-if="allocationActualValue <= 0" class="rounded-lg px-4 py-3 text-xs"
+              style="background:rgba(186,117,23,.12);color:var(--fv-gold);border:1px solid var(--fv-gold-border);">
+              No actual value entered for this cell. Percentages will be saved but amounts will be 0.
+            </div>
+
+            <div v-if="allocationValidationError" class="rounded-lg px-4 py-3 text-xs"
+              style="background:rgba(248,113,113,.12);color:#f87171;border:1px solid rgba(248,113,113,.35);">
+              {{ allocationValidationError }}
+            </div>
+
+            <table class="w-full text-sm">
+              <thead>
+                <tr class="border-b fv-border">
+                  <th class="text-left py-2 text-[11px] font-semibold fv-text-muted uppercase tracking-wider">Business Unit</th>
+                  <th class="text-right py-2 text-[11px] font-semibold fv-text-muted uppercase tracking-wider w-36">Percentage (%)</th>
+                  <th class="text-right py-2 text-[11px] font-semibold fv-text-muted uppercase tracking-wider w-36">Amount</th>
+                  <th class="text-center py-2 text-[11px] font-semibold fv-text-muted uppercase tracking-wider w-24">Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="(allocation, index) in allocationDraft" :key="allocation.business_unit_id" class="border-b fv-border">
+                  <td class="py-3 fv-text-primary font-semibold">
+                    {{ allocation.business_unit_name }}
+                    <span v-if="isLastAllocationRow(index)" class="ml-2 text-[10px] font-bold px-2 py-0.5 rounded-full"
+                      style="background:rgba(255,255,255,.08);color:var(--fv-text-muted);border:1px solid var(--fv-border);">
+                      Auto
+                    </span>
+                  </td>
+                  <td class="py-3 text-right">
+                    <input v-if="!isLastAllocationRow(index)" type="number" min="0" max="100" step="0.01"
+                      :value="allocation.percentage"
+                      @input="setAllocationPercentage(index, $event.target.value)"
+                      class="fv-input rounded-lg px-3 py-2 text-right text-xs w-28"
+                      :style="manualSumExceeds100 ? 'border-color:rgba(248,113,113,.7);color:#f87171;' : ''" />
+                    <span v-else class="inline-flex justify-end rounded-lg px-3 py-2 text-xs w-28"
+                      style="background:rgba(255,255,255,.05);color:var(--fv-text-muted);border:1px solid var(--fv-border);">
+                      {{ allocation.percentage.toFixed(2) }}
+                    </span>
+                  </td>
+                  <td class="py-3 text-right font-mono text-xs" style="color:var(--fv-cyan);">
+                    {{ fmtMoney(allocation.amount) }}
+                  </td>
+                  <td class="py-3 text-center">
+                    {{ isLastAllocationRow(index) ? '🔒' : allocation.percentage > 0 ? '✅' : '⚠️' }}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
+
+            <div>
+              <div class="flex items-center justify-between text-xs mb-2">
+                <span class="font-semibold fv-text-primary">Total: {{ allocationTotalPct.toFixed(2) }}% of {{ fmtMoney(allocationActualValue) }}</span>
+                <span :style="`color:${allocationTotalColor};`">{{ allocationTotalStatus }}</span>
+              </div>
+              <div class="h-2 rounded-full overflow-hidden" style="background:rgba(255,255,255,.08);">
+                <div :style="`height:100%;width:${Math.min(allocationTotalPct, 100)}%;background:${allocationTotalColor};transition:width .2s;`"></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="px-6 py-4 border-t fv-border flex justify-between gap-3">
+            <button @click="resetAllocationDraft" class="fv-btn-secondary text-sm font-medium px-4 py-2 rounded-lg">Reset</button>
+            <div class="flex gap-3">
+              <button @click="allocationCellModal.show = false" class="fv-btn-secondary text-sm font-medium px-4 py-2 rounded-lg">Cancel</button>
+              <button @click="saveAllocationCell" :disabled="!!allocationValidationError || allocationStore.saving"
+                class="text-sm font-semibold px-5 py-2 rounded-lg text-white transition-all disabled:opacity-40"
+                style="background:var(--fv-blue); border:1px solid var(--fv-blue-border);">
+                {{ allocationStore.saving ? 'Saving…' : 'Save Allocation' }}
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </Transition>
+
     <!-- ══ DELETE MODAL ══════════════════════════════════════════════ -->
     <Transition name="modal">
       <div v-if="deleteModal.show" class="fixed inset-0 z-50 flex items-center justify-center p-4"
@@ -572,15 +739,18 @@
 </template>
 
 <script setup>
-import { ref, computed, reactive, nextTick } from 'vue'
+import { ref, computed, reactive, nextTick, watch } from 'vue'
 import { Head, Link, router } from '@inertiajs/vue3'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
+import { useAllocationStore } from '@/stores/allocations'
 
 const props = defineProps({
   company:   Object,
   plans:     Array,
   readiness: Object,
 })
+
+const allocationStore = useAllocationStore()
 
 // ── Stage label map ─────────────────────────────────────────────
 const stageLabelMap = {
@@ -729,6 +899,144 @@ function submitCreateModified() {
       onError:   () => { createModifiedModal.loading = false },
     }
   )
+}
+
+// ── Allocation modals ───────────────────────────────────────────
+const allocationModal = reactive({ show: false, plan: null })
+const allocationCellModal = reactive({ show: false, row: null, month: null })
+const allocationDraft = ref([])
+const allocationActualValue = ref(0)
+
+async function openAllocationOverview(plan) {
+  allocationModal.plan = plan
+  allocationModal.show = true
+  allocationCellModal.show = false
+  await allocationStore.loadOverview(props.company.id, plan.id)
+}
+
+async function openAllocationCell(row, month) {
+  allocationCellModal.row = row
+  allocationCellModal.month = month
+  allocationCellModal.show = true
+
+  const cell = await allocationStore.loadCell(props.company.id, allocationModal.plan.id, row.id, month.month)
+  allocationActualValue.value = Number(cell.actual_value || 0)
+  allocationDraft.value = cell.allocations.map((allocation, index, arr) => ({
+    ...allocation,
+    percentage: Number(allocation.percentage || 0),
+    amount: Number(allocation.amount || 0),
+    is_auto_calculated: index === arr.length - 1,
+  }))
+  recalculateAllocationDraft()
+}
+
+function isLastAllocationRow(index) {
+  return index === allocationDraft.value.length - 1
+}
+
+function setAllocationPercentage(index, value) {
+  const pct = Math.max(0, Math.min(100, Number.parseFloat(value) || 0))
+  allocationDraft.value[index].percentage = pct
+  recalculateAllocationDraft()
+}
+
+function recalculateAllocationDraft() {
+  if (!allocationDraft.value.length) return
+
+  const manualSum = allocationDraft.value
+    .slice(0, -1)
+    .reduce((sum, allocation) => sum + (Number(allocation.percentage) || 0), 0)
+  const last = allocationDraft.value[allocationDraft.value.length - 1]
+  last.percentage = Math.max(0, 100 - manualSum)
+  last.is_auto_calculated = true
+
+  allocationDraft.value = allocationDraft.value.map(allocation => ({
+    ...allocation,
+    amount: roundMoney(allocationActualValue.value * (Number(allocation.percentage) || 0) / 100),
+  }))
+}
+
+watch(allocationActualValue, recalculateAllocationDraft)
+
+const manualSumExceeds100 = computed(() =>
+  allocationDraft.value.slice(0, -1).reduce((sum, allocation) => sum + (Number(allocation.percentage) || 0), 0) > 100.01
+)
+
+const allocationTotalPct = computed(() =>
+  allocationDraft.value.reduce((sum, allocation) => sum + (Number(allocation.percentage) || 0), 0)
+)
+
+const allocationValidationError = computed(() => {
+  if (manualSumExceeds100.value) return 'Manual percentages cannot exceed 100%.'
+  if (allocationDraft.value.some(allocation => Number(allocation.percentage) < 0)) return 'Percentages cannot be negative.'
+  if (allocationDraft.value.some(allocation => Number(allocation.percentage) > 100)) return 'No individual percentage can exceed 100%.'
+  if (Math.abs(allocationTotalPct.value - 100) > 0.01) return 'Allocation total must be 100%.'
+  return ''
+})
+
+const allocationTotalColor = computed(() => {
+  if (allocationTotalPct.value > 100.01) return '#f87171'
+  if (Math.abs(allocationTotalPct.value - 100) <= 0.01) return '#34d399'
+  return '#fbbf24'
+})
+
+const allocationTotalStatus = computed(() => {
+  if (allocationTotalPct.value > 100.01) return 'Over allocated'
+  if (Math.abs(allocationTotalPct.value - 100) <= 0.01) return 'Fully allocated'
+  return 'Partially allocated'
+})
+
+function resetAllocationDraft() {
+  allocationDraft.value = allocationDraft.value.map((allocation, index, arr) => ({
+    ...allocation,
+    percentage: 0,
+    amount: 0,
+    is_auto_calculated: index === arr.length - 1,
+  }))
+}
+
+async function saveAllocationCell() {
+  if (allocationValidationError.value) return
+
+  await allocationStore.saveCell(props.company.id, allocationModal.plan.id, allocationCellModal.row.id, {
+    month: allocationCellModal.month.month,
+    allocations: allocationDraft.value.map(allocation => ({
+      business_unit_id: allocation.business_unit_id,
+      percentage: allocation.percentage,
+      is_auto_calculated: allocation.is_auto_calculated,
+    })),
+  })
+  allocationCellModal.show = false
+}
+
+function allocationStatusLabel(status) {
+  if (status === 'full') return '✓ Allocated'
+  if (status === 'partial') return '⚠ Partial'
+  if (status === 'over') return 'Over'
+  return 'Allocate'
+}
+
+function allocationDotColor(status) {
+  if (status === 'full') return '#34d399'
+  if (status === 'partial') return '#fbbf24'
+  if (status === 'over') return '#f87171'
+  return 'rgba(148,163,184,.8)'
+}
+
+function allocationCellStyle(status) {
+  if (status === 'full') return 'background:rgba(16,185,129,.1);color:#34d399;border:1px solid rgba(16,185,129,.3);'
+  if (status === 'partial') return 'background:rgba(245,158,11,.1);color:#fbbf24;border:1px solid rgba(245,158,11,.3);'
+  if (status === 'over') return 'background:rgba(248,113,113,.1);color:#f87171;border:1px solid rgba(248,113,113,.3);'
+  return 'background:rgba(255,255,255,.04);color:var(--fv-text-muted);border:1px solid var(--fv-border);'
+}
+
+function roundMoney(value) {
+  return Math.round((Number(value) || 0) * 100) / 100
+}
+
+function fmtMoney(value) {
+  const number = Number(value) || 0
+  return number.toLocaleString('en-US', { maximumFractionDigits: 2 })
 }
 
 // ── Delete modal ───────────────────────────────────────────────
