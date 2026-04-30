@@ -9,9 +9,21 @@ use App\Models\PlanActual;
 use App\Models\PlanSelectedCustomer;
 use App\Models\PlanSelectedServiceItem;
 use Carbon\Carbon;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Inertia\Inertia;
+use PhpOffice\PhpSpreadsheet\Cell\Coordinate;
+use PhpOffice\PhpSpreadsheet\Cell\DataValidation;
+use PhpOffice\PhpSpreadsheet\IOFactory;
+use PhpOffice\PhpSpreadsheet\Spreadsheet;
+use PhpOffice\PhpSpreadsheet\Style\Alignment;
+use PhpOffice\PhpSpreadsheet\Style\Border;
+use PhpOffice\PhpSpreadsheet\Style\Fill;
+use PhpOffice\PhpSpreadsheet\Style\Protection;
+use PhpOffice\PhpSpreadsheet\Writer\Xlsx;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 /**
  * EnterActualsController
@@ -226,6 +238,395 @@ class EnterActualsController extends Controller
         return redirect()
             ->route('company.plans.actuals', [$company->id, $plan->id])
             ->with('success', 'Actuals saved successfully.');
+    }
+
+    public function downloadTemplate(Company $company, FinancialAnnualPlan $plan): StreamedResponse
+    {
+        $this->authorizePlan($company, $plan);
+
+        $monthLabels = $this->buildMonthLabels($plan, 'M Y');
+        $rows        = $this->buildImportableActualRows($plan);
+        $spreadsheet = $this->buildActualsTemplateWorkbook($company, $plan, $monthLabels, $rows);
+        $filename    = $this->templateFilename($company, $plan);
+
+        $response = new StreamedResponse(function () use ($spreadsheet) {
+            (new Xlsx($spreadsheet))->save('php://output');
+        });
+
+        $response->headers->set('Content-Type', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet');
+        $response->headers->set('Content-Disposition', "attachment; filename=\"{$filename}\"");
+        $response->headers->set('Cache-Control', 'max-age=0');
+
+        return $response;
+    }
+
+    public function importTemplate(Request $request, Company $company, FinancialAnnualPlan $plan): JsonResponse
+    {
+        $this->authorizePlan($company, $plan);
+
+        $request->validate([
+            'file' => 'required|file|mimes:xlsx,xls|max:10240',
+        ]);
+
+        $monthCount     = count($this->buildMonthLabels($plan));
+        $metadataStart  = $monthCount + 2;
+        $spreadsheet    = IOFactory::load($request->file('file')->getRealPath());
+        $sheet          = $spreadsheet->getSheetByName('Actuals Template') ?? $spreadsheet->getActiveSheet();
+        $highestRow     = $sheet->getHighestDataRow();
+        $errors         = [];
+        $parsedRows     = [];
+
+        for ($rowNumber = 5; $rowNumber <= $highestRow; $rowNumber++) {
+            $rowType = (string) $sheet->getCellByColumnAndRow($metadataStart, $rowNumber)->getValue();
+
+            if ($rowType === '') {
+                continue;
+            }
+
+            $values = [];
+            for ($monthIndex = 0; $monthIndex < $monthCount; $monthIndex++) {
+                $cellValue = $sheet->getCellByColumnAndRow($monthIndex + 2, $rowNumber)->getCalculatedValue();
+
+                if ($cellValue === null || $cellValue === '') {
+                    $cellValue = 0;
+                }
+
+                if (!is_numeric($cellValue) || (float) $cellValue < 0) {
+                    $errors[] = "Row {$rowNumber}, {$sheet->getCellByColumnAndRow($monthIndex + 2, 4)->getValue()} must be a number greater than or equal to 0.";
+                    continue 2;
+                }
+
+                $values[] = (float) $cellValue;
+            }
+
+            $parsedRows[] = [
+                'row_number' => $rowNumber,
+                'row_type'   => $rowType,
+                'values'     => $values,
+            ];
+        }
+
+        if ($errors !== []) {
+            return response()->json([
+                'message' => 'Import failed. Please fix the highlighted workbook values and try again.',
+                'errors'  => $errors,
+            ], 422);
+        }
+
+        DB::transaction(function () use ($sheet, $metadataStart, $plan, $parsedRows) {
+            foreach ($parsedRows as $parsedRow) {
+                if ($parsedRow['row_type'] === 'revenue') {
+                    $this->persistRevenueImportRow($sheet, $parsedRow['row_number'], $metadataStart, $plan, $parsedRow['values']);
+                } elseif ($parsedRow['row_type'] === 'section') {
+                    $this->persistSectionImportRow($sheet, $parsedRow['row_number'], $metadataStart, $plan, $parsedRow['values']);
+                }
+            }
+
+            $plan->update(['has_actuals' => true]);
+        });
+
+        return response()->json([
+            'message'         => 'Actuals imported successfully.',
+            'imported_rows'   => count($parsedRows),
+            'imported_values' => count($parsedRows) * $monthCount,
+        ]);
+    }
+
+    private function buildActualsTemplateWorkbook(Company $company, FinancialAnnualPlan $plan, array $monthLabels, array $rows): Spreadsheet
+    {
+        $spreadsheet = new Spreadsheet();
+        $spreadsheet->getProperties()
+            ->setCreator('ZAVERO Service Pro')
+            ->setCompany($company->name)
+            ->setTitle("Actuals Template - {$plan->name}");
+
+        $sheet = $spreadsheet->getActiveSheet();
+        $sheet->setTitle('Actuals Template');
+
+        $visibleLastColumn = Coordinate::stringFromColumnIndex(count($monthLabels) + 1);
+        $metadataStart     = count($monthLabels) + 2;
+        $metadataHeaders   = [
+            'row_type', 'section_id', 'entity_key', 'customer_id', 'service_item_id',
+            'is_new_customer', 'new_customer_slot', 'new_customer_name',
+        ];
+        $metadataLastColumn = Coordinate::stringFromColumnIndex($metadataStart + count($metadataHeaders) - 1);
+
+        $sheet->mergeCells("A1:{$visibleLastColumn}1");
+        $sheet->mergeCells("A2:{$visibleLastColumn}2");
+        $sheet->setCellValue('A1', $company->name);
+        $sheet->setCellValue('A2', $plan->name);
+        $sheet->setCellValue('A4', 'Row Name');
+
+        foreach ($monthLabels as $index => $label) {
+            $sheet->setCellValueByColumnAndRow($index + 2, 4, $label);
+        }
+
+        foreach ($metadataHeaders as $index => $header) {
+            $sheet->setCellValueByColumnAndRow($metadataStart + $index, 4, $header);
+        }
+
+        $bodyStartRow = 5;
+        foreach ($rows as $index => $row) {
+            $excelRow = $bodyStartRow + $index;
+            $sheet->setCellValueByColumnAndRow(1, $excelRow, $row['label']);
+
+            foreach ($monthLabels as $monthIndex => $unused) {
+                $sheet->setCellValueByColumnAndRow(
+                    $monthIndex + 2,
+                    $excelRow,
+                    (float) ($row['values'][$monthIndex] ?? 0)
+                );
+            }
+
+            $metadata = [
+                $row['row_type'],
+                $row['section_id'] ?? '',
+                $row['entity_key'] ?? '',
+                $row['customer_id'] ?? '',
+                $row['service_item_id'] ?? '',
+                !empty($row['is_new_customer']) ? 1 : 0,
+                $row['new_customer_slot'] ?? 0,
+                $row['new_customer_name'] ?? '',
+            ];
+
+            foreach ($metadata as $metaIndex => $value) {
+                $sheet->setCellValueByColumnAndRow($metadataStart + $metaIndex, $excelRow, $value);
+            }
+        }
+
+        $lastRow = max($bodyStartRow, $bodyStartRow + count($rows) - 1);
+
+        $sheet->getStyle("A1:{$visibleLastColumn}2")->applyFromArray([
+            'font' => ['bold' => true, 'size' => 15, 'color' => ['argb' => 'FFFFFFFF']],
+            'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER],
+            'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['argb' => 'FF0C447C']],
+        ]);
+        $sheet->getStyle("A4:{$visibleLastColumn}4")->applyFromArray([
+            'font' => ['bold' => true, 'color' => ['argb' => 'FFFFFFFF']],
+            'alignment' => ['horizontal' => Alignment::HORIZONTAL_CENTER],
+            'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['argb' => 'FF1490A8']],
+            'borders' => ['allBorders' => ['borderStyle' => Border::BORDER_THIN, 'color' => ['argb' => 'FFCBD5E1']]],
+        ]);
+        $sheet->getStyle("A5:A{$lastRow}")->applyFromArray([
+            'font' => ['bold' => true, 'color' => ['argb' => 'FF475569']],
+            'fill' => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['argb' => 'FFE5E7EB']],
+            'protection' => ['locked' => Protection::PROTECTION_PROTECTED],
+        ]);
+        $sheet->getStyle("B5:{$visibleLastColumn}{$lastRow}")->applyFromArray([
+            'font' => ['color' => ['argb' => 'FF0F172A']],
+            'alignment' => ['horizontal' => Alignment::HORIZONTAL_RIGHT],
+            'numberFormat' => ['formatCode' => '#,##0.00'],
+            'protection' => ['locked' => Protection::PROTECTION_UNPROTECTED],
+        ]);
+        $sheet->getStyle("A4:{$visibleLastColumn}{$lastRow}")->applyFromArray([
+            'borders' => ['allBorders' => ['borderStyle' => Border::BORDER_THIN, 'color' => ['argb' => 'FFCBD5E1']]],
+        ]);
+
+        for ($row = $bodyStartRow; $row <= $lastRow; $row++) {
+            if ($row % 2 === 0) {
+                $sheet->getStyle("B{$row}:{$visibleLastColumn}{$row}")
+                    ->getFill()
+                    ->setFillType(Fill::FILL_SOLID)
+                    ->getStartColor()
+                    ->setARGB('FFF8FAFC');
+            }
+
+            for ($column = 2; $column <= count($monthLabels) + 1; $column++) {
+                $validation = $sheet->getCellByColumnAndRow($column, $row)->getDataValidation();
+                $validation->setType(DataValidation::TYPE_DECIMAL);
+                $validation->setErrorStyle(DataValidation::STYLE_STOP);
+                $validation->setAllowBlank(false);
+                $validation->setShowInputMessage(true);
+                $validation->setShowErrorMessage(true);
+                $validation->setErrorTitle('Invalid actual value');
+                $validation->setError('Please enter a number greater than or equal to 0.');
+                $validation->setPromptTitle('Actual value');
+                $validation->setPrompt('Enter a number greater than or equal to 0.');
+                $validation->setOperator(DataValidation::OPERATOR_GREATERTHANOREQUAL);
+                $validation->setFormula1('0');
+            }
+        }
+
+        $sheet->getColumnDimension('A')->setWidth(42);
+        for ($column = 2; $column <= count($monthLabels) + 1; $column++) {
+            $sheet->getColumnDimensionByColumn($column)->setWidth(14);
+        }
+        for ($column = $metadataStart; $column < $metadataStart + count($metadataHeaders); $column++) {
+            $sheet->getColumnDimensionByColumn($column)->setVisible(false);
+        }
+
+        $metadataStartColumn = Coordinate::stringFromColumnIndex($metadataStart);
+        $sheet->freezePane('B5');
+        $sheet->getProtection()->setSheet(true);
+        $sheet->getProtection()->setSort(true);
+        $sheet->getProtection()->setInsertRows(true);
+        $sheet->getProtection()->setFormatCells(true);
+        $sheet->getStyle("{$metadataStartColumn}1:{$metadataLastColumn}{$lastRow}")
+            ->getProtection()
+            ->setLocked(Protection::PROTECTION_PROTECTED);
+
+        $spreadsheet->setActiveSheetIndex(0);
+
+        return $spreadsheet;
+    }
+
+    private function buildImportableActualRows(FinancialAnnualPlan $plan): array
+    {
+        $existingRevenue = $this->loadExistingActuals($plan->id, self::SECTION_REVENUE);
+        $revenueRows = $plan->plan_basis === 'by_customer'
+            ? $this->buildByCustomerRows($plan, $existingRevenue)
+            : $this->buildByServiceRows($plan, $existingRevenue);
+
+        $rows = [];
+
+        foreach ($revenueRows as $row) {
+            if (!in_array($row['type'] ?? null, ['customer', 'service_item'], true)) {
+                continue;
+            }
+
+            $rows[] = [
+                'row_type'          => 'revenue',
+                'label'             => $this->revenueImportLabel($row, $plan),
+                'values'            => array_fill(0, 12, 0.0),
+                'customer_id'       => $row['customer_id'] ?? null,
+                'service_item_id'   => $row['service_item_id'],
+                'is_new_customer'   => (bool) ($row['is_new_customer'] ?? false),
+                'new_customer_slot' => (int) ($row['new_customer_slot'] ?? 0),
+                'new_customer_name' => $row['new_customer_name'] ?? null,
+            ];
+        }
+
+        $sectionGroups = [
+            [$this->buildManpowerRows($plan, $this->loadSectionActuals($plan->id, self::SECTION_MANPOWER)), self::SECTION_MANPOWER],
+            [$this->buildExpenseRows($plan, $this->loadSectionActuals($plan->id, self::SECTION_EXPENSE)), self::SECTION_EXPENSE],
+            [$this->buildBonusRows($plan, $this->loadSectionActuals($plan->id, self::SECTION_EXPENSE)), self::SECTION_EXPENSE],
+            [$this->buildOtherRevenueCostRows($plan, $this->loadSectionActuals($plan->id, self::SECTION_EXPENSE)), self::SECTION_EXPENSE],
+            [$this->withSyntheticSectionRows(
+                $this->buildOtherRevenueRows($plan, $this->loadSectionActuals($plan->id, self::SECTION_CASH)),
+                $this->loadSectionActuals($plan->id, self::SECTION_CASH),
+                self::SECTION_CASH,
+                ['cash_lt_dividends' => 'LT Investment Dividends / (Loss)']
+            ), self::SECTION_CASH],
+            [$this->buildCashRows($plan, $this->loadSectionActuals($plan->id, self::SECTION_CASH)), self::SECTION_CASH],
+            [$this->buildBalanceSheetRows($plan, $this->loadSectionActuals($plan->id, self::SECTION_BALANCE_SHEET)), self::SECTION_BALANCE_SHEET],
+        ];
+
+        $seenSectionKeys = [];
+        foreach ($sectionGroups as [$groupRows, $sectionId]) {
+            foreach ($groupRows as $row) {
+                if (empty($row['entity_key']) || isset($seenSectionKeys[$sectionId . ':' . $row['entity_key']])) {
+                    continue;
+                }
+
+                $seenSectionKeys[$sectionId . ':' . $row['entity_key']] = true;
+                $rows[] = [
+                    'row_type'   => 'section',
+                    'section_id' => $sectionId,
+                    'entity_key' => $row['entity_key'],
+                    'label'      => $row['label'] ?? $row['entity_key'],
+                    'values'     => array_fill(0, 12, 0.0),
+                ];
+            }
+        }
+
+        return $rows;
+    }
+
+    private function withSyntheticSectionRows(array $rows, array $actuals, int $sectionId, array $labelsByKey): array
+    {
+        $existing = collect($rows)->pluck('entity_key')->flip();
+
+        foreach ($labelsByKey as $key => $label) {
+            if ($existing->has($key)) {
+                continue;
+            }
+
+            $rows[] = [
+                'entity_key' => $key,
+                'label'      => $label,
+                'months'     => $actuals[$key] ?? array_fill(0, 12, 0.0),
+            ];
+        }
+
+        return $rows;
+    }
+
+    private function revenueImportLabel(array $row, FinancialAnnualPlan $plan): string
+    {
+        if ($plan->plan_basis === 'by_service') {
+            return trim(($row['category_name'] ? $row['category_name'] . ' - ' : '') . $row['service_item_name']);
+        }
+
+        $customer = $row['customer_name'] ?? ('New Customer ' . ($row['new_customer_slot'] ?? ''));
+        $service  = $row['service_item_name'] ?? null;
+
+        return $service ? "{$customer} - {$service}" : $customer;
+    }
+
+    private function persistRevenueImportRow($sheet, int $rowNumber, int $metadataStart, FinancialAnnualPlan $plan, array $values): void
+    {
+        $customerId       = $sheet->getCellByColumnAndRow($metadataStart + 3, $rowNumber)->getValue();
+        $serviceItemId    = (int) $sheet->getCellByColumnAndRow($metadataStart + 4, $rowNumber)->getValue();
+        $isNewCustomer    = (bool) $sheet->getCellByColumnAndRow($metadataStart + 5, $rowNumber)->getValue();
+        $newCustomerSlot  = (int) $sheet->getCellByColumnAndRow($metadataStart + 6, $rowNumber)->getValue();
+        $newCustomerName  = $sheet->getCellByColumnAndRow($metadataStart + 7, $rowNumber)->getValue() ?: null;
+        $customerId       = is_numeric($customerId) && (int) $customerId > 0 ? (int) $customerId : null;
+
+        foreach ($values as $monthIndex => $value) {
+            PlanActual::updateOrCreate(
+                [
+                    'plan_id'           => $plan->id,
+                    'customer_id'       => $customerId,
+                    'service_item_id'   => $serviceItemId,
+                    'is_new_customer'   => $isNewCustomer,
+                    'new_customer_slot' => $newCustomerSlot,
+                    'month'             => $monthIndex + 1,
+                ],
+                [
+                    'new_customer_name' => $newCustomerName,
+                    'quantity'          => 0,
+                    'value'             => $value,
+                ]
+            );
+        }
+    }
+
+    private function persistSectionImportRow($sheet, int $rowNumber, int $metadataStart, FinancialAnnualPlan $plan, array $values): void
+    {
+        $sectionId = (int) $sheet->getCellByColumnAndRow($metadataStart + 1, $rowNumber)->getValue();
+        $entityKey = (string) $sheet->getCellByColumnAndRow($metadataStart + 2, $rowNumber)->getValue();
+
+        if ($entityKey === '') {
+            return;
+        }
+
+        foreach ($values as $monthIndex => $value) {
+            PlanActual::updateOrCreate(
+                [
+                    'plan_id'           => $plan->id,
+                    'customer_id'       => null,
+                    'service_item_id'   => null,
+                    'is_new_customer'   => false,
+                    'new_customer_slot' => $sectionId,
+                    'month'             => $monthIndex + 1,
+                    'new_customer_name' => $entityKey,
+                ],
+                [
+                    'quantity' => 0,
+                    'value'    => $value,
+                ]
+            );
+        }
+    }
+
+    private function templateFilename(Company $company, FinancialAnnualPlan $plan): string
+    {
+        $base = Str::of($company->name . '_' . $plan->name . '_actuals_template')
+            ->lower()
+            ->replaceMatches('/[^a-z0-9]+/', '_')
+            ->trim('_');
+
+        return "{$base}.xlsx";
     }
 
     // ─────────────────────────────────────────────────────────────────
@@ -738,7 +1139,7 @@ class EnterActualsController extends Controller
         return array_fill(0, 12, ['quantity' => 0, 'value' => 0]);
     }
 
-    private function buildMonthLabels(FinancialAnnualPlan $plan): array
+    private function buildMonthLabels(FinancialAnnualPlan $plan, string $format = 'M y'): array
     {
         $labels = [];
         $start  = $plan->start_date
@@ -746,7 +1147,7 @@ class EnterActualsController extends Controller
             : Carbon::create($plan->plan_year, 1, 1);
 
         for ($i = 0; $i < 12; $i++) {
-            $labels[] = $start->copy()->addMonths($i)->format('M y');
+            $labels[] = $start->copy()->addMonths($i)->format($format);
         }
 
         return $labels;

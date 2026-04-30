@@ -80,6 +80,11 @@ Route::middleware(['auth', 'verified', 'subscription.active'])->group(function (
     Route::get('/subscription/status', CompanySubscriptionStatusController::class)
         ->name('subscription.status');
 
+    Route::prefix('api/companies/{company}/plans')->name('api.company.plans.')->group(function () {
+        Route::get('/{plan}/actuals/template/download', [EnterActualsController::class, 'downloadTemplate'])->name('actuals.template.download');
+        Route::post('/{plan}/actuals/template/import',  [EnterActualsController::class, 'importTemplate'])  ->name('actuals.template.import');
+    });
+
     // ══════════════════════════════════════════════════════
     // SUPER ADMIN — Company Management
     // ══════════════════════════════════════════════════════
@@ -336,6 +341,8 @@ Route::middleware(['auth', 'verified', 'subscription.active'])->group(function (
             // Full name: company.plans.actuals / .actuals.save
             Route::get( '/{plan}/actuals', [EnterActualsController::class, 'index'])->name('actuals');
             Route::post('/{plan}/actuals', [EnterActualsController::class, 'save']) ->name('actuals.save');
+            Route::get( '/{plan}/actuals/template/download', [EnterActualsController::class, 'downloadTemplate'])->name('actuals.template.download');
+            Route::post('/{plan}/actuals/template/import',   [EnterActualsController::class, 'importTemplate'])  ->name('actuals.template.import');
 
             // ── Variance Report ───────────────────────────────────
             // Full name: company.plans.variance / .variance-note

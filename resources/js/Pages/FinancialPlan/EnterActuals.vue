@@ -45,6 +45,24 @@
             </div>
 
             <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;">
+              <button @click="downloadTemplate" :disabled="downloadingTemplate"
+                style="display:flex;align-items:center;gap:8px;padding:10px 18px;border-radius:8px;
+                       border:1px solid var(--fv-border);cursor:pointer;font-size:13px;font-weight:700;
+                       transition:opacity .15s;"
+                :style="`background:var(--fv-bg-card);color:var(--fv-cyan);opacity:${downloadingTemplate?'.6':'1'};`">
+                <span v-if="downloadingTemplate">Downloading…</span>
+                <span v-else>📥 Download Template</span>
+              </button>
+
+              <input ref="fileInput" type="file" accept=".xlsx,.xls" style="display:none;" @change="onFileSelected" />
+              <button @click="openFilePicker" :disabled="importingActuals"
+                style="display:flex;align-items:center;gap:8px;padding:10px 18px;border-radius:8px;
+                       border:1px solid var(--fv-gold-border);cursor:pointer;font-size:13px;font-weight:700;
+                       transition:opacity .15s;"
+                :style="`background:var(--fv-gold-dim);color:var(--fv-gold);opacity:${importingActuals?'.6':'1'};`">
+                📤 Upload Actuals
+              </button>
+
               <!-- Monthly / Annual toggle -->
               <div style="display:flex;background:var(--fv-bg-card);border:1px solid var(--fv-border);border-radius:8px;overflow:hidden;">
                 <button v-for="g in ['Monthly','Annual']" :key="g"
@@ -76,6 +94,14 @@
         ✓ {{ $page.props.flash.success }}
       </div>
 
+      <div v-if="importNotice.message"
+        style="margin:16px 24px;padding:12px 18px;border-radius:8px;font-size:13px;"
+        :style="importNotice.type === 'error'
+          ? 'background:rgba(248,113,113,.12);color:#f87171;border:1px solid rgba(248,113,113,.35);'
+          : 'background:rgba(34,197,94,.15);color:#4ade80;border:1px solid rgba(34,197,94,.3);'">
+        {{ importNotice.type === 'error' ? '✗' : '✓' }} {{ importNotice.message }}
+      </div>
+
       <div class="max-w-full px-6 py-6">
 
         <!-- ══ INFO CARD ═════════════════════════════════════════════════════ -->
@@ -91,6 +117,64 @@
               <strong style="color:var(--fv-gold);">Modified Q2</strong> locks Jan–Jun as actuals + Jul–Dec from Modified Q1. &nbsp;·&nbsp;
               <strong style="color:var(--fv-gold);">Modified Q3</strong> locks Jan–Sep as actuals + Oct–Dec from Modified Q2.
             </p>
+          </div>
+        </div>
+
+        <!-- ══ EXCEL IMPORT CARD ════════════════════════════════════════════ -->
+        <div style="background:var(--fv-bg-card);border:1px solid var(--fv-border);border-radius:10px;
+                    padding:14px 20px;margin-bottom:20px;">
+          <div style="display:flex;align-items:flex-start;justify-content:space-between;gap:16px;flex-wrap:wrap;">
+            <div>
+              <p style="font-size:13px;color:var(--fv-text-primary);font-weight:700;margin:0 0 4px;">
+                Excel Import / Export
+              </p>
+              <p style="font-size:12px;color:var(--fv-text-muted);margin:0;line-height:1.7;">
+                Download the protected template, fill the white month cells offline, then upload it to bulk-update actual values.
+              </p>
+            </div>
+            <button @click="startImport" :disabled="!selectedFile || importingActuals"
+              style="display:flex;align-items:center;gap:8px;padding:9px 20px;border-radius:8px;border:none;
+                     cursor:pointer;font-size:13px;font-weight:700;transition:opacity .15s;"
+              :style="`background:var(--fv-blue);color:#fff;opacity:${(!selectedFile || importingActuals)?'.55':'1'};`">
+              <span v-if="importingActuals">Importing…</span>
+              <span v-else>Start Import</span>
+            </button>
+          </div>
+
+          <div v-if="selectedFile"
+            style="margin-top:12px;display:flex;align-items:center;justify-content:space-between;gap:12px;
+                   padding:10px 12px;border-radius:8px;background:var(--fv-bg);border:1px solid var(--fv-border);">
+            <div style="min-width:0;">
+              <p style="font-size:13px;color:var(--fv-text-primary);font-weight:600;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">
+                {{ selectedFile.name }}
+              </p>
+              <p style="font-size:11px;color:var(--fv-text-muted);margin-top:2px;">
+                {{ fileSizeLabel(selectedFile.size) }}
+              </p>
+            </div>
+            <button @click="removeSelectedFile" :disabled="importingActuals"
+              style="width:28px;height:28px;border-radius:999px;border:1px solid var(--fv-border);
+                     background:transparent;color:var(--fv-text-muted);cursor:pointer;font-size:18px;line-height:1;">
+              ×
+            </button>
+          </div>
+
+          <div v-if="importPanelVisible"
+            style="margin-top:12px;border-radius:8px;border:1px solid var(--fv-border);background:var(--fv-bg);overflow:hidden;">
+            <div style="height:4px;background:rgba(72,196,216,.15);">
+              <div :style="`height:4px;width:${importProgress}%;background:var(--fv-cyan);transition:width .2s;`"></div>
+            </div>
+            <div style="padding:12px 14px;">
+              <p style="font-size:12px;font-weight:700;color:var(--fv-text-primary);margin:0 0 8px;">
+                Import Queue
+              </p>
+              <div v-for="step in importSteps" :key="step.key"
+                style="display:flex;align-items:center;gap:8px;font-size:12px;margin-top:6px;"
+                :style="`color:${stepStatusColor(step.status)};`">
+                <span>{{ stepStatusIcon(step.status) }}</span>
+                <span>{{ step.label }}</span>
+              </div>
+            </div>
           </div>
         </div>
 
@@ -558,6 +642,7 @@
 <script setup>
 import { ref, reactive, computed } from 'vue'
 import { Head, router } from '@inertiajs/vue3'
+import axios from 'axios'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
 import PlanNav from '@/Components/Study/PlanNav.vue'
 
@@ -584,12 +669,165 @@ const expandAll     = ref(false)
 const saving        = ref(false)
 const expandedGroups = reactive({})
 const newCustomerNames = reactive({})
+const fileInput = ref(null)
+const selectedFile = ref(null)
+const downloadingTemplate = ref(false)
+const importingActuals = ref(false)
+const importPanelVisible = ref(false)
+const importProgress = ref(0)
+const importNotice = reactive({ type: '', message: '' })
+const importSteps = reactive([
+  { key: 'upload', label: 'Upload workbook', status: 'pending' },
+  { key: 'process', label: 'Validate and process rows', status: 'pending' },
+  { key: 'save', label: 'Save actual values', status: 'pending' },
+])
 
 const tabs = [
   { key: 'pl',   label: '📊 P&L' },
   { key: 'cash', label: '💰 Cash Flow' },
   { key: 'bs',   label: '🏦 Balance Sheet' },
 ]
+
+const templateDownloadUrl = computed(() =>
+  `/api/companies/${props.company.id}/plans/${props.plan.id}/actuals/template/download`
+)
+const templateImportUrl = computed(() =>
+  `/api/companies/${props.company.id}/plans/${props.plan.id}/actuals/template/import`
+)
+
+function setImportStep(key, status) {
+  const step = importSteps.find(item => item.key === key)
+  if (step) step.status = status
+}
+
+function resetImportSteps() {
+  importSteps.forEach(step => { step.status = 'pending' })
+  importProgress.value = 0
+}
+
+function stepStatusIcon(status) {
+  if (status === 'done') return '✓'
+  if (status === 'active') return '…'
+  if (status === 'error') return '✗'
+  return '○'
+}
+
+function stepStatusColor(status) {
+  if (status === 'done') return '#4ade80'
+  if (status === 'active') return 'var(--fv-cyan)'
+  if (status === 'error') return '#f87171'
+  return 'var(--fv-text-muted)'
+}
+
+function fileSizeLabel(bytes) {
+  if (!bytes) return '0 KB'
+  const units = ['B', 'KB', 'MB', 'GB']
+  const exponent = Math.min(Math.floor(Math.log(bytes) / Math.log(1024)), units.length - 1)
+  return `${(bytes / Math.pow(1024, exponent)).toFixed(exponent === 0 ? 0 : 1)} ${units[exponent]}`
+}
+
+function openFilePicker() {
+  fileInput.value?.click()
+}
+
+function onFileSelected(event) {
+  const file = event.target.files?.[0]
+  if (!file) return
+
+  selectedFile.value = file
+  importPanelVisible.value = false
+  resetImportSteps()
+  importNotice.message = ''
+  importNotice.type = ''
+}
+
+function removeSelectedFile() {
+  if (importingActuals.value) return
+  selectedFile.value = null
+  importPanelVisible.value = false
+  resetImportSteps()
+  if (fileInput.value) fileInput.value.value = ''
+}
+
+function downloadFilename(disposition) {
+  const fallback = `${props.company.name}_${props.plan.name}_actuals_template.xlsx`
+    .toLowerCase()
+    .replace(/[^a-z0-9]+/g, '_')
+    .replace(/^_+|_+$/g, '')
+
+  const match = disposition?.match(/filename="?([^"]+)"?/i)
+  return match?.[1] ?? fallback
+}
+
+async function downloadTemplate() {
+  if (downloadingTemplate.value) return
+
+  downloadingTemplate.value = true
+  importNotice.message = ''
+  importNotice.type = ''
+
+  try {
+    const response = await axios.get(templateDownloadUrl.value, { responseType: 'blob' })
+    const url = window.URL.createObjectURL(new Blob([response.data]))
+    const link = document.createElement('a')
+    link.href = url
+    link.download = downloadFilename(response.headers['content-disposition'])
+    document.body.appendChild(link)
+    link.click()
+    link.remove()
+    window.URL.revokeObjectURL(url)
+  } catch (error) {
+    importNotice.type = 'error'
+    importNotice.message = error?.response?.data?.message ?? 'Could not download the actuals template.'
+  } finally {
+    downloadingTemplate.value = false
+  }
+}
+
+async function startImport() {
+  if (!selectedFile.value || importingActuals.value) return
+
+  importingActuals.value = true
+  importPanelVisible.value = true
+  importNotice.message = ''
+  importNotice.type = ''
+  resetImportSteps()
+  setImportStep('upload', 'active')
+
+  const formData = new FormData()
+  formData.append('file', selectedFile.value)
+
+  try {
+    const response = await axios.post(templateImportUrl.value, formData, {
+      headers: { 'Content-Type': 'multipart/form-data' },
+      onUploadProgress: event => {
+        if (!event.total) return
+        importProgress.value = Math.min(35, Math.round((event.loaded / event.total) * 35))
+      },
+    })
+
+    setImportStep('upload', 'done')
+    setImportStep('process', 'done')
+    setImportStep('save', 'done')
+    importProgress.value = 100
+    importNotice.type = 'success'
+    importNotice.message = `${response.data.message} ${response.data.imported_rows} rows updated.`
+    selectedFile.value = null
+    if (fileInput.value) fileInput.value.value = ''
+    router.reload({ preserveScroll: true })
+  } catch (error) {
+    setImportStep('upload', importProgress.value > 0 ? 'done' : 'error')
+    setImportStep('process', 'error')
+    setImportStep('save', 'pending')
+    importProgress.value = Math.max(importProgress.value, 35)
+    importNotice.type = 'error'
+    importNotice.message = error?.response?.data?.errors?.[0]
+      ?? error?.response?.data?.message
+      ?? 'Could not import actuals from the selected workbook.'
+  } finally {
+    importingActuals.value = false
+  }
+}
 
 // ── Display columns ───────────────────────────────────────────────────────────
 const displayCols = computed(() => {
