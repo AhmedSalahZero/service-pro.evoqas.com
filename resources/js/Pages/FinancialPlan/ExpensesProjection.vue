@@ -594,9 +594,10 @@
                       <button type="button" @click.stop="row.applied_department_ids = row.applied_department_ids.filter(x => x !== dId)" style="color:#48C4D8;">×</button>
                     </span>
                   </div>
-                  <div v-if="openDropdown === row._id + '-dept'"
+                 <div v-if="openDropdown === row._id + '-dept'"
                     class="absolute left-0 right-0 mt-1 rounded-lg shadow-xl z-50"
-                    style="background:var(--fv-bg-card); border:1px solid var(--fv-border);">
+                    style="background:var(--fv-bg-card); border:1px solid var(--fv-border);"
+                    @click.stop>
                     <label v-for="dept in departments" :key="dept.id"
                       class="flex items-center gap-2 px-3 py-1.5 cursor-pointer text-xs hover:bg-opacity-80"
                       style="color:var(--fv-text-primary);">
@@ -620,9 +621,10 @@
                       <button type="button" @click.stop="row.applied_title_ids = row.applied_title_ids.filter(x => x !== tId)" style="color:#48C4D8;">×</button>
                     </span>
                   </div>
-                  <div v-if="openDropdown === row._id + '-title'"
+                 <div v-if="openDropdown === row._id + '-title'"
                     class="absolute left-0 right-0 mt-1 rounded-lg shadow-xl z-50"
-                    style="background:var(--fv-bg-card); border:1px solid var(--fv-border);">
+                    style="background:var(--fv-bg-card); border:1px solid var(--fv-border);"
+                    @click.stop>
                     <label v-for="title in titlesForDepts(row.applied_department_ids)" :key="title.id"
                       class="flex items-center gap-2 px-3 py-1.5 cursor-pointer text-xs"
                       style="color:var(--fv-text-primary);">
@@ -971,14 +973,14 @@
                   </td>
                 </tr>
                 <!-- Bonus row — always shown as "computed at Income Statement" -->
-                <tr style="border-top:1px solid var(--fv-border);">
+                <!-- <tr style="border-top:1px solid var(--fv-border);">
                   <td class="px-4 py-2 sticky left-0 z-10" style="color:var(--fv-text-muted); background:var(--fv-bg-card);">
                     Employee Bonus
                     <span class="fv-tag ml-1" style="background:var(--fv-gold-dim); color:var(--fv-gold); border-color:var(--fv-gold-border);">at IS</span>
                   </td>
                   <td v-for="r in results" :key="r.month_index" class="text-right px-3 py-2" style="color:var(--fv-text-muted);">—</td>
                   <td class="text-right px-4 py-2" style="color:var(--fv-text-muted);">—</td>
-                </tr>
+                </tr> -->
                 <!-- Grand Total -->
                 <tr style="border-top:2px solid var(--fv-border); background:var(--fv-bg-header);">
                   <td class="px-4 py-2.5 font-bold sticky left-0 z-10" style="color:var(--fv-gold); background:var(--fv-bg-header);">Total OPEX</td>

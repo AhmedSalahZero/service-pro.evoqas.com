@@ -806,10 +806,13 @@ const localPolicy = computed(() => {
     const equity  = Number(extraEquity[m]) || 0
 
     // Step 2 — Extra Cash Injections Required
-    const extraCashRequired = Math.max(0, minReq - (runningCash + nb))
+    // nb (net_cash_before_policy) already includes the prior month's carry from PHP.
+    // In the Vue reactive engine we track runningCash separately for ODA settlement,
+    // but nb is used as-is — do NOT add runningCash again.
+    const extraCashRequired = Math.max(0, minReq - nb)
 
-    // Step 3+4 — Net After Policy = runningCash + nb + equity
-    let netAfter = runningCash + nb + equity
+    // Step 3+4 — Net After Policy = nb + equity (nb already includes prior carry)
+    let netAfter = nb + equity
 
     // Step 5 — ODA interest on opening balance
     const odaInterest = runningODA * odaRate
@@ -831,7 +834,7 @@ const localPolicy = computed(() => {
 
     result.push({
       extra_cash_required: Math.round(extraCashRequired),
-      net_after:           Math.round(netAfter),
+      net_after:           Math.round(netAfter),   // ending balance this month
       cumulative:          Math.round(runningCash),
     })
   }
@@ -1736,16 +1739,16 @@ const cashFlowRows = computed(() => {
     localKey:   'net_after',
   })
 
-  rows.push({ spacer: true })
+  // rows.push({ spacer: true })
 
-  rows.push({
-    label:       'Cumulative Cash Balance (Ending)',
-    isAnchor:    true,
-    _anchorType: 'cumulative',
-    dataKey:     'cumulative_cash',
-    isLocalPol:  true,  // read from localPolicy, not PHP cash_flow
-    localKey:    'cumulative',
-  })
+  // rows.push({
+  //   label:       'Cumulative Cash Balance (Ending)',
+  //   isAnchor:    true,
+  //   _anchorType: 'cumulative',
+  //   dataKey:     'cumulative_cash',
+  //   isLocalPol:  true,  // read from localPolicy, not PHP cash_flow
+  //   localKey:    'cumulative',
+  // })
 
   return rows
 })

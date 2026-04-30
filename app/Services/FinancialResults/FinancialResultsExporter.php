@@ -143,10 +143,36 @@ class FinancialResultsExporter
 
         // Revenue section
         $r = $this->writeSectionHeader($ws, $r, '📥 REVENUE');
-        $r = $this->writeRow($ws, $r, 'Gross Service Revenue',      $pl['gross_revenue']  ?? [], $annual['gross_revenue']  ?? 0, false, 1);
-        $r = $this->writeRow($ws, $r, 'Other Revenue (Gross)',       $pl['other_rev_gross']?? [], $annual['other_rev_gross']?? 0, false, 1);
-        $r = $this->writeRow($ws, $r, 'Other Revenue Costs',         $pl['other_rev_costs']?? [], $annual['other_rev_costs']?? 0, false, 1, true);
-        $r = $this->writeTotalRow($ws, $r, 'Total Revenue',           $pl['total_revenue']  ?? [], $annual['total_revenue']  ?? 0);
+
+        $planBasis    = $this->results['plan']['plan_basis'] ?? 'by_service';
+        $revenueTree  = $this->results['revenue']['revenue_tree'] ?? [];
+
+        if ($planBasis === 'by_customer' && !empty($revenueTree)) {
+            // ── By Customer mode — show customer → service item breakdown ──
+            foreach ($revenueTree as $svc) {
+                // Service item header row
+                $r = $this->writeSectionHeader($ws, $r, '  ' . ($svc['name'] ?? 'Service Item'));
+                // Customer rows under this service item
+                foreach ($svc['customers'] ?? [] as $cust) {
+                    $monthly = $cust['monthly'] ?? array_fill(0, 12, 0);
+                    $r = $this->writeRow($ws, $r, '    ' . ($cust['name'] ?? 'Customer'), $monthly, $cust['annual'] ?? array_sum($monthly), false, 2);
+                }
+                // Service item subtotal
+                $svcMonthly = $svc['monthly'] ?? array_fill(0, 12, 0);
+                $r = $this->writeSubtotalRow($ws, $r, '  Total — ' . ($svc['name'] ?? ''), $svcMonthly, $svc['annual'] ?? array_sum($svcMonthly));
+            }
+        } else {
+            // ── By Service mode — one row per service item ──
+            foreach ($revenueTree as $svc) {
+                $monthly = $svc['monthly'] ?? array_fill(0, 12, 0);
+                $r = $this->writeRow($ws, $r, $svc['name'] ?? 'Service Item', $monthly, $svc['annual'] ?? array_sum($monthly), false, 1);
+            }
+        }
+
+        $r = $this->writeTotalRow($ws, $r, 'Gross Service Revenue',           $pl['gross_revenue']  ?? [], $annual['gross_revenue']  ?? 0);
+        $r = $this->writeRow($ws, $r, 'Other Revenue (Gross)',                 $pl['other_rev_gross']?? [], $annual['other_rev_gross']?? 0, false, 1);
+        $r = $this->writeRow($ws, $r, 'Other Revenue Costs',                   $pl['other_rev_costs']?? [], $annual['other_rev_costs']?? 0, false, 1, true);
+        $r = $this->writeTotalRow($ws, $r, 'Total Revenue',                    $pl['total_revenue']  ?? [], $annual['total_revenue']  ?? 0);
         $r++;
 
         // Cost of Service
@@ -281,7 +307,18 @@ class FinancialResultsExporter
         // ── INFLOWS ───────────────────────────────────────────────────
         $r = $this->writeSectionHeader($ws, $r, '📥 CASH INFLOWS');
 
-        $r = $this->writeRow($ws, $r, 'Collections from Service Revenue',     $cf['cash_collected']       ?? [], array_sum($cf['cash_collected']       ?? []), false, 1);
+        // Service revenue collections — one summary row (detail rows from collection_rows)
+        $cashCollectedTotal = array_fill(0, 12, 0.0);
+        foreach ($cf['collection_rows'] ?? [] as $row) {
+            for ($m = 0; $m < 12; $m++) $cashCollectedTotal[$m] += ($row['monthly'][$m] ?? 0);
+        }
+        $r = $this->writeRow($ws, $r, 'Collections from Service Revenue',     $cashCollectedTotal,         array_sum($cashCollectedTotal),               false, 1);
+
+        // Per-entity collection detail rows
+        foreach ($cf['collection_rows'] ?? [] as $row) {
+            $r = $this->writeRow($ws, $r, '  ' . ($row['label'] ?? ''), $row['monthly'] ?? [], $row['annual'] ?? 0, false, 2);
+        }
+
         $r = $this->writeRow($ws, $r, 'AR Collection (Opening Balance)',       $cf['ob_ar_collected']      ?? [], array_sum($cf['ob_ar_collected']      ?? []), false, 1);
         $r = $this->writeRow($ws, $r, 'Notes Receivable Collection (OB)',      $cf['nr_collected']         ?? [], array_sum($cf['nr_collected']         ?? []), false, 1);
 
@@ -292,8 +329,8 @@ class FinancialResultsExporter
 
         $r = $this->writeRow($ws, $r, 'Other Revenue Cash Collected',          $cf['other_rev_cash']       ?? [], array_sum($cf['other_rev_cash']       ?? []), false, 1);
 
-        // LT Investment inflows
-        foreach ($cf['lt_dividend_rows'] ?? [] as $row) {
+        // LT Investment inflows — correct keys: lt_dividends_rows / lt_settlement_rows
+        foreach ($cf['lt_dividends_rows'] ?? [] as $row) {
             $r = $this->writeRow($ws, $r, '  Dividends — ' . ($row['label'] ?? ''), $row['monthly'] ?? [], $row['annual'] ?? 0, false, 2);
         }
         foreach ($cf['lt_settlement_rows'] ?? [] as $row) {
@@ -301,53 +338,53 @@ class FinancialResultsExporter
         }
 
         $r = $this->writeRow($ws, $r, 'FA Loan Withdrawal',                    $cf['fa_loan_drawn']        ?? [], array_sum($cf['fa_loan_drawn']        ?? []), false, 1);
-        $r = $this->writeRow($ws, $r, 'ODA Drawdown',                          $oda['oda_drawdown']        ?? [], array_sum($oda['oda_drawdown']        ?? []), false, 1);
-        $r = $this->writeRow($ws, $r, 'Extra Equity Injection',                 $oda['extra_equity_injection'] ?? [], array_sum($oda['extra_equity_injection'] ?? []), false, 1);
+        $r = $this->writeRow($ws, $r, 'ODA Drawdown',                          $cf['oda_drawdown']         ?? [], array_sum($cf['oda_drawdown']         ?? []), false, 1);
+        $r = $this->writeRow($ws, $r, 'Extra Equity Injection',                 $cf['extra_equity_injection'] ?? [], array_sum($cf['extra_equity_injection'] ?? []), false, 1);
 
-        $r = $this->writeTotalRow($ws, $r, 'Total Cash Inflows',               $cf['total_inflows']        ?? [], array_sum($cf['total_inflows']        ?? []));
+        $r = $this->writeTotalRow($ws, $r, 'Total Cash Inflows',               $cf['total_inflow']         ?? [], array_sum($cf['total_inflow']         ?? []));
         $r++;
 
         // ── OUTFLOWS ──────────────────────────────────────────────────
         $r = $this->writeSectionHeader($ws, $r, '📤 CASH OUTFLOWS');
 
         $r = $this->writeRow($ws, $r, 'Net Salary Payments',                   $cf['net_salary_paid']       ?? [], array_sum($cf['net_salary_paid']       ?? []), false, 1, true);
-        $r = $this->writeRow($ws, $r, 'Employee Bonus Payments',               $cf['bonus_payment_cash']    ?? [], array_sum($cf['bonus_payment_cash']    ?? []), false, 1, true);
-        $r = $this->writeRow($ws, $r, 'Operating Expense Payments',            $cf['expense_payments']      ?? [], array_sum($cf['expense_payments']      ?? []), false, 1, true);
-        $r = $this->writeRow($ws, $r, 'Other Revenue Cost Payments',           $cf['other_rev_cost_payments']?? [], array_sum($cf['other_rev_cost_payments']?? []), false, 1, true);
-        $r = $this->writeRow($ws, $r, 'Salary Taxes Payment',                  $cf['salary_tax_paid']       ?? [], array_sum($cf['salary_tax_paid']       ?? []), false, 1, true);
-        $r = $this->writeRow($ws, $r, 'Social Insurance Payment',              $cf['social_ins_paid']       ?? [], array_sum($cf['social_ins_paid']       ?? []), false, 1, true);
-        $r = $this->writeRow($ws, $r, 'VAT Payment',                           $cf['vat_paid']              ?? [], array_sum($cf['vat_paid']              ?? []), false, 1, true);
-        $r = $this->writeRow($ws, $r, 'Corporate Taxes Payment',               $cf['tax_paid']              ?? [], array_sum($cf['tax_paid']              ?? []), false, 1, true);
-        $r = $this->writeRow($ws, $r, 'Fixed Assets — Supplier Payment',       $cf['fa_supplier_payment']   ?? [], array_sum($cf['fa_supplier_payment']   ?? []), false, 1, true);
-        $r = $this->writeRow($ws, $r, 'FA Loan Installments',                  $cf['loan_principal']        ?? [], array_sum($cf['loan_principal']        ?? []), false, 1, true);
-        $r = $this->writeRow($ws, $r, 'FA Loan Interest Payments',             $cf['loan_interest']         ?? [], array_sum($cf['loan_interest']         ?? []), false, 1, true);
-        $r = $this->writeRow($ws, $r, 'ODA Settlement',                        $oda['oda_settlement']       ?? [], array_sum($oda['oda_settlement']       ?? []), false, 1, true);
-        $r = $this->writeRow($ws, $r, 'ODA Interest Payments',                 $oda['oda_interest']         ?? [], array_sum($oda['oda_interest']         ?? []), false, 1, true);
-        $r = $this->writeRow($ws, $r, 'AP Payment (Opening Balance)',           $cf['ob_ap_paid']            ?? [], array_sum($cf['ob_ap_paid']            ?? []), false, 1, true);
-        $r = $this->writeRow($ws, $r, 'Notes Payable Payment (Opening Balance)',$cf['ob_np_paid']            ?? [], array_sum($cf['ob_np_paid']            ?? []), false, 1, true);
-        $r = $this->writeRow($ws, $r, 'Lease Rent Payments (IFRS 16)',         $cf['lease_rent_paid']       ?? [], array_sum($cf['lease_rent_paid']       ?? []), false, 1, true);
+        $r = $this->writeRow($ws, $r, 'Employee Bonus Payments',               $cf['bonus_payment_cash']      ?? [], array_sum($cf['bonus_payment_cash']      ?? []), false, 1, true);
+        $r = $this->writeRow($ws, $r, 'Operating Expense Payments',            $cf['expenses_total_paid']     ?? [], array_sum($cf['expenses_total_paid']     ?? []), false, 1, true);
+        $r = $this->writeRow($ws, $r, 'Other Revenue Cost Payments',           $cf['other_rev_cost_paid']     ?? [], array_sum($cf['other_rev_cost_paid']     ?? []), false, 1, true);
+        $r = $this->writeRow($ws, $r, 'Salary Taxes Payment',                  $cf['salary_tax_paid']         ?? [], array_sum($cf['salary_tax_paid']         ?? []), false, 1, true);
+        $r = $this->writeRow($ws, $r, 'Social Insurance Payment',              $cf['social_ins_paid']         ?? [], array_sum($cf['social_ins_paid']         ?? []), false, 1, true);
+        $r = $this->writeRow($ws, $r, 'VAT Payment',                           $cf['vat_paid']                ?? [], array_sum($cf['vat_paid']                ?? []), false, 1, true);
+        $r = $this->writeRow($ws, $r, 'Corporate Taxes Payment',               $cf['corporate_tax_paid']      ?? [], array_sum($cf['corporate_tax_paid']      ?? []), false, 1, true);
+        $r = $this->writeRow($ws, $r, 'Fixed Assets — Supplier Payment',       $cf['fa_supplier_payment']     ?? [], array_sum($cf['fa_supplier_payment']     ?? []), false, 1, true);
+        $r = $this->writeRow($ws, $r, 'FA Loan Installments',                  $cf['fa_loan_principal']       ?? [], array_sum($cf['fa_loan_principal']       ?? []), false, 1, true);
+        $r = $this->writeRow($ws, $r, 'FA Loan Interest Payments',             $cf['fa_loan_interest']        ?? [], array_sum($cf['fa_loan_interest']        ?? []), false, 1, true);
+        $r = $this->writeRow($ws, $r, 'ODA Settlement',                        $cf['oda_settlement']          ?? [], array_sum($cf['oda_settlement']          ?? []), false, 1, true);
+        $r = $this->writeRow($ws, $r, 'ODA Interest Payments',                 $cf['oda_interest']            ?? [], array_sum($cf['oda_interest']            ?? []), false, 1, true);
+        $r = $this->writeRow($ws, $r, 'AP Payment (Opening Balance)',           $cf['ap_paid']                 ?? [], array_sum($cf['ap_paid']                 ?? []), false, 1, true);
+        $r = $this->writeRow($ws, $r, 'Notes Payable Payment (Opening Balance)',$cf['np_paid']                 ?? [], array_sum($cf['np_paid']                 ?? []), false, 1, true);
+        $r = $this->writeRow($ws, $r, 'Lease Rent Payments (IFRS 16)',         $cf['lease_rent_paid']         ?? [], array_sum($cf['lease_rent_paid']         ?? []), false, 1, true);
 
         foreach ($cf['other_creditor_rows'] ?? [] as $row) {
             $r = $this->writeRow($ws, $r, '  ' . ($row['label'] ?? 'Other Creditor'), $row['monthly'] ?? [], $row['annual'] ?? 0, false, 2, true);
         }
 
-        $r = $this->writeRow($ws, $r, 'OB Loan Installments',                  $cf['ob_loan_installments']  ?? [], array_sum($cf['ob_loan_installments']  ?? []), false, 1, true);
-        $r = $this->writeRow($ws, $r, 'Other LT Liabilities Settlement',        $cf['other_lt_liabilities']  ?? [], array_sum($cf['other_lt_liabilities']  ?? []), false, 1, true);
+        $r = $this->writeRow($ws, $r, 'OB Loan Installments',                  $cf['ob_loans_paid']           ?? [], array_sum($cf['ob_loans_paid']           ?? []), false, 1, true);
+        $r = $this->writeRow($ws, $r, 'Other LT Liabilities Settlement',        $cf['ob_other_lt_paid']        ?? [], array_sum($cf['ob_other_lt_paid']        ?? []), false, 1, true);
 
-        $r = $this->writeTotalRow($ws, $r, 'Total Cash Outflows',              $cf['total_outflows']        ?? [], array_sum($cf['total_outflows']        ?? []), true);
+        $r = $this->writeTotalRow($ws, $r, 'Total Cash Outflows',              $cf['total_outflow']           ?? [], array_sum($cf['total_outflow']           ?? []), true);
         $r++;
 
         // ── CASH POLICY ───────────────────────────────────────────────
         $r = $this->writeSectionHeader($ws, $r, '🛡 MINIMUM CASH BALANCE POLICY');
-        $r = $this->writeRow($ws, $r, 'Net Cash Before Policy',                $oda['net_cash_before_policy']         ?? [], array_sum($oda['net_cash_before_policy'] ?? []));
-        $r = $this->writeRow($ws, $r, 'Minimum Cash Balance Required',         $oda['min_cash_required']              ?? [], array_sum($oda['min_cash_required']       ?? []));
-        $r = $this->writeRow($ws, $r, 'Extra Cash Injections Required',        $oda['extra_cash_injections_required'] ?? [], array_sum($oda['extra_cash_injections_required'] ?? []));
-        $r = $this->writeRow($ws, $r, 'Extra Equity Injection (Manual)',        $oda['extra_equity_injection']         ?? [], array_sum($oda['extra_equity_injection']  ?? []));
-        $r = $this->writeTotalRow($ws, $r, 'Net Cash After Policy',            $oda['net_cash_after_policy']          ?? [], array_sum($oda['net_cash_after_policy']   ?? []));
+        $r = $this->writeRow($ws, $r, 'Net Cash Before Policy',                $cf['net_cash_before_policy']         ?? [], array_sum($cf['net_cash_before_policy'] ?? []));
+        $r = $this->writeRow($ws, $r, 'Minimum Cash Balance Required',         $cf['min_cash_required']              ?? [], array_sum($cf['min_cash_required']       ?? []));
+        $r = $this->writeRow($ws, $r, 'Extra Cash Injections Required',        $cf['extra_cash_injections_required'] ?? [], array_sum($cf['extra_cash_injections_required'] ?? []));
+        $r = $this->writeRow($ws, $r, 'Extra Equity Injection (Manual)',        $cf['extra_equity_injection']         ?? [], array_sum($cf['extra_equity_injection']  ?? []));
+        $r = $this->writeTotalRow($ws, $r, 'Net Cash After Policy',            $cf['net_cash_after_policy']          ?? [], array_sum($cf['net_cash_after_policy']   ?? []));
         $r++;
 
         // ── ENDING ────────────────────────────────────────────────────
-        $endingCash = $cf['ending_cash'] ?? $oda['cumulative_cash'] ?? array_fill(0, 12, 0);
+        $endingCash = $cf['cumulative_cash'] ?? array_fill(0, 12, 0);
         $r = $this->writeTotalRow($ws, $r, '✦ Ending Cash & Banks (Cumulative)', $endingCash, array_sum($endingCash), false, true, true);
 
         $this->setColumnWidths($ws, count($months));
@@ -786,40 +823,91 @@ class FinancialResultsExporter
     // ═════════════════════════════════════════════════════════════════
     private function flattenBalanceSheet(array $bs): array
     {
-        $keys = [
-            'gross_fa', 'accum_dep', 'net_fa',
-            'lt_investments', 'rou_assets', 'other_lt_assets',
-            'total_nca',
-            'cash', 'ar_closing', 'notes_receivable',
-            'wht_receivable', 'deferred_tax',
-            'total_ca',
-            'total_assets',
-            'oda_balance', 'loan_balance', 'lease_liability', 'notes_payable',
-            'total_ncl',
-            'vat_payable', 'tax_payable', 'salary_tax', 'social_ins',
-            'total_cl',
-            'total_liabilities',
-            'opening_equity', 'extra_equity', 'retained_earnings', 'total_equity',
-            'total_liab_equity',
+        // BalanceSheetBuilder returns ['months' => [...12 snapshots...], 'opening_balance' => [...]]
+        // Each snapshot uses the field names defined in BalanceSheetBuilder::build().
+        // We map those to the exporter's internal keys used in buildBalanceSheetSheet().
+
+        // exporter_key => builder_snapshot_key
+        $keyMap = [
+            // Non-current assets
+            // Note: BalanceSheetBuilder only outputs net_fixed_assets (no gross/accum split).
+            // We map all three to net_fixed_assets; gross/accum will show same value.
+            'gross_fa'          => 'net_fixed_assets',
+            'accum_dep'         => null,               // not available — will stay zero
+            'net_fa'            => 'net_fixed_assets',
+            'lt_investments'    => 'lt_investments',
+            'rou_assets'        => 'rou_assets',
+            'other_lt_assets'   => 'other_lt_assets',
+            'total_nca'         => 'total_assets',     // approximated below via assets − CA
+            // Current assets
+            'cash'              => 'cash_bank',
+            'ar_closing'        => 'accounts_receivable',
+            'notes_receivable'  => 'notes_receivable',
+            'wht_receivable'    => 'wht_receivable',
+            'deferred_tax'      => 'corp_tax_asset',
+            'total_ca'          => 'total_assets',     // approximated below
+            'total_assets'      => 'total_assets',
+            // Non-current liabilities
+            'oda_balance'       => 'oda_balance',
+            'loan_balance'      => 'fa_loan_balance',
+            'lease_liability'   => 'lease_liability',
+            'notes_payable'     => 'notes_payable',
+            'total_ncl'         => 'total_liabilities', // approximated below
+            // Current liabilities
+            'vat_payable'       => 'vat_payable',
+            'tax_payable'       => 'corp_tax_payable',
+            'salary_tax'        => 'salary_tax_payable',
+            'social_ins'        => 'social_ins_payable',
+            'total_cl'          => 'total_liabilities', // approximated below
+            'total_liabilities' => 'total_liabilities',
+            // Equity
+            'opening_equity'    => 'opening_equity',
+            'extra_equity'      => 'extra_equity_injection',
+            'retained_earnings' => 'retained_earnings',
+            'total_equity'      => 'total_equity',
+            'total_liab_equity' => 'total_liabilities_equity',
         ];
 
         $snap = [];
-        foreach ($keys as $key) {
-            $snap[$key] = array_fill(0, 12, 0.0);
+        foreach (array_keys($keyMap) as $exporterKey) {
+            $snap[$exporterKey] = array_fill(0, 12, 0.0);
         }
 
-        // BalanceSheetBuilder returns an array of 12 monthly snapshot arrays.
-        // Each snapshot is an associative array. We transpose into column vectors.
-        $monthly = $bs['monthly'] ?? $bs;
+        // BalanceSheetBuilder stores monthly snapshots under the key 'months'
+        $monthly = $bs['months'] ?? [];
         if (is_array($monthly)) {
             foreach ($monthly as $m => $snapshot) {
                 if (! is_array($snapshot) || $m >= 12) continue;
-                foreach ($keys as $key) {
-                    if (isset($snapshot[$key])) {
-                        $snap[$key][$m] = (float) $snapshot[$key];
+                foreach ($keyMap as $exporterKey => $builderKey) {
+                    if ($builderKey !== null && isset($snapshot[$builderKey])) {
+                        $snap[$exporterKey][$m] = (float) $snapshot[$builderKey];
                     }
                 }
             }
+        }
+
+        // Compute NCA and CA totals properly per month
+        // NCA = net_fa + lt_investments + rou_assets + other_lt_assets
+        // CA  = cash + ar + notes_rec + wht_rec + deferred_tax
+        // NCL = oda + loan + lease + notes_payable
+        // CL  = vat + tax + salary_tax + social_ins
+        for ($m = 0; $m < 12; $m++) {
+            $snap['total_nca'][$m] = round(
+                $snap['net_fa'][$m] + $snap['lt_investments'][$m] +
+                $snap['rou_assets'][$m] + $snap['other_lt_assets'][$m], 2
+            );
+            $snap['total_ca'][$m] = round(
+                $snap['cash'][$m] + $snap['ar_closing'][$m] + $snap['notes_receivable'][$m] +
+                $snap['wht_receivable'][$m] + $snap['deferred_tax'][$m], 2
+            );
+            $snap['total_ncl'][$m] = round(
+                $snap['oda_balance'][$m] + $snap['loan_balance'][$m] +
+                $snap['lease_liability'][$m] + $snap['notes_payable'][$m], 2
+            );
+            $snap['total_cl'][$m] = round(
+                $snap['vat_payable'][$m] + $snap['tax_payable'][$m] +
+                $snap['salary_tax'][$m] + $snap['social_ins'][$m], 2
+            );
         }
 
         return $snap;

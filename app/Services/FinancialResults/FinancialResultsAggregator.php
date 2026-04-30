@@ -95,6 +95,30 @@ class FinancialResultsAggregator
         $minCashRequired  = $this->decodeMonthlyArray($this->plan->min_cash_balance);
         $extraEquityInput = $this->decodeMonthlyArray($this->plan->extra_equity_injection);
 
+        // ── OB Other Debtors — monthly collections (cash inflow) ─────
+        $obOtherDebtorItems = $this->decodeJson($ob->other_debtors ?? null, []);
+        $obOtherDebtorMonthly = array_fill(0, 12, 0.0);
+        foreach ($obOtherDebtorItems as $item) {
+            foreach ($item['settlement_schedule'] ?? [] as $entry) {
+                $mi = $this->resolveMonthIndex($entry);
+                if ($mi >= 0 && $mi < 12) {
+                    $obOtherDebtorMonthly[$mi] += (float) ($entry['amount'] ?? 0);
+                }
+            }
+        }
+
+        // ── OB Other Creditors — monthly payments (cash outflow) ──────
+        $obOtherCreditorItems = $this->decodeJson($ob->other_creditors ?? null, []);
+        $obOtherCreditorMonthly = array_fill(0, 12, 0.0);
+        foreach ($obOtherCreditorItems as $item) {
+            foreach ($item['settlement_schedule'] ?? [] as $entry) {
+                $mi = $this->resolveMonthIndex($entry);
+                if ($mi >= 0 && $mi < 12) {
+                    $obOtherCreditorMonthly[$mi] += (float) ($entry['amount'] ?? 0);
+                }
+            }
+        }
+
         // ── LT Investments — extract dividend + settlement schedules ──
         $ltInvData = $this->extractLtInvestments($ob);
 
@@ -184,7 +208,10 @@ class FinancialResultsAggregator
             $ltInvData['dividend_monthly'],
             $ltInvData['settlement_monthly'],
             $leaseData['rent_monthly'],
-            $leaseData['interest_monthly']
+            $leaseData['interest_monthly'],
+            // OB Other Debtors / Creditors
+            $obOtherDebtorMonthly,
+            $obOtherCreditorMonthly
         );
 
         // ── 8. P&L ───────────────────────────────────────────────────
@@ -494,7 +521,10 @@ class FinancialResultsAggregator
         array $ltDividendMonthly,
         array $ltSettlementMonthly,
         array $leaseRentMonthly,
-        array $leaseInterestMonthly
+        array $leaseInterestMonthly,
+        // OB Other Debtors / Creditors
+        array $obOtherDebtorMonthly  = [],
+        array $obOtherCreditorMonthly = []
     ): array {
         $odaRate = (float) ($this->plan->oda_interest_rate ?? 0) / 100 / 12;
 
@@ -538,23 +568,25 @@ class FinancialResultsAggregator
             $inflow = ($cashCollected[$m]       ?? 0)
                     + ($obArCollected[$m]        ?? 0)
                     + ($nrCollected[$m]          ?? 0)
+                    + ($obOtherDebtorMonthly[$m] ?? 0)   // OB Other Debtors collection
                     + ($otherRevCash[$m]         ?? 0)
                     + ($faLoanDrawn[$m]          ?? 0)
                     + ($ltDividendMonthly[$m]    ?? 0)   // LT investment dividends
                     + ($ltSettlementMonthly[$m]  ?? 0);  // LT investment settlement proceeds
 
-            $outflow = ($expensesPaid[$m]        ?? 0)
-                     + ($otherRevCostPayment[$m] ?? 0)
-                     + ($netSalaryPaid[$m]        ?? 0)
+            $outflow = ($expensesPaid[$m]         ?? 0)
+                     + ($otherRevCostPayment[$m]  ?? 0)
+                     + ($netSalaryPaid[$m]         ?? 0)
                      + $salaryTaxPaid
                      + $socialInsPaid
                      + $vatPaid
-                     + ($faSupplierPayment[$m]   ?? 0)
-                     + ($loanPrincipal[$m]        ?? 0)
-                     + ($loanInterest[$m]         ?? 0)
-                     + ($obAPMonthly[$m]          ?? 0)
-                     + ($obNPMonthly[$m]          ?? 0)
-                     + ($leaseRentMonthly[$m]     ?? 0)  // IFRS 16 lease rent cash payment
+                     + ($faSupplierPayment[$m]    ?? 0)
+                     + ($loanPrincipal[$m]         ?? 0)
+                     + ($loanInterest[$m]          ?? 0)
+                     + ($obAPMonthly[$m]           ?? 0)
+                     + ($obNPMonthly[$m]           ?? 0)
+                     + ($leaseRentMonthly[$m]      ?? 0)  // IFRS 16 lease rent cash payment
+                     + ($obOtherCreditorMonthly[$m] ?? 0) // OB Other Creditors payment
                      + $interest;
 
             $netBefore = round($runningCash + $inflow - $outflow, 2);

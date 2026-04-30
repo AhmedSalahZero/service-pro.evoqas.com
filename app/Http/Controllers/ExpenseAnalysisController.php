@@ -65,17 +65,10 @@ class ExpenseAnalysisController extends Controller
             'status'               => 'processing',
         ]);
 
-        // try {
-        //     $importer = new ExpenseDataImport($company->id, $upload->id, $request->date_format);
-        //     Excel::import($importer, storage_path('app/public/' . $path));
-        //     $upload->update(['row_count' => $importer->getRowCount(), 'status' => 'completed']);
-        // } catch (\Exception $e) {
-        //     $upload->update(['status' => 'failed', 'error_message' => $e->getMessage()]);
-        // }
-
+      
         \Illuminate\Support\Facades\Bus::dispatch(new \App\Jobs\ProcessExpenseUpload($upload->id));
 
-        return redirect()->route('company.expense.upload-page', $company->id)
+        return redirect()->route('company.expenses.index', $company->id)
             ->with('flash', ['success' => 'File uploaded successfully!']);
     }
 
@@ -95,7 +88,7 @@ class ExpenseAnalysisController extends Controller
     public function reportsPage(Company $company)
     {
         $hasData = ExpenseData::where('company_id', $company->id)->exists();
-        if (!$hasData) return redirect()->route('company.expense.upload', $company->id);
+        if (!$hasData) return redirect()->route('company.expenses.index', $company->id);
 
         $minDate    = ExpenseData::where('company_id', $company->id)->min('date');
         $maxDate    = ExpenseData::where('company_id', $company->id)->max('date');
@@ -188,7 +181,7 @@ class ExpenseAnalysisController extends Controller
     public function breakevenPage(Company $company)
     {
         $hasExpense = ExpenseData::where('company_id', $company->id)->exists();
-        if (!$hasExpense) return redirect()->route('company.expense.upload', $company->id);
+        if (!$hasExpense) return redirect()->route('company.expenses.index', $company->id);
 
         $maxDate     = ExpenseData::where('company_id', $company->id)->max('date');
         $minDate     = ExpenseData::where('company_id', $company->id)->min('date');
@@ -315,7 +308,7 @@ class ExpenseAnalysisController extends Controller
     public function dashboardPage(Company $company)
     {
         $hasData = ExpenseData::where('company_id', $company->id)->exists();
-        if (!$hasData) return redirect()->route('company.expense.upload', $company->id);
+        if (!$hasData) return redirect()->route('company.expenses.index', $company->id);
 
         $maxDate     = ExpenseData::where('company_id', $company->id)->max('date');
         $minDate     = ExpenseData::where('company_id', $company->id)->min('date');

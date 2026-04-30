@@ -34,6 +34,7 @@ use App\Http\Controllers\SalesDataEditorController;
 use App\Http\Controllers\ExpenseDataEditorController;
 use App\Http\Controllers\ContractDataEditorController;
 use App\Http\Controllers\BusinessUnitPLController;
+use App\Http\Controllers\CompanySubscriptionStatusController;
 
 // ══════════════════════════════════════════════════════
 // PUBLIC — Welcome / Login redirect
@@ -51,7 +52,7 @@ Route::get('/', function () {
 // ══════════════════════════════════════════════════════
 // AUTHENTICATED ROUTES
 // ══════════════════════════════════════════════════════
-Route::middleware(['auth', 'verified'])->group(function () {
+Route::middleware(['auth', 'verified', 'subscription.active'])->group(function () {
 
     // ── Dashboard ──────────────────────────────────────
     Route::get('/dashboard', function () {
@@ -75,6 +76,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         auth()->user()->update(['theme' => $theme]);
         return response()->json(['theme' => $theme]);
     })->name('theme.toggle');
+
+    Route::get('/subscription/status', CompanySubscriptionStatusController::class)
+        ->name('subscription.status');
 
     // ══════════════════════════════════════════════════════
     // SUPER ADMIN — Company Management

@@ -81,7 +81,7 @@ class ProfitabilityController extends Controller
         $hasExpense = ExpenseData::where('company_id', $company->id)->exists();
 
         if (!$hasSales && !$hasExpense) {
-            return redirect()->route('sales.dashboard', $company->id)
+            return redirect()->route('company.sales.index', $company->id)
                 ->with('flash', ['error' => 'Upload sales and expense data first.']);
         }
 

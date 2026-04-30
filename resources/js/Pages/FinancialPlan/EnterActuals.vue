@@ -936,9 +936,14 @@ function bsIsBalanced(m) {
 
 // Group header total — sum of son rows
 function getGroupTotal(row, col) {
-  // For revenue groups: sum sons in revRows
+  // Revenue group header — sum customer sons by service_item_id
+  if (row._revGroupKey) {
+    const svcId = row._svcId
+    const sons = revRows.filter(r => r.type === 'customer' && r.service_item_id === svcId)
+    if (col.key === 'annual') return sons.reduce((s, r) => s + rowAnnualRev({ _row: r }), 0)
+    return sons.reduce((s, r) => s + (parseFloat(r.months?.[col.idx]?.value) || 0), 0)
+  }
   if (row._calcKey) return getCalc(row._calcKey, col)
-  // Section groups: return direct calc value
   return getCalc(row.calcKey ?? '', col)
 }
 

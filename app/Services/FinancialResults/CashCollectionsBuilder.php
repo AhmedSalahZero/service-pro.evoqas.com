@@ -3,6 +3,7 @@
 namespace App\Services\FinancialResults;
 
 use App\Models\FinancialAnnualPlan;
+use Carbon\Carbon;
 use Illuminate\Support\Facades\DB;
 
 /**
@@ -178,13 +179,48 @@ class CashCollectionsBuilder
 
         // ── Entity-level collection ───────────────────────────────────
         if ($this->plan->plan_basis === 'by_customer') {
+            // ── Pre-load forecast rows keyed by customer_id + service_item_id ─
+            // We need uc_start_date and uc_contract_amount to place the advance
+            // payment at the CONTRACT SIGNING MONTH (not the first revenue month).
+            //
+            // uc_start_date  = contract signing date (stored on the forecast row)
+            // uc_contract_amount = total contract value (stored on the forecast row)
+            //
+            // Key: "{customer_id}_{service_item_id}" for real customers
+            //      "new_{slot}_{service_item_id}"    for new-customer slots
+            $forecastModel = $this->resolveForecastModel();
+            $forecastByKey = [];
+            foreach ($forecastModel::where('plan_id', $this->plan->id)->get() as $fr) {
+                if ($fr->customer_id) {
+                    $forecastByKey[$fr->customer_id . '_' . $fr->service_item_id] = $fr;
+                } elseif ($fr->new_customer_slot > 0) {
+                    $forecastByKey['new_' . $fr->new_customer_slot . '_' . $fr->service_item_id] = $fr;
+                }
+            }
+
+            // Plan start month as Carbon — needed to convert uc_start_date → month index 0–11
+            $planStart = Carbon::parse($this->plan->start_date)->startOfMonth();
+
             foreach ($this->revenueTree as $svc) {
                 foreach ($svc['customers'] as $cust) {
-                    $termKey = ($cust['id'] ?? 0) . '_' . $svc['id'] . '_0';
+                    $custId  = $cust['id'];   // null for new customers
+                    $termKey = ($custId ?? 0) . '_' . $svc['id'] . '_0';
                     $term    = $terms[$termKey] ?? $terms['s_' . $svc['id']] ?? null;
 
-                    $vatPct = (float) ($cust['vat_pct'] ?? 0);
-                    $whtPct = (float) ($cust['wht_pct'] ?? 0);
+                    $vatPct   = (float) ($cust['vat_pct'] ?? 0);
+                    $whtPct   = (float) ($cust['wht_pct'] ?? 0);
+                    $termType = $term?->term_type ?? 'cash';
+
+                    // Resolve forecast row for this customer × service item
+                    if ($custId) {
+                        $forecast = $forecastByKey[$custId . '_' . $svc['id']] ?? null;
+                    } else {
+                        // New customers: keyed by slot stored on the forecast row
+                        // The revenue tree customer name is "New Customer N" — extract N
+                        preg_match('/(\d+)\s*$/', $cust['name'] ?? '', $slotMatch);
+                        $slot     = isset($slotMatch[1]) ? (int) $slotMatch[1] : 1;
+                        $forecast = $forecastByKey['new_' . $slot . '_' . $svc['id']] ?? null;
+                    }
 
                     // Gross monthly invoiced = Revenue + VAT
                     $grossMonthly = [];
@@ -196,21 +232,47 @@ class CashCollectionsBuilder
                     // Apply collection term → gross cleared per month
                     $grossCleared = $this->applyTerm($grossMonthly, $term);
 
-                    // ── Advance payment (Upon Completion contracts only) ───────
-                    // advance_pct = % of TOTAL contract amount collected upfront at signing.
-                    // Total contract gross = sum of all monthly gross invoiced amounts.
-                    // Injected as cash at the first non-zero revenue month.
-                    // This is SEPARATE from the per-month tranches (which cover the balance).
+                    // ── Advance payment ───────────────────────────────────────
+                    //
+                    // For custom terms with advance_pct > 0:
+                    //   The advance is collected at the CONTRACT SIGNING MONTH,
+                    //   which is derived from uc_start_date on the forecast row.
+                    //
+                    //   advance = uc_contract_amount × (1 + vatPct%) × advance_pct%
+                    //   Signing month index = months between plan start and uc_start_date,
+                    //   clamped to 0–11.
+                    //
+                    //   If uc_start_date is not set, fall back to the first revenue month
+                    //   (original behaviour — preserves backward compatibility).
+                    //
+                    // For term_type='advance': fully handled inside applyTerm() — no change.
                     $advancePct = (float) ($term?->advance_pct ?? 0);
-                    if ($advancePct > 0) {
-                        $totalGross    = array_sum($grossMonthly);
-                        $advanceAmount = round($totalGross * $advancePct / 100, 2);
-                        if ($advanceAmount > 0) {
-                            $firstRevMonth = 0;
-                            for ($m = 0; $m < 12; $m++) {
-                                if ($grossMonthly[$m] > 0) { $firstRevMonth = $m; break; }
+                    if ($advancePct > 0 && $termType === 'custom') {
+                        $contractAmount = $forecast ? (float) ($forecast->uc_contract_amount ?? 0) : 0.0;
+                        $ucStartDate    = $forecast?->uc_start_date;
+
+                        if ($contractAmount > 0 && $ucStartDate) {
+                            // Derive signing month index relative to plan start (0 = plan month 1)
+                            $signingDate  = Carbon::parse($ucStartDate)->startOfMonth();
+                            $signingMonth = (int) $planStart->diffInMonths($signingDate);
+                            $signingMonth = max(0, min(11, $signingMonth));
+
+                            $totalContractGross = $contractAmount * (1 + $vatPct / 100);
+                            $advanceAmount      = round($totalContractGross * $advancePct / 100, 2);
+                            if ($advanceAmount > 0) {
+                                $grossCleared[$signingMonth] += $advanceAmount;
                             }
-                            $grossCleared[$firstRevMonth] += $advanceAmount;
+                        } else {
+                            // Fallback: no uc_start_date stored — inject at first revenue month
+                            $totalGross    = array_sum($grossMonthly);
+                            $advanceAmount = round($totalGross * $advancePct / 100, 2);
+                            if ($advanceAmount > 0) {
+                                $firstRevMonth = 0;
+                                for ($m = 0; $m < 12; $m++) {
+                                    if ($grossMonthly[$m] > 0) { $firstRevMonth = $m; break; }
+                                }
+                                $grossCleared[$firstRevMonth] += $advanceAmount;
+                            }
                         }
                     }
 
@@ -242,7 +304,7 @@ class CashCollectionsBuilder
                         'due'       => $grossMonthly,       // gross invoiced (for AR tracking)
                         'collected' => $netCashMonthly,     // net cash (after WHT)
                         'wht'       => $whtMonthly,         // WHT deducted per month
-                        'term_type' => $term->term_type ?? 'cash',
+                        'term_type' => $termType,
                     ];
                 }
             }
