@@ -58,6 +58,15 @@
                 📉 Variance Report
               </a>
 
+              <!-- BU Variance Report button -->
+              <a :href="`/companies/${company.id}/plans/${plan.id}/bu-variance`"
+                style="display:flex;align-items:center;gap:6px;
+                       background:var(--fv-gold-dim);color:var(--fv-gold);
+                       border:1px solid var(--fv-gold-border);
+                       border-radius:8px;padding:8px 16px;font-size:13px;font-weight:600;text-decoration:none;">
+                🧩 BU Variance
+              </a>
+
               <!-- Export button -->
               <a :href="`/companies/${company.id}/plans/${plan.id}/results/export`"
                 style="display:flex;align-items:center;gap:6px;background:#166534;color:#fff;

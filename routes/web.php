@@ -30,6 +30,7 @@ use App\Http\Controllers\OpeningBalancePlanController;
 use App\Http\Controllers\FinancialResultsController;
 use App\Http\Controllers\EnterActualsController;
 use App\Http\Controllers\VarianceReportController;
+use App\Http\Controllers\BUVarianceReportController;
 use App\Http\Controllers\SalesDataEditorController;
 use App\Http\Controllers\ExpenseDataEditorController;
 use App\Http\Controllers\ContractDataEditorController;
@@ -353,6 +354,7 @@ Route::middleware(['auth', 'verified', 'subscription.active'])->group(function (
             // Full name: company.plans.variance / .variance-note
             Route::get( '/{plan}/variance',      [VarianceReportController::class, 'index'])   ->name('variance');
             Route::post('/{plan}/variance-note', [VarianceReportController::class, 'saveNote'])->name('variance-note');
+            Route::get( '/{plan}/bu-variance',   [BUVarianceReportController::class, 'index']) ->name('bu-variance');
 
             // ── Financial Results Export ──────────────────────────
             // Full name: company.plans.results.export

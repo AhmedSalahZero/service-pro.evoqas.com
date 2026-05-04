@@ -23,6 +23,7 @@
                       'results'
                       'bu_pl'
                       'variance'
+                      'bu_variance'
       statuses    — object { section_key: { is_saved: bool, is_calculated?: bool } }
 
     Changes vs previous version:
@@ -242,6 +243,14 @@
           :class="['pn-tab pn-tab--accent', currentPage === 'variance' ? 'pn-tab--accent-active' : '']"
         >
           Variance
+        </a>
+
+        <!-- ⑪ BU Variance Report — gold accent ──────────────────── -->
+        <a
+          :href="`/companies/${companyId}/plans/${planId}/bu-variance`"
+          :class="['pn-tab pn-tab--accent', currentPage === 'bu_variance' ? 'pn-tab--accent-active' : '']"
+        >
+          BU Variance
         </a>
 
         <!-- ── Enter Actuals ─────────────────────────────────────────
