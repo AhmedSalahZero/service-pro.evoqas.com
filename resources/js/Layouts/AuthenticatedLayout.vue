@@ -1,11 +1,12 @@
 <script setup>
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount, watch } from 'vue'
 import { Link, usePage } from '@inertiajs/vue3'
 import { useI18n } from 'vue-i18n'
 import { setLocale } from '@/i18n/index.js'
 import Dropdown from '@/Components/Dropdown.vue'
 import DropdownLink from '@/Components/DropdownLink.vue'
 import SubscriptionAlert from '@/Components/SubscriptionAlert.vue'
+import { installChartTheme } from '@/utils/chartTheme.js'
 
 const { t, locale } = useI18n()
 
@@ -13,15 +14,49 @@ const page         = usePage()
 const user         = computed(() => page.props.auth.user)
 const isSuperAdmin = computed(() => user.value?.is_super_admin)
 const companyId    = computed(() => user.value?.company_id ?? null)
-const canSeeSettings = computed(() =>
-    !isSuperAdmin.value && companyId.value !== null &&
-    ['company_admin', 'manager'].includes(user.value?.role)
-)
+// ── Permissions (set per role by the Company Admin) ───────────────────────
+// null = may do everything (Company Admin / Super Admin)
+const permissions = computed(() => page.props.auth?.permissions ?? null)
+const canViewFeature = (feature) => permissions.value === null || !!permissions.value?.[feature]?.view
+const MODULE_FEATURE = {
+    contract_analysis: 'contracts', sales_analysis: 'sales', expenses_analysis: 'expenses',
+    profitability: 'profitability', financial_studies: 'plans', projects_tasks: 'projects',
+    statistica: 'statistica', loan_calculator: 'loan_calculator', customer_rating: 'customer_credit',
+}
+const canSeeSettings = computed(() => !isSuperAdmin.value && companyId.value !== null && canViewFeature('settings'))
+// Light-theme skin (FinVero look) is switched on section by section, by page address.
+// Add a section's address here when its pages have been restyled.
+const LIGHT_SKIN_PATHS = /^(\/companies\/[^/]+\/(contracts|sales|expenses|profitability|plans|projects|statistica|tools|settings)|\/loan-engine|\/companies(\/create|\/[^/]+(\/edit)?)?|\/users(\/create|\/[^/]+\/edit)?)(\/|\?|$)/
+const lightSkin = computed(() => LIGHT_SKIN_PATHS.test(String(page.url ?? '')))
+const lightSettings = computed(() => /^\/companies\/[^/]+\/settings(\/|\?|$)/.test(String(page.url ?? '')))
+const lightPlans = computed(() => /^(\/companies\/[^/]+\/plans|\/loan-engine)(\/|\?|$)/.test(String(page.url ?? '')))
+// The skin class also goes on <body>, so pop-up windows and dropdowns that are
+// rendered outside the page area get the same light look.
+watch(lightSkin, (on) => { if (typeof document !== 'undefined') document.body.classList.toggle('zl-skin', !!on) }, { immediate: true })
+onBeforeUnmount(() => { if (typeof document !== 'undefined') document.body.classList.remove('zl-skin') })
+const canManagePermissions = computed(() => isSuperAdmin.value || user.value?.role === 'company_admin')
 
 // ── Enabled Modules ───────────────────────────────────────────────────────
-// Comes from HandleInertiaRequests — the active company's enabled_modules array
+// A module shows in the menu when the company has it AND the user's role may view it
 const enabledModules = computed(() => page.props.activeCompany?.enabled_modules ?? [])
-const hasModule = (key) => enabledModules.value.includes(key)
+const hasModule = (key) => enabledModules.value.includes(key) && (!MODULE_FEATURE[key] || canViewFeature(MODULE_FEATURE[key]))
+
+// ── Message after saving / refusing ───────────────────────────────────────
+const toast = ref(null)
+let toastTimer = null
+watch(() => [page.props.flash?.success, page.props.flash?.error], ([ok, err]) => {
+    if (!ok && !err) return
+    toast.value = { type: err ? 'error' : 'success', text: err || ok }
+    clearTimeout(toastTimer)
+    toastTimer = setTimeout(() => { toast.value = null }, 4500)
+}, { immediate: true })
+const showToast = (e) => {
+    toast.value = e.detail
+    clearTimeout(toastTimer)
+    toastTimer = setTimeout(() => { toast.value = null }, 4500)
+}
+onMounted(() => window.addEventListener('fv-toast', showToast))
+onBeforeUnmount(() => window.removeEventListener('fv-toast', showToast))
 
 // ── Sidebar ───────────────────────────────────────────────────────────
 const sidebarExpanded  = ref(true)
@@ -49,6 +84,13 @@ const activeCompanyId = computed(() => {
 
 const hasSidebar = computed(() => activeCompanyId.value !== null)
 
+// Super Admin must keep the company in the Dashboard link, otherwise the
+// server sends them back to the Companies list.
+const dashboardHref = computed(() =>
+    isSuperAdmin.value && activeCompanyId.value
+        ? route('dashboard', { company_id: activeCompanyId.value })
+        : route('dashboard'))
+
 // ── Task badge ─────────────────────────────────────────────────────────
 const taskBadge = ref(0)
 const isDark    = ref(true)
@@ -59,7 +101,9 @@ onMounted(() => {
         .then(d => { taskBadge.value = d.count || 0 })
         .catch(() => {})
 
-    const savedTheme = user.value?.theme || localStorage.getItem('fv_theme') || 'dark'
+    // The browser's own choice wins, so the theme stays the same on every page
+    installChartTheme()
+    const savedTheme = localStorage.getItem('fv_theme') || user.value?.theme || 'dark'
     applyTheme(savedTheme !== 'light')
 
     // Restore sidebar state
@@ -91,12 +135,15 @@ function applyTheme(dark) {
         root.style.setProperty('--fv-input',   '#f8fafc')
         root.style.setProperty('--fv-sidebar', '#f1f5f9')
     }
+    window.dispatchEvent(new Event('fv-theme-changed'))
 }
 
 function toggleTheme() {
     const newDark = !isDark.value
     applyTheme(newDark)
     localStorage.setItem('fv_theme', newDark ? 'dark' : 'light')
+    // also remember it on the user's account (other browsers / devices)
+    try { window.axios?.post('/theme', { theme: newDark ? 'dark' : 'light' }).catch(() => {}) } catch (e) { /* ignore */ }
 }
 
 function toggleLocale() {
@@ -186,7 +233,7 @@ const planningModules = computed(() => [
             <!-- ══════════════════════════════════════════════════════
                  TOP NAVIGATION BAR
             ═════════════════════════════════════════════════════════ -->
-            <nav class="border-b sticky top-0 transition-colors duration-300"
+            <nav class="fv-dark-zone border-b sticky top-0 transition-colors duration-300"
                 style="z-index:10000; background-color: var(--fv-nav, #0d1426); border-color: var(--fv-border, #1B3558);">
 
                 <div class="mx-auto max-w-full px-4 sm:px-6">
@@ -204,7 +251,7 @@ const planningModules = computed(() => [
                             </button>
 
                             <!-- Logo / Brand -->
-                            <Link :href="route('dashboard')" class="flex items-center gap-2 flex-shrink-0">
+                            <Link :href="dashboardHref" class="flex items-center gap-2 flex-shrink-0">
                                 <div class="fv-logo-mark">
                                     <svg viewBox="0 0 28 28" fill="none" class="w-full h-full">
                                         <rect width="28" height="28" rx="7" fill="#0C447C"/>
@@ -222,7 +269,7 @@ const planningModules = computed(() => [
 
                             <!-- Desktop Nav Links -->
                             <div class="hidden lg:flex items-center gap-0.5">
-                                <Link :href="route('dashboard')" class="fv-nav-link"
+                                <Link :href="dashboardHref" class="fv-nav-link"
                                     :class="route().current('dashboard') ? 'fv-nav-active' : ''">
                                     <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6" />
@@ -242,6 +289,10 @@ const planningModules = computed(() => [
                                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4.354a4 4 0 110 5.292M15 21H3v-1a6 6 0 0112 0v1zm0 0h6v-1a6 6 0 00-9-5.197M13 7a4 4 0 11-8 0 4 4 0 018 0z" />
                                     </svg>
                                     {{ t('nav.users') }}
+                                </Link>
+                                <Link v-if="canManagePermissions && activeCompanyId" :href="route('company.permissions.index', activeCompanyId)" class="fv-nav-link"
+                                    :class="route().current('company.permissions.*') ? 'fv-nav-active' : ''">
+                                    Permissions
                                 </Link>
                             </div>
                         </div>
@@ -326,9 +377,10 @@ const planningModules = computed(() => [
                 <!-- Mobile Menu -->
                 <div v-show="showingMobileMenu" class="sm:hidden border-t" style="border-color: var(--fv-border, #1B3558);">
                     <div class="px-4 py-3 space-y-1">
-                        <Link :href="route('dashboard')" class="fv-mobile-link" :class="route().current('dashboard') ? 'fv-mobile-link-active' : ''">Dashboard</Link>
+                        <Link :href="dashboardHref" class="fv-mobile-link" :class="route().current('dashboard') ? 'fv-mobile-link-active' : ''">Dashboard</Link>
                         <Link v-if="isSuperAdmin" :href="route('companies.index')" class="fv-mobile-link" :class="route().current('companies.*') ? 'fv-mobile-link-active' : ''">Companies</Link>
                         <Link v-if="isSuperAdmin || user?.role === 'company_admin'" :href="route('users.index')" class="fv-mobile-link" :class="route().current('users.*') ? 'fv-mobile-link-active' : ''">Users</Link>
+                        <Link v-if="canManagePermissions && activeCompanyId" :href="route('company.permissions.index', activeCompanyId)" class="fv-mobile-link" :class="route().current('company.permissions.*') ? 'fv-mobile-link-active' : ''">Permissions</Link>
                         <Link :href="route('tasks.index')" class="fv-mobile-link" style="color: #E2E8F0 !important;">
                             My Tasks <span v-if="taskBadge > 0" class="fv-badge ml-1">{{ taskBadge }}</span>
                         </Link>
@@ -357,16 +409,10 @@ const planningModules = computed(() => [
                                 <div class="pt-2 pb-1 px-3 text-xs font-semibold uppercase tracking-widest" style="color: #26C6DA;">Tools</div>
                                 <Link v-if="hasModule('loan_calculator')" :href="route('loan-engine.index')" class="fv-mobile-link" :class="route().current('loan-engine.*') ? 'fv-mobile-link-active' : ''">Loan Calculator</Link>
                                 <Link v-if="hasModule('customer_rating')" :href="route('company.customer-credit.index', activeCompanyId)" class="fv-mobile-link" :class="route().current('company.customer-credit.*') ? 'fv-mobile-link-active' : ''">Customer Appraisal</Link>
-                                <div v-if="hasModule('price_calculator')"
-                                    class="fv-mobile-link flex items-center justify-between"
-                                    style="cursor: default; opacity: 0.45;">
-                                    <span>Price Calculator</span>
-                                    <span class="text-[9px] font-bold px-1.5 py-0.5 rounded-full"
-                                        style="background: rgba(186,117,23,0.2); color: #FAC775; border: 1px solid rgba(186,117,23,0.3);">SOON</span>
-                                </div>
+                                <Link v-if="hasModule('price_calculator') && canViewFeature('price_calculator')" :href="route('company.price-calc.index', activeCompanyId)" class="fv-mobile-link" :class="route().current('company.price-calc.*') ? 'fv-mobile-link-active' : ''">Price Calculator</Link>
                             </template>
                             <div class="border-t my-1" style="border-color: var(--fv-border);"></div>
-                            <Link :href="route('company.settings.index', activeCompanyId)" class="fv-mobile-link">⚙ Settings</Link>
+                            <Link v-if="canViewFeature('settings')" :href="route('company.settings.index', activeCompanyId)" class="fv-mobile-link">⚙ Settings</Link>
                         </template>
                     </div>
                     <div class="px-4 py-3 border-t space-y-1" style="border-color: var(--fv-border, #1B3558);">
@@ -388,7 +434,7 @@ const planningModules = computed(() => [
 
                 <!-- ── SIDEBAR ─────────────────────────────────────── -->
                 <aside v-if="hasSidebar"
-                    :class="['fv-sidebar hidden lg:flex flex-col sticky top-16 h-[calc(100vh-4rem)] transition-all duration-300 ease-in-out flex-shrink-0',
+                    :class="['fv-sidebar fv-dark-zone hidden lg:flex flex-col sticky top-16 h-[calc(100vh-4rem)] transition-all duration-300 ease-in-out flex-shrink-0',
                         sidebarExpanded ? 'w-56' : 'w-[60px]']"
                     style="background-color: var(--fv-sidebar, #0B1A30); border-right: 1px solid var(--fv-border, #1B3558);">
 
@@ -488,24 +534,19 @@ const planningModules = computed(() => [
                                 <span v-if="sidebarExpanded">Customer Appraisal</span>
                             </Link>
 
-                            <!-- Price Calculator — Coming Soon -->
-                            <div v-if="hasModule('price_calculator')"
-                                :title="!sidebarExpanded ? 'Price Calculator (Coming Soon)' : ''"
-                                :class="['fv-sidebar-link fv-sidebar-coming-soon',
-                                    sidebarExpanded ? 'px-3' : 'px-0 justify-center']"
-                                style="cursor: default; opacity: 0.45;">
+                            <!-- Price Calculator -->
+                            <Link v-if="hasModule('price_calculator') && canViewFeature('price_calculator')"
+                                :href="route('company.price-calc.index', activeCompanyId)"
+                                :title="!sidebarExpanded ? 'Price Calculator' : ''"
+                                :class="['fv-sidebar-link',
+                                    sidebarExpanded ? 'px-3' : 'px-0 justify-center',
+                                    route().current('company.price-calc.*') ? 'fv-sidebar-active' : '']">
                                 <svg class="flex-shrink-0 w-[18px] h-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"
                                         d="M7 7h.01M7 3h5c.512 0 1.024.195 1.414.586l7 7a2 2 0 010 2.828l-7 7a2 2 0 01-2.828 0l-7-7A2 2 0 013 12V7a4 4 0 014-4z"/>
                                 </svg>
-                                <template v-if="sidebarExpanded">
-                                    <span class="truncate flex-1">Price Calculator</span>
-                                    <span class="text-[9px] font-bold px-1.5 py-0.5 rounded-full flex-shrink-0"
-                                        style="background: rgba(186,117,23,0.2); color: #FAC775; border: 1px solid rgba(186,117,23,0.3);">
-                                        SOON
-                                    </span>
-                                </template>
-                            </div>
+                                <span v-if="sidebarExpanded" class="truncate">Price Calculator</span>
+                            </Link>
 
                         </template>
 
@@ -514,6 +555,7 @@ const planningModules = computed(() => [
                     <!-- ── SETTINGS — pinned to bottom ────────────── -->
                     <div class="py-3 px-2 border-t" style="border-color: var(--fv-border, #1B3558);">
                         <Link
+                            v-if="canViewFeature('settings')"
                             :href="route('company.settings.index', activeCompanyId)"
                             :title="!sidebarExpanded ? 'Settings' : ''"
                             :class="['fv-sidebar-link fv-sidebar-settings', route().current('company.settings.*') ? 'fv-sidebar-active' : '',
@@ -530,7 +572,11 @@ const planningModules = computed(() => [
                 </aside>
 
                 <!-- ── PAGE CONTENT ────────────────────────────────── -->
-                <main class="flex-1 min-w-0">
+                <main class="flex-1 min-w-0" :class="{ 'zl-skin': lightSkin, 'zl-plans': lightPlans, 'zl-set': lightSettings }">
+                    <div v-if="toast" class="fixed top-16 right-4 z-50 px-4 py-3 rounded-lg shadow-lg text-sm font-semibold"
+                        :style="toast.type === 'error' ? 'background:#7f1d1d;color:#fecaca;' : 'background:#064e3b;color:#a7f3d0;'">
+                        {{ toast.text }}
+                    </div>
                     <slot />
                 </main>
 
@@ -706,89 +752,18 @@ const planningModules = computed(() => [
 /* ══════════════════════════════════════════════════════════════════════
    LIGHT MODE OVERRIDES
 ══════════════════════════════════════════════════════════════════════ */
-[data-theme="light"] .fv-nav-link {
-    color: #0C447C;
-}
-[data-theme="light"] .fv-nav-link:hover {
-    color: #0C447C;
-    background-color: rgba(20, 144, 168,0.08);
-}
-[data-theme="light"] .fv-nav-active {
-    color: #0C447C !important;
-    background-color: rgba(20, 144, 168,0.12) !important;
-}
-
-[data-theme="light"] .fv-sidebar-link {
-    color: #0C447C;
-}
-[data-theme="light"] .fv-sidebar-link:hover {
-    color: #0C447C;
-    background-color: rgba(20, 144, 168,0.08);
-}
-[data-theme="light"] .fv-sidebar-active {
-    color: #0C447C !important;
-    background-color: rgba(20, 144, 168,0.10) !important;
-    border-left: 3px solid #0C447C !important;
-}
-[data-theme="light"] .fv-sidebar-settings:hover {
-    color: #BA7517 !important;
-    background-color: rgba(186,117,23,0.08) !important;
-}
-[data-theme="light"] .fv-sidebar-active.fv-sidebar-settings {
-    color: #0C447C !important;
-    background-color: rgba(20, 144, 168,0.10) !important;
-    border-left: 3px solid #0C447C !important;
+/* Light theme: top bar + left menu keep the dark-blue design. They re-declare the dark
+   variables locally, so nothing inside them turns light. */
+[data-theme="light"] .fv-dark-zone {
+    --fv-bg:#0C1829; --fv-nav:#0E1E34; --fv-card:#112240; --fv-border:#1B3558;
+    --fv-text:#E2E8F0; --fv-muted:#6B96B8; --fv-input:#0D1E38; --fv-sidebar:#0B1A30;
+    --fv-bg-header:#0E1E34; --fv-bg-card:#112240; --fv-bg-input:#112240; --fv-bg-modal:#0E1E34; --fv-bg-hover:#163050;
+    --fv-text-primary:#F1F5F9; --fv-text-muted:#FFBF00; --fv-text-label:#ffffff;
+    --fv-blue:#1490A8; --fv-blue-dim:rgba(20,144,168,0.10); --fv-blue-border:rgba(20,144,168,0.20);
+    --fv-gold:#FFC82D; --fv-gold-dim:rgba(186,117,23,0.12); --fv-gold-border:rgba(186,117,23,0.25);
+    --fv-border-focus:#1490A8;
 }
 
-[data-theme="light"] .fv-mobile-link {
-    color: #0C447C;
-}
-[data-theme="light"] .fv-mobile-link:hover {
-    color: #0C447C;
-    background-color: rgba(20, 144, 168,0.08);
-}
-[data-theme="light"] .fv-mobile-link-active {
-    color: #0C447C !important;
-    background-color: rgba(20, 144, 168,0.10) !important;
-}
-
-[data-theme="light"] .fv-icon-btn {
-    color: #0C447C;
-    background-color: #ffffff;
-    border-color: #cbd5e1;
-}
-[data-theme="light"] .fv-icon-btn:hover {
-    color: #0C447C;
-    border-color: #1490A8;
-}
-
-[data-theme="light"] .fv-tasks-btn {
-    color: #0C447C;
-}
-[data-theme="light"] .fv-tasks-btn:hover {
-    color: #0C447C;
-    background-color: rgba(20, 144, 168,0.08);
-}
-
-[data-theme="light"] .fv-lang-btn {
-    color: #0C447C;
-    background-color: #ffffff;
-    border-color: #cbd5e1;
-}
-[data-theme="light"] .fv-lang-btn:hover {
-    border-color: #1490A8;
-    color: #0C447C;
-}
-[data-theme="light"] .fv-lang-active   { color: #0C447C; }
-[data-theme="light"] .fv-lang-divider  { color: #94a3b8; }
-[data-theme="light"] .fv-lang-inactive { color: #64748b; }
-
-[data-theme="light"] .fv-user-btn {
-    background-color: #ffffff;
-    border-color: #cbd5e1;
-}
-[data-theme="light"] .fv-user-btn:hover { border-color: #1490A8; }
-
-[data-theme="light"] .fv-text-primary { color: #0f172a; }
-[data-theme="light"] .fv-text-muted   { color: #64748b; }
+[data-theme="light"] .fv-text-primary:not(.fv-dark-zone *) { color: #0f172a; }
+[data-theme="light"] .fv-text-muted:not(.fv-dark-zone *)   { color: #64748b; }
 </style>

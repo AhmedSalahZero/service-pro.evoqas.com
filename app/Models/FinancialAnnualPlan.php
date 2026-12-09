@@ -16,14 +16,14 @@ class FinancialAnnualPlan extends Model
         'start_date', 'end_date', 'plan_basis', 'new_customer_count',
         'corporate_tax_rate', 'salary_tax_rate', 'social_insurance_rate',
         'has_sales_projection', 'has_manpower', 'has_expenses',
-        'has_fixed_assets', 'has_opening_balance', 'has_actuals',
+        'has_fixed_assets', 'has_opening_balance', 'has_actuals', 'has_other_revenues',
         'is_active',
         // ODA Facility
         'has_oda_facility', 'oda_interest_rate', 'oda_credit_limit',
         'min_cash_balance', 'extra_equity_injection',
         // Master & Modified Plans
         'parent_plan_id', 'modified_stage',
-        'bu_depreciation_allocation',
+        'bu_depreciation_allocation', 'bonus_payment_config',
     ];
 
     protected $casts = [
@@ -38,6 +38,7 @@ class FinancialAnnualPlan extends Model
         'has_fixed_assets'      => 'boolean',
         'has_opening_balance'   => 'boolean',
         'has_actuals'           => 'boolean',
+        'has_other_revenues'    => 'boolean',
         'is_active'             => 'boolean',
         'has_oda_facility'      => 'boolean',
         'oda_interest_rate'     => 'decimal:2',

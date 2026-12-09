@@ -261,6 +261,9 @@ class OtherRevenuesController extends Controller
             }
         });
 
+        // ZSP-018: switch on the "Other Revenues saved" dot
+        $plan->update(['has_other_revenues' => true]);
+
         return response()->json(['success' => true]);
     }
 

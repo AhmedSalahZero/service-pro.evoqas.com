@@ -31,6 +31,11 @@
   --fv-blue-dim:      rgba(20, 144, 168, 0.10);   /* tag / badge bg      */
   --fv-blue-border:   rgba(20, 144, 168, 0.20);   /* tag / badge border  */
 
+  /* Last 12 Months vs Plan: last-year figures green, plan figures blue */
+  --fv-prior-fig:     #4ade80;
+  --fv-revenue-fig:   #22d3ee;   /* Cyan-400: revenue figures are never red */
+  --fv-plan-fig:      #60a5fa;
+
   --fv-gold:          #FFC82D;   /* Gold accent                           */
   --fv-gold-hover:    #b47521;   /* Gold hover                            */
   --fv-gold-dim:      rgba(186, 117, 23, 0.12);   /* gold badge bg       */
@@ -270,3 +275,267 @@ body {
 
 /* ── Dividers ──────────────────────────────────────────────────── */
 .fv-divider { border-color: var(--fv-border); }
+
+/* Read-only roles: buttons the role may not use are hidden (the server refuses them anyway).
+   The page root gets fv-ro-create / fv-ro-edit / fv-ro-delete; buttons carry fv-w-create / fv-w-edit / fv-w-delete. */
+.fv-ro-create .fv-w-create,
+.fv-ro-edit   .fv-w-edit,
+.fv-ro-delete .fv-w-delete { display: none !important; }
+
+/* ══════════════════════════════════════════════════════════════════════
+   LIGHT SKIN — FinVero look, applied section by section.
+   Switched on by the layout (class "zl-skin" on the page area) and only
+   when the theme is light. The dark theme never reads any of this.
+══════════════════════════════════════════════════════════════════════ */
+[data-theme="light"] .zl-skin {
+  --fv-bg:#F3F5F9; --fv-bg-header:#FFFFFF; --fv-bg-card:#FFFFFF; --fv-bg-input:#FFFFFF;
+  --fv-bg-modal:#FFFFFF; --fv-bg-hover:#F7F9FC;
+  --fv-border:#E3E8F0; --fv-border-focus:#2158D6;
+  --fv-text:#101B2E; --fv-muted:#556178; --fv-card:#FFFFFF; --fv-input:#FFFFFF;
+  --fv-text-primary:#101B2E; --fv-text-muted:#556178; --fv-text-label:#556178; --fv-text-cyan:#2158D6;
+  --fv-blue:#2158D6; --fv-blue-hover:#0E2350;
+  --fv-blue-dim:rgba(33,88,214,0.08); --fv-blue-border:rgba(33,88,214,0.22);
+  --fv-gold:#B7791F; --fv-gold-hover:#8F5E15;
+  --fv-gold-dim:rgba(235,162,26,0.12); --fv-gold-border:rgba(235,162,26,0.35);
+  --fv-shadow:0 2px 10px rgba(16,40,100,0.08);
+  /* accent text colours used inside the pages (fallbacks keep dark values) */
+  --zv-cyan:#0A7C98; --zv-green:#168A4A; --zv-red:#D6383F; --zv-amber:#B7791F;
+  --zv-teal:#2158D6; --zv-gold:#B7791F; --zv-muted:#556178; --zv-line:#E3E8F0;
+  /* Last 12 Months vs Plan on white: deep green for last year, deep blue for the plan */
+  --fv-prior-fig:#0A5C2B; --fv-plan-fig:#12399A;
+  --fv-revenue-fig:#0E7490;   /* deep cyan on white */
+  --zv-ink:#101B2E; --zv-card:#FFFFFF; --zv-card2:#F7F9FC; --zv-white:#44546F;
+  --zv-pct:#168A4A; --zv-orange:#C2410C; --zv-violet:#6D28D9; --zgt-white:#101B2E;
+  --zv-amber-ink:#8A5A0B; --zv-toggle-off:#CBD5E1; --zv-toggle-off-line:#AEBBCD;
+  background-color:#F3F5F9;
+}
+/* cards: soft shadow like FinVero */
+[data-theme="light"] .zl-skin .fv-card,
+[data-theme="light"] .zl-skin [style*="--fv-bg-card"][style*="border"]:not(tr):not(td):not(th):not(button):not(input):not(select):not(option) {
+  box-shadow:0 2px 10px rgba(16,40,100,0.06);
+}
+[data-theme="light"] .zl-skin .fv-header-bg { box-shadow:0 1px 0 #E3E8F0, 0 2px 10px rgba(16,40,100,.05); }
+/* shared classes that carry fixed dark-theme colours */
+[data-theme="light"] .zl-skin .fv-tag { color:#2158D6; }
+[data-theme="light"] .zl-skin .fv-tag-gold { color:#B7791F; }
+[data-theme="light"] .zl-skin .fv-tag-more { color:#556178; background:#EEF2F7; }
+[data-theme="light"] .zl-skin .fv-badge-active { color:#168A4A; background:rgba(22,138,74,.10); border-color:rgba(22,138,74,.30); }
+[data-theme="light"] .zl-skin .fv-badge-inactive { color:#556178; background:#EEF2F7; border-color:#E3E8F0; }
+[data-theme="light"] .zl-skin .fv-btn-secondary { background:#fff; color:#101B2E; border-color:#E3E8F0; box-shadow:0 1px 2px rgba(16,40,100,.06); }
+[data-theme="light"] .zl-skin .fv-btn-secondary:hover { color:#2158D6; border-color:#2158D6; }
+[data-theme="light"] .zl-skin .fv-action-btn { color:#556178; }
+[data-theme="light"] .zl-skin .fv-action-btn:hover { color:#2158D6; background:rgba(33,88,214,.08); border-color:rgba(33,88,214,.25); }
+[data-theme="light"] .zl-skin .fv-action-btn-danger:hover { color:#D6383F; background:rgba(214,56,63,.08); border-color:rgba(214,56,63,.25); }
+[data-theme="light"] .zl-skin .fv-input,
+[data-theme="light"] .zl-skin .fv-select { color:#101B2E; }
+[data-theme="light"] .zl-skin option { background:#fff; color:#101B2E; }
+
+/* Tailwind colour utilities written for dark backgrounds → readable on white */
+[data-theme="light"] .zl-skin td.text-white,
+[data-theme="light"] .zl-skin th.text-white { color:#101B2E; }
+[data-theme="light"] .zl-skin .text-red-400,
+[data-theme="light"] .zl-skin .text-red-300 { color:#D6383F; }
+[data-theme="light"] .zl-skin .text-emerald-400,
+[data-theme="light"] .zl-skin .text-green-400,
+[data-theme="light"] .zl-skin .text-green-200 { color:#168A4A; }
+[data-theme="light"] .zl-skin .text-yellow-400,
+[data-theme="light"] .zl-skin .text-yellow-400\/70,
+[data-theme="light"] .zl-skin .text-yellow-300 { color:#B7791F; }
+[data-theme="light"] .zl-skin .text-purple-400 { color:#7C3AED; }
+[data-theme="light"] .zl-skin .text-blue-400 { color:#2158D6; }
+[data-theme="light"] .zl-skin .text-gray-400 { color:#556178; }
+[data-theme="light"] .zl-skin [class*="bg-yellow-950"] { background-color:rgba(235,162,26,.10) !important; }
+[data-theme="light"] .zl-skin [class*="bg-red-950"] { background-color:rgba(214,56,63,.08) !important; }
+[data-theme="light"] .zl-skin [class*="bg-emerald-600/5"] { background-color:rgba(22,138,74,.06) !important; }
+[data-theme="light"] .zl-skin [class*="border-yellow-"] { border-color:rgba(235,162,26,.45) !important; }
+[data-theme="light"] .zl-skin [class*="border-red-"] { border-color:rgba(214,56,63,.40) !important; }
+[data-theme="light"] .zl-skin [class*="border-emerald-"],
+[data-theme="light"] .zl-skin [class*="border-green-"] { border-color:rgba(22,138,74,.40) !important; }
+[data-theme="light"] .zl-skin [class*="border-purple-"] { border-color:rgba(124,58,237,.35) !important; }
+[data-theme="light"] .zl-skin [class*="border-blue-"] { border-color:rgba(33,88,214,.35) !important; }
+[data-theme="light"] .zl-skin .border-gray-700 { border-color:#E3E8F0 !important; }
+
+/* more dark-tinted utility backgrounds (badges, highlighted rows) → light tints */
+[data-theme="light"] .zl-skin [class*="bg-green-950"],
+[data-theme="light"] .zl-skin [class*="bg-emerald-950"],
+[data-theme="light"] .zl-skin [class*="bg-emerald-900"] { background-color:rgba(22,138,74,.10) !important; }
+[data-theme="light"] .zl-skin [class*="bg-blue-950"] { background-color:rgba(33,88,214,.10) !important; }
+[data-theme="light"] .zl-skin [class*="bg-purple-950"] { background-color:rgba(124,58,237,.10) !important; }
+[data-theme="light"] .zl-skin [class*="bg-red-900"] { background-color:rgba(214,56,63,.10) !important; }
+[data-theme="light"] .zl-skin [class*="border-emerald-800"] { border-color:rgba(22,138,74,.35) !important; }
+[data-theme="light"] .zl-skin .bg-gray-800 { background-color:#EEF2F7 !important; }
+
+/* Planning section extras: more dark-theme Tailwind colours → light */
+[data-theme="light"] .zl-skin .text-blue-300 { color:#2158D6; }
+[data-theme="light"] .zl-skin .text-green-300 { color:#168A4A; }
+[data-theme="light"] .zl-skin .text-indigo-400 { color:#4F46E5; }
+[data-theme="light"] .zl-skin .text-amber-400 { color:#B7791F; }
+[data-theme="light"] .zl-skin .text-orange-400 { color:#C2410C; }
+[data-theme="light"] .zl-skin .text-cyan-400,
+[data-theme="light"] .zl-skin .text-sky-400 { color:#0A7C98; }
+[data-theme="light"] .zl-skin [class*="bg-green-900"] { background-color:rgba(22,138,74,.10) !important; }
+[data-theme="light"] .zl-skin [class*="bg-yellow-900"],
+[data-theme="light"] .zl-skin [class*="bg-amber-900"] { background-color:rgba(235,162,26,.12) !important; }
+[data-theme="light"] .zl-skin [class*="bg-blue-900"] { background-color:rgba(33,88,214,.10) !important; }
+[data-theme="light"] .zl-skin [class*="bg-gray-800/"],
+[data-theme="light"] .zl-skin [class*="bg-gray-950/"] { background-color:rgba(16,40,100,.04) !important; }
+
+/* Planning: Tailwind grey scale (Projects, Statistica) → light. Class names in the pages are unchanged. */
+[data-theme="light"] .zl-skin .bg-gray-950 { background-color:#F3F5F9; }
+[data-theme="light"] .zl-skin .hover\:bg-gray-950:hover { background-color:#F3F5F9; }
+[data-theme="light"] .zl-skin .bg-gray-900 { background-color:#FFFFFF; }
+[data-theme="light"] .zl-skin .hover\:bg-gray-900:hover { background-color:#FFFFFF; }
+[data-theme="light"] .zl-skin .bg-gray-800 { background-color:#F7F9FC; }
+[data-theme="light"] .zl-skin .hover\:bg-gray-800:hover { background-color:#F7F9FC; }
+[data-theme="light"] .zl-skin .bg-gray-700 { background-color:#EEF2F7; }
+[data-theme="light"] .zl-skin .hover\:bg-gray-700:hover { background-color:#EEF2F7; }
+[data-theme="light"] .zl-skin .bg-gray-600 { background-color:#E3E8F0; }
+[data-theme="light"] .zl-skin .hover\:bg-gray-600:hover { background-color:#E3E8F0; }
+[data-theme="light"] .zl-skin .bg-gray-500 { background-color:#CED6E2; }
+[data-theme="light"] .zl-skin .hover\:bg-gray-500:hover { background-color:#CED6E2; }
+[data-theme="light"] .zl-skin .text-gray-200 { color:#101B2E; }
+[data-theme="light"] .zl-skin .hover\:text-gray-200:hover { color:#101B2E; }
+[data-theme="light"] .zl-skin .text-gray-300 { color:#2B3A55; }
+[data-theme="light"] .zl-skin .hover\:text-gray-300:hover { color:#2B3A55; }
+[data-theme="light"] .zl-skin .text-gray-400 { color:#556178; }
+[data-theme="light"] .zl-skin .hover\:text-gray-400:hover { color:#556178; }
+[data-theme="light"] .zl-skin .text-gray-500 { color:#6B7587; }
+[data-theme="light"] .zl-skin .hover\:text-gray-500:hover { color:#6B7587; }
+[data-theme="light"] .zl-skin .text-gray-600 { color:#8A94A8; }
+[data-theme="light"] .zl-skin .hover\:text-gray-600:hover { color:#8A94A8; }
+[data-theme="light"] .zl-skin .text-gray-700 { color:#A3ACBD; }
+[data-theme="light"] .zl-skin .hover\:text-gray-700:hover { color:#A3ACBD; }
+[data-theme="light"] .zl-skin .border-gray-900 { border-color:#EEF2F7; }
+[data-theme="light"] .zl-skin .hover\:border-gray-900:hover { border-color:#EEF2F7; }
+[data-theme="light"] .zl-skin .divide-gray-900 > :not([hidden]) ~ :not([hidden]) { border-color:#EEF2F7; }
+[data-theme="light"] .zl-skin .border-gray-800 { border-color:#E3E8F0; }
+[data-theme="light"] .zl-skin .hover\:border-gray-800:hover { border-color:#E3E8F0; }
+[data-theme="light"] .zl-skin .divide-gray-800 > :not([hidden]) ~ :not([hidden]) { border-color:#E3E8F0; }
+[data-theme="light"] .zl-skin .border-gray-700 { border-color:#E3E8F0; }
+[data-theme="light"] .zl-skin .hover\:border-gray-700:hover { border-color:#E3E8F0; }
+[data-theme="light"] .zl-skin .divide-gray-700 > :not([hidden]) ~ :not([hidden]) { border-color:#E3E8F0; }
+[data-theme="light"] .zl-skin .border-gray-600 { border-color:#CED6E2; }
+[data-theme="light"] .zl-skin .hover\:border-gray-600:hover { border-color:#CED6E2; }
+[data-theme="light"] .zl-skin .divide-gray-600 > :not([hidden]) ~ :not([hidden]) { border-color:#CED6E2; }
+[data-theme="light"] .zl-skin .border-gray-500 { border-color:#B5C0D2; }
+[data-theme="light"] .zl-skin .hover\:border-gray-500:hover { border-color:#B5C0D2; }
+[data-theme="light"] .zl-skin .divide-gray-500 > :not([hidden]) ~ :not([hidden]) { border-color:#B5C0D2; }
+[data-theme="light"] .zl-skin .placeholder-gray-500::placeholder { color:#8A94A8; }
+[data-theme="light"] .zl-skin .bg-slate-800 { background-color:#F7F9FC; }
+[data-theme="light"] .zl-skin .text-slate-300 { color:#2B3A55; }
+
+/* Plan navigation bar (PlanNav) — light */
+[data-theme="light"] .pn-tab { color:#44546F; }
+[data-theme="light"] .pn-tab:hover { color:#2158D6; }
+[data-theme="light"] .pn-tab--active { color:#2158D6; border-bottom-color:#2158D6; }
+[data-theme="light"] .pn-tab--accent { color:#B7791F; }
+[data-theme="light"] .pn-tab--accent:hover { color:#8F5E15; }
+[data-theme="light"] .pn-tab--accent-active { color:#8F5E15; border-bottom-color:#B7791F; }
+[data-theme="light"] .pn-fixed-panel { background:#fff; border-color:#E3E8F0; box-shadow:0 8px 24px rgba(16,40,100,.12); }
+[data-theme="light"] .pn-fixed-panel .pn-drop-item { color:#44546F; }
+[data-theme="light"] .pn-fixed-panel .pn-drop-item:hover { background:rgba(33,88,214,.08); color:#2158D6; }
+[data-theme="light"] .pn-fixed-panel .pn-drop-item--active { background:rgba(33,88,214,.12); border-color:rgba(33,88,214,.30); color:#2158D6; }
+[data-theme="light"] .pn-secondary { color:#556178; }
+[data-theme="light"] .pn-secondary:hover { color:#2158D6; border-color:#E3E8F0; background:rgba(33,88,214,.05); }
+[data-theme="light"] .pn-secondary--active { color:#2158D6; border-color:#2158D6; background:rgba(33,88,214,.08); }
+[data-theme="light"] .pn-secondary--actuals { color:#B7791F; }
+[data-theme="light"] .pn-secondary--actuals:hover { color:#8F5E15; border-color:rgba(235,162,26,.5); background:rgba(235,162,26,.10); }
+[data-theme="light"] .pn-divider { color:#CED6E2; }
+[data-theme="light"] .pn-dot--teal { background:#168A4A; }
+[data-theme="light"] .pn-dot--slate { background:#CED6E2; }
+[data-theme="light"] .pn-fixed-panel svg[stroke="#48C4D8"] { stroke:#2158D6; }
+
+/* Light skin: hard-coded page backgrounds in Projects / Statistica (dark theme untouched) */
+[data-theme="light"] .zl-skin .bg-\[\#0C1829\] { background-color:#F3F5F9; }
+[data-theme="light"] .zl-skin .bg-\[\#112240\] { background-color:#FFFFFF; }
+[data-theme="light"] .zl-skin .border-\[\#1490A833\] { border-color:#E3E8F0; }
+
+/* Light skin: dark translucent row fills written inline (they turn grey on white) → soft light surface */
+[data-theme="light"] .zl-skin [style*="background:rgba(12,24,41"],
+[data-theme="light"] .zl-skin [style*="background: rgba(12,24,41"],
+[data-theme="light"] .zl-skin [style*="background: rgba(12, 24, 41"],
+[data-theme="light"] .zl-skin [style*="background:rgba(12, 24, 41"],
+[data-theme="light"] .zl-skin [style*="background-color: rgba(12, 24, 41"],
+[data-theme="light"] .zl-skin [style*="background:rgba(17,34,64"],
+[data-theme="light"] .zl-skin [style*="background: rgba(17,34,64"],
+[data-theme="light"] .zl-skin [style*="background: rgba(17, 34, 64"],
+[data-theme="light"] .zl-skin [style*="background:rgba(17, 34, 64"],
+[data-theme="light"] .zl-skin [style*="background-color: rgba(17, 34, 64"] { background-color:#F7F9FC !important; }
+
+/* Light skin, Financial Plan only: blue table headers with white text */
+[data-theme="light"] .zl-plans thead,
+[data-theme="light"] .zl-plans thead tr { background:#1E4FBF !important; }
+[data-theme="light"] .zl-plans thead th,
+[data-theme="light"] .zl-plans thead td,
+[data-theme="light"] .zl-plans .grid-th {
+  background:#1E4FBF !important; color:#FFFFFF !important;
+  border-color:rgba(255,255,255,.18) !important;
+}
+[data-theme="light"] .zl-plans thead th span,
+[data-theme="light"] .zl-plans thead th div,
+[data-theme="light"] .zl-plans thead td span { color:inherit !important; }
+
+/* Light skin: extra accent variables used by Tools pages (Loan Calculator, Customer Appraisal) */
+[data-theme="light"] .zl-skin {
+  --zv-page:#F3F5F9; --zv-input:#FFFFFF; --zv-muted2:#6B7893; --zv-line2:#CED6E2;
+  --zv-body:#2B3850; --zv-blue2:#2158D6; --zv-bd:#E3E8F0;
+}
+
+/* Light skin: more dark inline fills (Customer Appraisal pills, circles, score panel) */
+[data-theme="light"] .zl-skin [style*="background:rgba(11,34,64"],
+[data-theme="light"] .zl-skin [style*="background: rgba(11,34,64"],
+[data-theme="light"] .zl-skin [style*="background: rgba(11, 34, 64"],
+[data-theme="light"] .zl-skin [style*="background:rgba(11, 34, 64"],
+[data-theme="light"] .zl-skin [style*="background-color: rgba(11, 34, 64"],
+[data-theme="light"] .zl-skin [style*="background:rgba(27,53,88"],
+[data-theme="light"] .zl-skin [style*="background: rgba(27,53,88"],
+[data-theme="light"] .zl-skin [style*="background: rgba(27, 53, 88"],
+[data-theme="light"] .zl-skin [style*="background:rgba(27, 53, 88"],
+[data-theme="light"] .zl-skin [style*="background-color: rgba(27, 53, 88"] { background-color:#EEF2F8 !important; }
+[data-theme="light"] .zl-skin [style*="background:rgba(8,24,48"],
+[data-theme="light"] .zl-skin [style*="background: rgba(8,24,48"],
+[data-theme="light"] .zl-skin [style*="background: rgba(8, 24, 48"],
+[data-theme="light"] .zl-skin [style*="background:rgba(8, 24, 48"],
+[data-theme="light"] .zl-skin [style*="background-color: rgba(8, 24, 48"] {
+  background-color:rgba(255,255,255,.97) !important;
+  box-shadow:0 -4px 18px rgba(16,40,100,.10);
+}
+/* pale pastel text set from script (Loan Calculator schedule-type cards) → readable on white */
+[data-theme="light"] .zl-skin [style*="color: rgb(134, 239, 172)"] { color:#168A4A !important; }
+[data-theme="light"] .zl-skin [style*="color: rgb(249, 168, 212)"] { color:#BE185D !important; }
+[data-theme="light"] .zl-skin [style*="color: rgb(192, 132, 252)"] { color:#7C3AED !important; }
+
+/* Light skin: Company Settings scoped classes with dark fills */
+[data-theme="light"] .zl-skin .btn-ghost { background:#EEF2F8; }
+[data-theme="light"] .zl-skin .btn-ghost:hover { background:#E3E8F0; }
+[data-theme="light"] .zl-skin .badge-cc-xs { background:#EEF2F8; }
+
+/* Light skin: Company Settings tables look like the rest of the app (blue header, white rows, soft lines) */
+[data-theme="light"] .zl-set table thead tr { background:#1E4FBF !important; border-bottom:0 !important; }
+[data-theme="light"] .zl-set table thead th {
+  background:#1E4FBF !important; color:#FFFFFF !important;
+  padding:9px 12px !important; font-size:0.72rem; font-weight:600; letter-spacing:.04em; text-transform:uppercase;
+}
+[data-theme="light"] .zl-set table thead th:first-child { border-top-left-radius:10px; }
+[data-theme="light"] .zl-set table thead th:last-child  { border-top-right-radius:10px; }
+[data-theme="light"] .zl-set table tbody tr { border-bottom:1px solid #E3E8F0 !important; transition:background .12s; }
+[data-theme="light"] .zl-set table tbody tr:hover { background:#F3F7FE; }
+[data-theme="light"] .zl-set table tbody td { padding:10px 12px !important; }
+
+/* Companies and Users pages: more dark-theme Tailwind colours → light */
+[data-theme="light"] .zl-skin .text-slate-300,
+[data-theme="light"] .zl-skin .text-slate-400,
+[data-theme="light"] .zl-skin .text-slate-500,
+[data-theme="light"] .zl-skin .text-slate-600 { color:#556178; }
+[data-theme="light"] .zl-skin .text-violet-300 { color:#6D28D9; }
+[data-theme="light"] .zl-skin .text-emerald-300 { color:#168A4A; }
+[data-theme="light"] .zl-skin .text-amber-300 { color:#B7791F; }
+[data-theme="light"] .zl-skin .hover\:text-red-400:hover { color:#D6383F; }
+[data-theme="light"] .zl-skin .hover\:text-emerald-400:hover { color:#168A4A; }
+[data-theme="light"] .zl-skin .hover\:text-blue-400:hover { color:#2158D6; }
+[data-theme="light"] .zl-skin [class*="bg-violet-500/"] { background-color:rgba(124,58,237,.10) !important; }
+[data-theme="light"] .zl-skin [class*="bg-amber-500/"] { background-color:rgba(235,162,26,.12) !important; }
+[data-theme="light"] .zl-skin [class*="bg-slate-500/"] { background-color:#EEF2F7 !important; }
+
+/* Switch that is OFF: visible on white as well as on the dark theme */
+.pl-toggle-off { background: var(--zv-toggle-off, rgba(255,255,255,0.10)); box-shadow: inset 0 0 0 1px var(--zv-toggle-off-line, transparent); }

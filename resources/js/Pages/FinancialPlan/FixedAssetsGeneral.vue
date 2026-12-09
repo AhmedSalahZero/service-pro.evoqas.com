@@ -5,6 +5,19 @@
     <!-- ── PLAN NAV ─────────────────────────────────────────────── -->
     <PlanNav v-bind="planNav" />
 
+    <!-- ── MODIFIED PLAN: closed months ─────────────────────────── -->
+    <div v-if="lockedMonths.length" class="px-4 sm:px-6 lg:px-8 pt-3">
+      <div class="rounded-lg px-4 py-2.5 text-xs flex items-center gap-2"
+        style="background:rgba(148,163,184,0.10); border:1px solid var(--fv-border); color:var(--fv-text-muted);">
+        <span>🔒</span>
+        <span>
+          This is a Modified plan. The first {{ lockedMonths.length }} months are closed as actuals and are not shown here.
+          You work on the remaining months only, and the totals below cover those months.
+        </span>
+      </div>
+    </div>
+
+
     <!-- ── PAGE HEADER ──────────────────────────────────────────── -->
     <div style="background:var(--fv-bg-header); border-bottom:1px solid var(--fv-border);">
       <div class="w-full px-4 sm:px-6 lg:px-8 py-5">
@@ -72,7 +85,7 @@
             <!-- Save & Next -->
             <button @click="saveAndNext" :disabled="saving || calculating"
               class="flex items-center gap-2 text-sm font-semibold px-5 py-2 rounded-lg text-white disabled:opacity-50"
-              style="background:linear-gradient(135deg,#0C447C,#1490A8);">
+              style="background:linear-gradient(135deg,#0C447C,var(--zv-teal, #1490A8));">
               <template v-if="!saving">
                 Save &amp; Next
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -97,8 +110,8 @@
       <div v-if="flashMsg"
         class="mx-4 sm:mx-6 lg:mx-8 mt-4 px-4 py-3 rounded-lg text-sm font-medium flex items-center gap-2"
         :style="flashMsg.type === 'success'
-          ? 'background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.3); color:#34d399;'
-          : 'background:rgba(239,68,68,0.08); border:1px solid rgba(239,68,68,0.3); color:#f87171;'">
+          ? 'background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.3); color:var(--zv-green, #34d399);'
+          : 'background:rgba(239,68,68,0.08); border:1px solid rgba(239,68,68,0.3); color:var(--zv-red, #f87171);'">
         {{ flashMsg.text }}
       </div>
     </transition>
@@ -194,7 +207,7 @@
                   <input v-model.number="row.total_cost"
                     type="number" min="0" step="0.01"
                     class="fv-input rounded-lg px-2 py-1.5 text-sm text-right w-full"
-                    style="color:#48C4D8; font-weight:600;"
+                    style="color:var(--zv-cyan, #48C4D8); font-weight:600;"
                     placeholder="0.00" />
                 </td>
 
@@ -203,7 +216,7 @@
                   <input v-model.number="row.depreciation_years"
                     type="number" min="1" max="50" step="1"
                     class="fv-input rounded-lg px-2 py-1.5 text-sm text-center w-20 mx-auto block"
-                    style="color:#48C4D8; font-weight:600;"
+                    style="color:var(--zv-cyan, #48C4D8); font-weight:600;"
                     placeholder="5" />
                 </td>
 
@@ -222,7 +235,7 @@
                     type="number" min="0" max="100" step="1"
                     @input="syncDebtPct(row)"
                     class="fv-input rounded-lg px-2 py-1.5 text-sm text-center w-20 mx-auto block"
-                    style="color:#86efac; font-weight:600;" />
+                    style="color:var(--zv-pct, #86efac); font-weight:600;" />
                 </td>
 
                 <!-- Debt % -->
@@ -231,7 +244,7 @@
                     type="number" min="0" max="100" step="1"
                     @input="syncEquityPct(row)"
                     class="fv-input rounded-lg px-2 py-1.5 text-sm text-center w-20 mx-auto block"
-                    style="color:#86efac; font-weight:600;" />
+                    style="color:var(--zv-pct, #86efac); font-weight:600;" />
                 </td>
 
                 <!-- Payment Term -->
@@ -293,18 +306,33 @@
             <label class="flex flex-col gap-1">
               <span class="text-xs" style="color:var(--fv-text-muted);">Interest Rate (% pa)</span>
               <input v-model.number="row.interest_pct" type="number" min="0" max="50" step="0.01"
-                class="fv-input rounded px-2 py-1 text-sm w-28" style="color:#86efac; font-weight:600;" />
+                class="fv-input rounded px-2 py-1 text-sm w-28" style="color:var(--zv-pct, #86efac); font-weight:600;" />
             </label>
             <label class="flex flex-col gap-1">
               <span class="text-xs" style="color:var(--fv-text-muted);">Tenor (months)</span>
               <input v-model.number="row.tenor_months" type="number" min="1" max="360" step="1"
-                class="fv-input rounded px-2 py-1 text-sm w-24" style="color:#48C4D8; font-weight:600;" />
+                class="fv-input rounded px-2 py-1 text-sm w-24" style="color:var(--zv-cyan, #48C4D8); font-weight:600;" />
             </label>
             <label class="flex flex-col gap-1">
               <span class="text-xs" style="color:var(--fv-text-muted);">Grace (months)</span>
               <input v-model.number="row.grace_months" type="number" min="0" max="60" step="1"
-                class="fv-input rounded px-2 py-1 text-sm w-24" style="color:#48C4D8; font-weight:600;" />
+                class="fv-input rounded px-2 py-1 text-sm w-24" style="color:var(--zv-cyan, #48C4D8); font-weight:600;" />
             </label>
+            <label class="flex flex-col gap-1">
+              <span class="text-xs" style="color:var(--fv-text-muted);">Installment Interval</span>
+              <select v-model="row.installment_interval"
+                class="fv-input rounded px-2 py-1 text-sm w-60" style="color:var(--zv-ink, #f1f5f9); font-weight:600;">
+                <option value="monthly">Monthly (every month)</option>
+                <option value="quarterly">Quarterly (every 3 months)</option>
+                <option value="semi_annual">Semi-Annual (every 6 months)</option>
+              </select>
+            </label>
+            <span class="text-xs self-center" style="color:var(--fv-text-muted);">
+              Interest paid, principal deferred during grace · paid at end of period · actual days / 360
+              <template v-if="row.installment_interval !== 'monthly'">
+                · tenor and grace must be multiples of {{ row.installment_interval === 'quarterly' ? 3 : 6 }} months
+              </template>
+            </span>
           </div>
         </div>
       </div>
@@ -324,11 +352,11 @@
             <thead>
               <tr style="background:var(--fv-bg); border-bottom:1px solid var(--fv-border);">
                 <th class="text-left px-4 py-2 font-semibold" style="color:var(--fv-text-muted); min-width:160px;">Asset</th>
-                <th v-for="m in monthLabels" :key="m"
+                <th v-for="mi in openIdx" :key="mi"
                   class="text-right px-2 py-2 font-semibold" style="color:var(--fv-text-muted); min-width:72px;">
-                  {{ m }}
+                    {{ monthLabels[mi] }}
                 </th>
-                <th class="text-right px-4 py-2 font-semibold" style="color:var(--fv-gold); min-width:90px;">Annual</th>
+                <th class="text-right px-4 py-2 font-semibold" style="color:var(--fv-gold); min-width:90px;">{{ lockedMonths.length ? 'Remaining' : 'Annual' }}</th>
               </tr>
             </thead>
             <tbody>
@@ -341,12 +369,12 @@
                     </div>
                     <div class="text-xs" style="color:var(--fv-blue);">Depreciation</div>
                   </td>
-                  <td v-for="(v, mi) in c.dep" :key="mi"
+                  <td v-for="mi in openIdx" :key="mi"
                     class="px-2 py-2 text-right" style="color:var(--fv-text-primary);">
-                    {{ v > 0 ? fmt(v) : '—' }}
+                    {{ c.dep[mi] > 0 ? fmt(c.dep[mi]) : '—' }}
                   </td>
                   <td class="px-4 py-2 text-right font-semibold" style="color:var(--fv-gold);">
-                    {{ fmt(c.total_depreciation) }}
+                    {{ fmt(sumOpen(c.dep)) }}
                   </td>
                 </tr>
                 <!-- Equity Payment row -->
@@ -355,14 +383,14 @@
                     <div class="font-medium" style="color:var(--fv-text-muted); font-size:0.7rem;">
                       {{ assetNameById(c.asset_row_id) }}
                     </div>
-                    <div class="text-xs" style="color:#86efac;">CAPEX Cash Payment</div>
+                    <div class="text-xs" style="color:var(--zv-pct, #86efac);">CAPEX Cash Payment</div>
                   </td>
-                  <td v-for="(v, mi) in c.pay" :key="mi"
-                    class="px-2 py-2 text-right" style="color:#86efac;">
-                    {{ v > 0 ? fmt(v) : '—' }}
+                  <td v-for="mi in openIdx" :key="mi"
+                    class="px-2 py-2 text-right" style="color:var(--zv-pct, #86efac);">
+                    {{ c.pay[mi] > 0 ? fmt(c.pay[mi]) : '—' }}
                   </td>
-                  <td class="px-4 py-2 text-right font-semibold" style="color:#86efac;">
-                    {{ fmt(c.total_equity_payment) }}
+                  <td class="px-4 py-2 text-right font-semibold" style="color:var(--zv-pct, #86efac);">
+                    {{ fmt(sumOpen(c.pay)) }}
                   </td>
                 </tr>
                 <!-- Loan rows if any -->
@@ -372,14 +400,14 @@
                       <div class="font-medium" style="color:var(--fv-text-muted); font-size:0.7rem;">
                         {{ assetNameById(c.asset_row_id) }}
                       </div>
-                      <div class="text-xs" style="color:#fb923c;">Loan Principal</div>
+                      <div class="text-xs" style="color:var(--zv-orange, #fb923c);">Loan Principal</div>
                     </td>
-                    <td v-for="(v, mi) in c.loan_principal" :key="mi"
-                      class="px-2 py-2 text-right" style="color:#fb923c;">
-                      {{ v > 0 ? fmt(v) : '—' }}
+                    <td v-for="mi in openIdx" :key="mi"
+                      class="px-2 py-2 text-right" style="color:var(--zv-orange, #fb923c);">
+                      {{ c.loan_principal[mi] > 0 ? fmt(c.loan_principal[mi]) : '—' }}
                     </td>
-                    <td class="px-4 py-2 text-right font-semibold" style="color:#fb923c;">
-                      {{ fmt(c.total_loan_principal) }}
+                    <td class="px-4 py-2 text-right font-semibold" style="color:var(--zv-orange, #fb923c);">
+                      {{ fmt(sumOpen(c.loan_principal)) }}
                     </td>
                   </tr>
                   <tr style="border-bottom:2px solid var(--fv-border); background:var(--fv-bg);">
@@ -387,14 +415,14 @@
                       <div class="font-medium" style="color:var(--fv-text-muted); font-size:0.7rem;">
                         {{ assetNameById(c.asset_row_id) }}
                       </div>
-                      <div class="text-xs" style="color:#f87171;">Loan Interest</div>
+                      <div class="text-xs" style="color:var(--zv-red, #f87171);">Loan Interest</div>
                     </td>
-                    <td v-for="(v, mi) in c.loan_interest" :key="mi"
-                      class="px-2 py-2 text-right" style="color:#f87171;">
-                      {{ v > 0 ? fmt(v) : '—' }}
+                    <td v-for="mi in openIdx" :key="mi"
+                      class="px-2 py-2 text-right" style="color:var(--zv-red, #f87171);">
+                      {{ c.loan_interest[mi] > 0 ? fmt(c.loan_interest[mi]) : '—' }}
                     </td>
-                    <td class="px-4 py-2 text-right font-semibold" style="color:#f87171;">
-                      {{ fmt(c.total_loan_interest) }}
+                    <td class="px-4 py-2 text-right font-semibold" style="color:var(--zv-red, #f87171);">
+                      {{ fmt(sumOpen(c.loan_interest)) }}
                     </td>
                   </tr>
                 </template>
@@ -403,12 +431,12 @@
               <!-- Grand totals -->
               <tr style="background:var(--fv-bg-modal); border-top:2px solid var(--fv-gold-border);">
                 <td class="px-4 py-3 text-xs font-bold" style="color:var(--fv-gold);">TOTAL DEPRECIATION</td>
-                <td v-for="(v, mi) in totalDepByMonth" :key="mi"
+                <td v-for="mi in openIdx" :key="mi"
                   class="px-2 py-3 text-right text-xs font-semibold" style="color:var(--fv-gold);">
-                  {{ v > 0 ? fmt(v) : '—' }}
+                  {{ totalDepByMonth[mi] > 0 ? fmt(totalDepByMonth[mi]) : '—' }}
                 </td>
                 <td class="px-4 py-3 text-right text-xs font-bold" style="color:var(--fv-gold);">
-                  {{ fmt(grandTotalDep) }}
+                  {{ fmt(sumOpen(totalDepByMonth)) }}
                 </td>
               </tr>
             </tbody>
@@ -441,27 +469,27 @@
                 <label class="flex flex-col gap-1">
                   <span class="text-xs" style="color:var(--fv-text-muted);">Reservation %</span>
                   <input v-model.number="payModal.form.reservation_pct" type="number" min="0" max="100"
-                    class="fv-input rounded px-3 py-2 text-sm" style="color:#86efac; font-weight:600;" />
+                    class="fv-input rounded px-3 py-2 text-sm" style="color:var(--zv-pct, #86efac); font-weight:600;" />
                 </label>
                 <label class="flex flex-col gap-1">
                   <span class="text-xs" style="color:var(--fv-text-muted);">Contractual %</span>
                   <input v-model.number="payModal.form.contractual_pct" type="number" min="0" max="100"
-                    class="fv-input rounded px-3 py-2 text-sm" style="color:#86efac; font-weight:600;" />
+                    class="fv-input rounded px-3 py-2 text-sm" style="color:var(--zv-pct, #86efac); font-weight:600;" />
                 </label>
                 <label class="flex flex-col gap-1">
                   <span class="text-xs" style="color:var(--fv-text-muted);">After (months)</span>
                   <input v-model.number="payModal.form.after_months" type="number" min="0"
-                    class="fv-input rounded px-3 py-2 text-sm" style="color:#48C4D8; font-weight:600;" />
+                    class="fv-input rounded px-3 py-2 text-sm" style="color:var(--zv-cyan, #48C4D8); font-weight:600;" />
                 </label>
                 <label class="flex flex-col gap-1">
                   <span class="text-xs" style="color:var(--fv-text-muted);">Grace Period (months)</span>
                   <input v-model.number="payModal.form.grace_period" type="number" min="0"
-                    class="fv-input rounded px-3 py-2 text-sm" style="color:#48C4D8; font-weight:600;" />
+                    class="fv-input rounded px-3 py-2 text-sm" style="color:var(--zv-cyan, #48C4D8); font-weight:600;" />
                 </label>
                 <label class="flex flex-col gap-1">
                   <span class="text-xs" style="color:var(--fv-text-muted);">Number of Instalments</span>
                   <input v-model.number="payModal.form.count" type="number" min="1"
-                    class="fv-input rounded px-3 py-2 text-sm" style="color:#48C4D8; font-weight:600;" />
+                    class="fv-input rounded px-3 py-2 text-sm" style="color:var(--zv-cyan, #48C4D8); font-weight:600;" />
                 </label>
                 <label class="flex flex-col gap-1">
                   <span class="text-xs" style="color:var(--fv-text-muted);">Interval</span>
@@ -486,12 +514,12 @@
                 class="flex items-center gap-3">
                 <span class="text-xs w-16 font-semibold" style="color:var(--fv-text-muted);">Tranche {{ ti+1 }}</span>
                 <input v-model.number="t.rate" type="number" min="0" max="100" step="0.01" placeholder="% Rate"
-                  class="fv-input rounded px-2 py-1.5 text-sm w-24" style="color:#86efac; font-weight:600;" />
+                  class="fv-input rounded px-2 py-1.5 text-sm w-24" style="color:var(--zv-pct, #86efac); font-weight:600;" />
                 <input v-model.number="t.days" type="number" min="0" step="1" placeholder="Days"
-                  class="fv-input rounded px-2 py-1.5 text-sm w-24" style="color:#48C4D8; font-weight:600;" />
+                  class="fv-input rounded px-2 py-1.5 text-sm w-24" style="color:var(--zv-cyan, #48C4D8); font-weight:600;" />
               </div>
               <div class="text-xs" style="color:var(--fv-text-muted);">
-                Total: <span :style="customPayTotal > 100 ? 'color:#f87171;' : 'color:#34d399;'" class="font-bold">
+                Total: <span :style="customPayTotal > 100 ? 'color:var(--zv-red, #f87171);' : 'color:var(--zv-green, #34d399);'" class="font-bold">
                   {{ customPayTotal }}%
                 </span>
               </div>
@@ -516,12 +544,13 @@
 </template>
 
 <script setup>
-import { ref, computed, reactive } from 'vue'
+import { ref, computed, reactive, watch } from 'vue'
 import { Head, Link, router } from '@inertiajs/vue3'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
 import PlanNav from '@/Components/Study/PlanNav.vue'
 
 const props = defineProps({
+  lockedMonths:  { type: Array,  default: () => [] },
   company:       { type: Object, required: true },
   plan:          { type: Object, required: true },
   assetSettings: { type: Array,  default: () => [] },
@@ -552,6 +581,7 @@ function hydrateRow(r = {}) {
     interest_pct:            r.interest_pct || 0,
     tenor_months:            r.tenor_months || 0,
     grace_months:            r.grace_months || 0,
+    installment_interval:    r.installment_interval || 'monthly',
     payment_term:            r.payment_term || 'cash',
     installment_config:      r.installment_config || null,
     custom_payment:          r.custom_payment || null,
@@ -561,6 +591,8 @@ function hydrateRow(r = {}) {
 
 const rows     = ref(props.savedRows.map(hydrateRow))
 const calcRows = ref([...props.calcRows])
+// After Calculate the page reloads calcRows from the server - keep the table in step with it
+watch(() => props.calcRows, (v) => { calcRows.value = [...(v || [])] })
 
 // ── Asset settings lookup ────────────────────────────────────
 function onAssetSelected(row) {
@@ -601,6 +633,11 @@ const totalDepByMonth = computed(() => {
   return totals
 })
 const grandTotalDep = computed(() => totalDepByMonth.value.reduce((s, v) => s + v, 0))
+
+// Closed months of a Modified plan are not shown: only the open months get a column,
+// and the totals add up the open months only.
+const openIdx = computed(() => monthLabels.map((_, i) => i).filter(i => !props.lockedMonths.includes(i)))
+const sumOpen = (arr) => (arr || []).reduce((s, v, i) => (props.lockedMonths.includes(i) ? s : s + (Number(v) || 0)), 0)
 
 // ── Payment Modal ─────────────────────────────────────────────
 const payModal = reactive({
@@ -745,3 +782,7 @@ async function saveAndNext() {
   finally { saving.value = false }
 }
 </script>
+
+<style scoped>
+.fv-locked-col { opacity: 0.45; background: rgba(148,163,184,0.08); }
+</style>

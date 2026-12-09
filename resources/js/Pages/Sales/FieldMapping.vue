@@ -27,7 +27,7 @@
 
               <!-- Step 1 — active -->
               <div class="flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full"
-                style="background: var(--fv-blue-dim); border: 1px solid var(--fv-blue-border); color: #48C4D8;">
+                style="background: var(--fv-blue-dim); border: 1px solid var(--fv-blue-border); color: var(--zv-cyan, #48C4D8);">
                 <span class="w-4 h-4 rounded-full flex items-center justify-center text-xs font-bold"
                   style="background: var(--fv-blue); color: #fff;">1</span>
                 Field Mapping
@@ -64,7 +64,7 @@
         <!-- Flash -->
         <div v-if="$page.props.flash?.success"
           class="px-4 py-3 rounded-lg text-sm"
-          style="background: rgba(16,185,129,0.08); border: 1px solid rgba(16,185,129,0.25); color: #34d399;">
+          style="background: rgba(16,185,129,0.08); border: 1px solid rgba(16,185,129,0.25); color: var(--zv-green, #34d399);">
           {{ $page.props.flash.success }}
         </div>
 
@@ -77,7 +77,7 @@
               d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
           </svg>
           <div class="text-sm">
-            <p class="font-semibold mb-1" style="color: #FAC775;">How it works</p>
+            <p class="font-semibold mb-1" style="color: var(--zv-amber, #FAC775);">How it works</p>
             <p style="color: var(--fv-text-label);">
               Select the fields your company uses. Then download the Excel template — it will contain only those columns.
               Fill it with your data and upload it back.
@@ -94,15 +94,15 @@
             <p class="text-xs font-semibold uppercase tracking-widest" style="color: var(--fv-text-muted);">
               Available Fields
               <span class="ml-2 text-xs font-bold px-2 py-0.5 rounded-full"
-                style="background: var(--fv-blue-dim); color: #48C4D8; border: 1px solid var(--fv-blue-border);">
+                style="background: var(--fv-blue-dim); color: var(--zv-cyan, #48C4D8); border: 1px solid var(--fv-blue-border);">
                 {{ activeCount }} selected
               </span>
             </p>
             <div class="flex items-center gap-3">
               <button type="button" @click="selectAll"
                 class="text-xs font-semibold transition-colors"
-                style="color: #48C4D8;"
-                onmouseover="this.style.color='#FAC775'" onmouseout="this.style.color='#48C4D8'">
+                style="color: var(--zv-cyan, #48C4D8);"
+                onmouseover="this.style.color='var(--zv-amber, #FAC775)'" onmouseout="this.style.color='var(--zv-cyan, #48C4D8)'">
                 Select All
               </button>
               <span style="color: var(--fv-border);">|</span>

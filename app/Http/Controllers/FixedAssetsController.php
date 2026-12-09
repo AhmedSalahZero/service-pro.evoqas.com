@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\DB;
 use Inertia\Inertia;
 use App\Models\Company;
@@ -22,6 +23,33 @@ use App\Services\FixedAssetPlanService;
  */
 class FixedAssetsController extends Controller
 {
+
+    /**
+     * Months (0-based) already closed as actuals in a Modified plan:
+     * Q1 = Jan-Mar, Q2 = Jan-Jun, Q3 = Jan-Sep. Master = none.
+     * The pages show them greyed out and read-only.
+     */
+    private function lockedMonthIndexes(FinancialAnnualPlan $plan): array
+    {
+        if (\App\Models\PlanQ3Forecast::where('plan_id', $plan->id)->exists()) return range(0, 8);
+        if (\App\Models\PlanQ2Forecast::where('plan_id', $plan->id)->exists()) return range(0, 5);
+        if (\App\Models\PlanQ1Forecast::where('plan_id', $plan->id)->exists()) return range(0, 2);
+        return [];
+    }
+    // ─────────────────────────────────────────────────────────────────
+    //  SECURITY — the plan must belong to the company in the address,
+    //  and the signed-in user must belong to that company (a super
+    //  admin may work on any company).  ZSP-016.
+    // ─────────────────────────────────────────────────────────────────
+    private function authorizePlan(Company $company, FinancialAnnualPlan $plan): void
+    {
+        abort_unless($company->id === $plan->company_id, 403);
+        abort_unless(
+            Auth::user()->company_id === $company->id || Auth::user()->is_super_admin,
+            403
+        );
+    }
+
     // ─────────────────────────────────────────────────────────────────
     //  SHARED HELPER — build planNav props (mirrors other controllers)
     // ─────────────────────────────────────────────────────────────────
@@ -98,6 +126,7 @@ class FixedAssetsController extends Controller
                 'interest_pct'          => (float) $r->interest_pct,
                 'tenor_months'          => (int) $r->tenor_months,
                 'grace_months'          => (int) $r->grace_months,
+                'installment_interval'  => $r->installment_interval ?? 'monthly',
                 'payment_term'          => $r->payment_term,
                 'installment_config'    => $r->installment_config
                     ? json_decode($r->installment_config, true)
@@ -164,7 +193,7 @@ class FixedAssetsController extends Controller
 
     public function generalIndex(Company $company, FinancialAnnualPlan $plan)
     {
-        abort_unless($company->id === $plan->company_id, 403);
+        $this->authorizePlan($company, $plan);
 
         // Only non-employee assets from company settings
         $assetSettings = DB::table('fixed_asset_settings')
@@ -189,15 +218,66 @@ class FixedAssetsController extends Controller
             'assetSettings' => $assetSettings,
             'savedRows'     => $savedRows,
             'calcRows'      => $calcRows,
+            'lockedMonths'  => $this->lockedMonthIndexes($plan),
             'planNav'       => $this->buildPlanNav($company, $plan, 'fixed_assets_general'),
         ]);
     }
 
+    /**
+     * ZSP-014 / ZSP-015: refuse rows that would silently give wrong numbers.
+     *  - the start month must be a month inside the plan year (older assets belong in Opening Balances)
+     *  - equity % + loan % must total exactly 100
+     */
+    private function validateAssetRows(FinancialAnnualPlan $plan, array $rows, bool $perEmployee): void
+    {
+        $year   = (int) $plan->plan_year;
+        $errors = [];
+
+        foreach ($rows as $i => $row) {
+            $cost = $perEmployee
+                ? (float) ($row['unit_cost'] ?? 0) * (int) ($row['headcount'] ?? 1)
+                : (float) ($row['total_cost'] ?? 0);
+            if ($cost <= 0) {
+                continue; // an empty line is ignored by the calculation
+            }
+
+            $start = (string) ($row['start_date'] ?? '');
+            if (! preg_match('/^(\d{4})-(0[1-9]|1[0-2])$/', $start, $m) || (int) $m[1] !== $year) {
+                $errors["rows.$i.start_date"] = "Start month must be a month inside the plan year ($year). "
+                    ."Assets bought before the plan year belong in Opening Balances.";
+            }
+
+            if (! $perEmployee) {
+                // Loan installment interval: tenor and grace must be whole periods (3 months quarterly, 6 semi-annual)
+                $interval = (string) ($row['installment_interval'] ?? 'monthly');
+                if (! in_array($interval, ['monthly', 'quarterly', 'semi_annual'], true)) {
+                    $errors["rows.$i.installment_interval"] = 'Installment interval must be monthly, quarterly or semi-annual.';
+                } elseif ((float) ($row['debt_pct'] ?? 0) > 0) {
+                    $per = ['monthly' => 1, 'quarterly' => 3, 'semi_annual' => 6][$interval];
+                    if ($per > 1 && (((int) ($row['tenor_months'] ?? 0)) % $per !== 0 || ((int) ($row['grace_months'] ?? 0)) % $per !== 0)) {
+                        $errors["rows.$i.installment_interval"] = "With $per-month installments, tenor and grace must both be multiples of $per months.";
+                    }
+                }
+
+                $equity = (float) ($row['equity_pct'] ?? 100);
+                $debt   = (float) ($row['debt_pct'] ?? 0);
+                if ($equity < 0 || $debt < 0 || abs($equity + $debt - 100) > 0.005) {
+                    $errors["rows.$i.equity_pct"] = 'Equity % plus loan % must total exactly 100%.';
+                }
+            }
+        }
+
+        if ($errors) {
+            throw \Illuminate\Validation\ValidationException::withMessages($errors);
+        }
+    }
+
     public function generalSave(Request $request, Company $company, FinancialAnnualPlan $plan)
     {
-        abort_unless($company->id === $plan->company_id, 403);
+        $this->authorizePlan($company, $plan);
 
         $rows = $request->input('rows', []);
+        $this->validateAssetRows($plan, $rows, false);
 
         DB::transaction(function () use ($plan, $rows) {
             // Delete removed rows (and their calc rows cascade)
@@ -226,6 +306,7 @@ class FixedAssetsController extends Controller
                     'interest_pct'           => (float) ($row['interest_pct'] ?? 0),
                     'tenor_months'           => (int)   ($row['tenor_months'] ?? 0),
                     'grace_months'           => (int)   ($row['grace_months'] ?? 0),
+                    'installment_interval'   => $row['installment_interval'] ?? 'monthly',
                     'payment_term'           => $row['payment_term'] ?? 'cash',
                     'installment_config'     => isset($row['installment_config'])
                         ? json_encode($row['installment_config'])
@@ -249,12 +330,15 @@ class FixedAssetsController extends Controller
             }
         });
 
+        // ZSP-011: mark the Fixed Assets section as done on the plan
+        $plan->update(['has_fixed_assets' => true]);
+
         return response()->json(['success' => true]);
     }
 
     public function generalCalculate(Company $company, FinancialAnnualPlan $plan)
     {
-        abort_unless($company->id === $plan->company_id, 403);
+        $this->authorizePlan($company, $plan);
 
         $service = new FixedAssetPlanService();
         $summary = $service->calculateAndPersist($plan, 'general');
@@ -271,7 +355,7 @@ class FixedAssetsController extends Controller
 
     public function perEmployeeIndex(Company $company, FinancialAnnualPlan $plan)
     {
-        abort_unless($company->id === $plan->company_id, 403);
+        $this->authorizePlan($company, $plan);
 
         // Employee-tagged assets from company settings
         $assetSettings = DB::table('fixed_asset_settings')
@@ -315,15 +399,17 @@ class FixedAssetsController extends Controller
             'allTitles'     => $allTitles,
             'savedRows'     => $savedRows,
             'calcRows'      => $calcRows,
+            'lockedMonths'  => $this->lockedMonthIndexes($plan),
             'planNav'       => $this->buildPlanNav($company, $plan, 'fixed_assets_per_employee'),
         ]);
     }
 
     public function perEmployeeSave(Request $request, Company $company, FinancialAnnualPlan $plan)
     {
-        abort_unless($company->id === $plan->company_id, 403);
+        $this->authorizePlan($company, $plan);
 
         $rows = $request->input('rows', []);
+        $this->validateAssetRows($plan, $rows, true);
 
         DB::transaction(function () use ($plan, $rows) {
             $incomingIds = collect($rows)->pluck('id')->filter()->values()->toArray();
@@ -375,12 +461,15 @@ class FixedAssetsController extends Controller
             }
         });
 
+        // ZSP-011: mark the Fixed Assets section as done on the plan
+        $plan->update(['has_fixed_assets' => true]);
+
         return response()->json(['success' => true]);
     }
 
     public function perEmployeeCalculate(Company $company, FinancialAnnualPlan $plan)
     {
-        abort_unless($company->id === $plan->company_id, 403);
+        $this->authorizePlan($company, $plan);
 
         $service = new FixedAssetPlanService();
         $summary = $service->calculateAndPersist($plan, 'per_employee');

@@ -45,13 +45,23 @@ class BUVarianceBuilder
         };
 
         // ── Plan-side aggregator outputs ──────────────────────────────
-        $rev      = (new RevenueAggregator($this->plan))->build();
-        $manpower = (new ManpowerAggregator($this->plan, $locked))->build();
+        // F18: a Modified plan reads its closed months from the MASTER plan's actuals.
+        $master = $this->plan;
+        while ($master->parent_plan_id !== null) {
+            $parent = FinancialAnnualPlan::find($master->parent_plan_id);
+            if (! $parent) {
+                break;
+            }
+            $master = $parent;
+        }
 
-        $expensesPrelim = (new ExpensesAggregator($this->plan, $locked))->build();
+        $rev      = (new RevenueAggregator($this->plan, $master))->build();
+        $manpower = (new ManpowerAggregator($this->plan, $locked, $master))->build();
+
+        $expensesPrelim = (new ExpensesAggregator($this->plan, $locked, $master))->build();
         $prelimPL       = $this->buildPrelimPL($rev, $manpower, $expensesPrelim);
 
-        $expAgg = new ExpensesAggregator($this->plan, $locked);
+        $expAgg = new ExpensesAggregator($this->plan, $locked, $master);
         $expAgg->setPreliminaryPL($prelimPL);
         $expenses = $expAgg->build();
 
@@ -94,10 +104,20 @@ class BUVarianceBuilder
         $actualBuData   = [];
         $varianceBuData = [];
         foreach ($businessUnits as $buName) {
-            $planBu                  = $planBuData[$buName];
-            $actualBu                = $this->buildActualForBU($planBu, $buName, $actuals);
-            $actualBuData[$buName]   = $actualBu;
-            $varianceBuData[$buName] = $this->computeVariance($planBu, $actualBu);
+            $actualBuData[$buName] = $this->buildActualForBU($planBuData[$buName], $buName, $actuals);
+        }
+
+        // ROU amortization and lease interest: when the user typed them in Enter Actuals, the typed company
+        // figure is split between the units with the same allocation the plan uses.
+        $actualBuData = $this->applyEnteredRouAndLease($actualBuData, $actuals, $built['company_lease_interest'] ?? array_fill(0, 12, 0.0));
+
+        // Corporate tax: the user types an ESTIMATED tax per month during the year and the real tax at
+        // year end (Enter Actuals, "Corporate Income Tax"). When something was typed, share it between
+        // the units by their actual profit; when nothing was typed the tax stays at plan.
+        $actualBuData = $this->applyEnteredTax($actualBuData, $actuals);
+
+        foreach ($businessUnits as $buName) {
+            $varianceBuData[$buName] = $this->computeVariance($planBuData[$buName], $actualBuData[$buName]);
         }
 
         return [
@@ -113,6 +133,83 @@ class BUVarianceBuilder
             'corporate_tax_rate'    => $built['corporate_tax_rate'],
             'no_bus'                => false,
         ];
+    }
+
+    private function applyEnteredRouAndLease(array $actualBuData, array $actuals, array $planLease): array
+    {
+        $z        = array_fill(0, 12, 0.0);
+        $rouTyped = array_values(array_replace($z, $actuals['by_entity']['exp_rou_amortization'] ?? []));
+        $leaTyped = array_values(array_replace($z, $actuals['by_entity']['cash_lease_interest']  ?? []));
+        $hasRou   = abs(array_sum($rouTyped)) >= 0.005;
+        $hasLease = abs(array_sum($leaTyped)) >= 0.005;
+        if (! $hasRou && ! $hasLease) {
+            return $actualBuData;   // nothing typed: both lines stay at plan
+        }
+
+        foreach ($actualBuData as $n => $bu) {
+            $a = (float) ($bu['alloc_pct'] ?? 0) / 100;
+
+            $rou = $bu['rou_amortization'] ?? $z;
+            if ($hasRou) {
+                $rou = array_map(fn($v) => round($v * $a, 2), $rouTyped);
+            }
+            $fc = $bu['finance_costs'] ?? $z;
+            if ($hasLease) {
+                $fc = array_map(fn($f, $p, $t) => round($f - $p * $a + $t * $a, 2), $fc, $planLease, $leaTyped);
+            }
+
+            $dep     = $bu['depreciation'] ?? $z;
+            $div     = $bu['lt_dividends'] ?? $z;
+            $tax     = $bu['income_tax']   ?? $z;
+            $totalDA = array_map(fn($d, $r) => round($d + $r, 2), $dep, $rou);
+            $ebit    = array_map(fn($e, $da) => round($e - $da, 2), $bu['ebitda'] ?? $z, $totalDA);
+            $ebt     = array_map(fn($e, $f, $d) => round($e - $f + $d, 2), $ebit, $fc, $div);
+            $net     = array_map(fn($e, $t) => round($e - $t, 2), $ebt, $tax);
+
+            $actualBuData[$n]['rou_amortization'] = $rou;
+            $actualBuData[$n]['total_da']         = $totalDA;
+            $actualBuData[$n]['ebit']             = $ebit;
+            $actualBuData[$n]['finance_costs']    = $fc;
+            $actualBuData[$n]['ebt']              = $ebt;
+            $actualBuData[$n]['net_income']       = $net;
+            if (isset($actualBuData[$n]['annual']) && is_array($actualBuData[$n]['annual'])) {
+                foreach (['rou_amortization' => $rou, 'total_da' => $totalDA, 'ebit' => $ebit, 'finance_costs' => $fc, 'ebt' => $ebt, 'net_income' => $net] as $k => $arr) {
+                    $actualBuData[$n]['annual'][$k] = round(array_sum($arr), 2);
+                }
+            }
+        }
+
+        return $actualBuData;
+    }
+
+    private function applyEnteredTax(array $actualBuData, array $actuals): array
+    {
+        $entered = array_values(array_replace(array_fill(0, 12, 0.0), $actuals['by_entity']['income_tax'] ?? []));
+        if (abs(array_sum($entered)) < 0.005 || empty($actualBuData)) {
+            return $actualBuData;
+        }
+
+        $names = array_keys($actualBuData);
+        $ebt   = [];
+        foreach ($names as $n) {
+            $ebt[$n] = max(0.0, (float) array_sum($actualBuData[$n]['ebt'] ?? []));
+        }
+        $totalEbt = array_sum($ebt);
+
+        foreach ($names as $n) {
+            $share = $totalEbt > 0 ? $ebt[$n] / $totalEbt : 1 / count($names);
+            $tax   = array_map(fn($v) => round($v * $share, 2), $entered);
+            $net   = array_map(fn($e, $t) => round($e - $t, 2), $actualBuData[$n]['ebt'] ?? array_fill(0, 12, 0.0), $tax);
+
+            $actualBuData[$n]['income_tax'] = $tax;
+            $actualBuData[$n]['net_income'] = $net;
+            if (isset($actualBuData[$n]['annual']) && is_array($actualBuData[$n]['annual'])) {
+                $actualBuData[$n]['annual']['income_tax'] = round(array_sum($tax), 2);
+                $actualBuData[$n]['annual']['net_income'] = round(array_sum($net), 2);
+            }
+        }
+
+        return $actualBuData;
     }
 
     // ─────────────────────────────────────────────────────────────────
@@ -131,15 +228,27 @@ class BUVarianceBuilder
         $revMonthly   = $z;
         foreach ($planBu['revenue_lines'] ?? [] as $line) {
             $siId    = $line['si_id'] ?? null;
-            $monthly = $siId !== null
-                ? ($actuals['revenue_by_si'][$siId] ?? $z)
-                : $z;
+            $share   = (float) ($line['share'] ?? 1.0);   // < 1 for services shared by the allocation base
+            if (!empty($line['orev_master_id'])) {
+                // Other revenue: actual of the whole line × this unit's monthly share
+                $whole   = $actuals['by_entity']['orev_' . $line['orev_master_id']] ?? $z;
+                $sm      = $line['share_monthly'] ?? array_fill(0, 12, 1.0);
+                $monthly = [];
+                for ($m = 0; $m < 12; $m++) $monthly[$m] = (float) ($whole[$m] ?? 0) * (float) ($sm[$m] ?? 0);
+            } else {
+                $monthly = $siId !== null
+                    ? array_map(fn($v) => $v * $share, ($actuals['revenue_by_si'][$siId] ?? $z))
+                    : $z;
+            }
             for ($m = 0; $m < 12; $m++) $revMonthly[$m] += $monthly[$m];
             $revenueLines[] = [
-                'label'   => $line['label'],
-                'si_id'   => $siId,
-                'monthly' => array_map(fn($v) => round($v, 2), $monthly),
-                'annual'  => round(array_sum($monthly), 2),
+                'label'          => $line['label'],
+                'si_id'          => $siId,
+                'share'          => $line['share'] ?? null,
+                'orev_master_id' => $line['orev_master_id'] ?? null,
+                'share_monthly'  => $line['share_monthly'] ?? null,
+                'monthly'        => array_map(fn($v) => round($v, 2), $monthly),
+                'annual'         => round(array_sum($monthly), 2),
             ];
         }
         $revMonthly = array_map(fn($v) => round($v, 2), $revMonthly);
@@ -186,7 +295,8 @@ class BUVarianceBuilder
         $totalDA  = array_map(fn($a, $b) => round($a + $b, 2), $depBU, $rouBU);
         $ebit     = array_map(fn($e, $da) => round($e - $da, 2), $ebitda, $totalDA);
         $fc       = $planBu['finance_costs']    ?? $z;
-        $ebt      = array_map(fn($e, $f) => round($e - $f, 2), $ebit, $fc);
+        $div      = $planBu['lt_dividends']     ?? $z;
+        $ebt      = array_map(fn($e, $f, $d) => round($e - $f + $d, 2), $ebit, $fc, $div);
         $tax      = $planBu['income_tax']       ?? $z;
         $netIncome = array_map(fn($e, $t) => round($e - $t, 2), $ebt, $tax);
 
@@ -220,6 +330,7 @@ class BUVarianceBuilder
             'total_da'           => $totalDA,
             'ebit'               => $ebit,
             'finance_costs'      => $fc,
+            'lt_dividends'       => $div,
             'ebt'                => $ebt,
             'income_tax'         => $tax,
             'net_income'         => $netIncome,
@@ -240,6 +351,7 @@ class BUVarianceBuilder
                 'total_da'         => $ann($totalDA),
                 'ebit'             => $ann($ebit),
                 'finance_costs'    => $ann($fc),
+                'lt_dividends'     => $ann($div),
                 'ebt'              => $ann($ebt),
                 'income_tax'       => $ann($tax),
                 'net_income'       => $ann($netIncome),
@@ -255,10 +367,12 @@ class BUVarianceBuilder
         foreach ($planLines as $line) {
             $deptName = $line['dept_name'] ?? $line['label'] ?? '';
             $entity   = 'mp_' . md5((string) $deptName);
-            $monthly  = $actuals['by_entity'][$entity] ?? $z;
+            $share    = (float) ($line['share'] ?? 1.0);   // shared department → allocation-base slice
+            $monthly  = array_map(fn($v) => $v * $share, ($actuals['by_entity'][$entity] ?? $z));
             for ($m = 0; $m < 12; $m++) $total[$m] += $monthly[$m];
             $lines[] = [
                 'label'     => $line['label'],
+                'share'     => $line['share'] ?? null,
                 'dept_name' => $deptName,
                 'monthly'   => array_map(fn($v) => round($v, 2), $monthly),
                 'annual'    => round(array_sum($monthly), 2),
@@ -287,7 +401,14 @@ class BUVarianceBuilder
         foreach ($planLines as $line) {
             $monthly = $z;
 
-            if (isset($line['aggregated_rows']) && is_array($line['aggregated_rows'])) {
+            if (($line['tab'] ?? null) === 'other_rev_cost') {
+                // Costs of an other revenue: actual of its cost rows × this unit's monthly share
+                $sm = $line['share_monthly'] ?? array_fill(0, 12, 1.0);
+                foreach ($line['orev_cost_master_ids'] ?? [] as $cid) {
+                    $whole = $actuals['by_entity']['orev_cost_' . $cid] ?? $z;
+                    for ($m = 0; $m < 12; $m++) $monthly[$m] += (float) ($whole[$m] ?? 0) * (float) ($sm[$m] ?? 0);
+                }
+            } elseif (isset($line['aggregated_rows']) && is_array($line['aggregated_rows'])) {
                 // Fixed & One-Time block — split across BUs by plan share
                 foreach ($line['aggregated_rows'] as $info) {
                     $rowId         = (int) ($info['row_id'] ?? 0);
@@ -326,6 +447,10 @@ class BUVarianceBuilder
                 'annual'  => round(array_sum($rounded), 2),
             ];
             if (!empty($line['row_id']))          $newLine['row_id'] = $line['row_id'];
+            if (!empty($line['orev_cost_master_ids'])) {
+                $newLine['orev_cost_master_ids'] = $line['orev_cost_master_ids'];
+                $newLine['share_monthly']        = $line['share_monthly'] ?? null;
+            }
             if (!empty($line['aggregated_rows'])) $newLine['aggregated_rows'] = $line['aggregated_rows'];
 
             $lines[] = $newLine;
@@ -344,10 +469,12 @@ class BUVarianceBuilder
         $lines = [];
         foreach ($planLines as $line) {
             $rowId   = $line['bonus_row_id'] ?? null;
-            $monthly = $rowId ? ($actuals['by_entity']['exp_' . $rowId] ?? $z) : $z;
+            $share   = (float) ($line['share'] ?? 1.0);   // shared department → allocation-base slice
+            $monthly = $rowId ? array_map(fn($v) => $v * $share, ($actuals['by_entity']['exp_' . $rowId] ?? $z)) : $z;
             for ($m = 0; $m < 12; $m++) $total[$m] += $monthly[$m];
             $lines[] = [
                 'label'        => $line['label'],
+                'share'        => $line['share'] ?? null,
                 'bonus_row_id' => $rowId,
                 'monthly'      => array_map(fn($v) => round($v, 2), $monthly),
                 'annual'       => round(array_sum($monthly), 2),
@@ -457,6 +584,9 @@ class BUVarianceBuilder
             if (!isset($byEntity[$entity])) $byEntity[$entity] = $z;
             $byEntity[$entity][$month] += $value;
         }
+
+        // Modified plans: actuals sit under the MASTER plan's row ids - point this plan's rows at them.
+        $byEntity = \App\Services\FinancialResults\ModifiedPlanActualsAlias::alias($this->plan, $actualsPlanId, $byEntity);
 
         // ── Plan-side row monthly (company-level) for share calculations ─
         $planRowTotalCompany = [];

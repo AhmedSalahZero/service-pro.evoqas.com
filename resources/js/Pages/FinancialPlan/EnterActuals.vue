@@ -30,7 +30,7 @@
                 </span>
                 <span v-if="plan.has_actuals"
                   style="font-size:11px;font-weight:700;padding:3px 10px;border-radius:20px;
-                         background:rgba(34,197,94,.15);color:#4ade80;border:1px solid rgba(34,197,94,.3);">
+                         background:rgba(34,197,94,.15);color:var(--zv-green, #4ade80);border:1px solid rgba(34,197,94,.3);">
                   ✓ Actuals Saved
                 </span>
               </div>
@@ -90,19 +90,27 @@
       <!-- ══ FLASH ══════════════════════════════════════════════════════════ -->
       <div v-if="$page.props.flash?.success"
         style="margin:16px 24px;padding:12px 18px;border-radius:8px;font-size:13px;
-               background:rgba(34,197,94,.15);color:#4ade80;border:1px solid rgba(34,197,94,.3);">
+               background:rgba(34,197,94,.15);color:var(--zv-green, #4ade80);border:1px solid rgba(34,197,94,.3);">
         ✓ {{ $page.props.flash.success }}
       </div>
 
       <div v-if="importNotice.message"
         style="margin:16px 24px;padding:12px 18px;border-radius:8px;font-size:13px;"
         :style="importNotice.type === 'error'
-          ? 'background:rgba(248,113,113,.12);color:#f87171;border:1px solid rgba(248,113,113,.35);'
-          : 'background:rgba(34,197,94,.15);color:#4ade80;border:1px solid rgba(34,197,94,.3);'">
+          ? 'background:rgba(248,113,113,.12);color:var(--zv-red, #f87171);border:1px solid rgba(248,113,113,.35);'
+          : 'background:rgba(34,197,94,.15);color:var(--zv-green, #4ade80);border:1px solid rgba(34,197,94,.3);'">
         {{ importNotice.type === 'error' ? '✗' : '✓' }} {{ importNotice.message }}
       </div>
 
       <div class="max-w-full px-6 py-6">
+
+        <!-- ══ MONTHS NOT ENDED ══════════════════════════════════════════════ -->
+        <div v-if="notEndedLabels.length" data-test="months-not-ended"
+          style="margin-bottom:16px;padding:10px 18px;border-radius:8px;font-size:13px;
+                 background:rgba(186,117,23,.12);color:var(--fv-gold);border:1px solid rgba(186,117,23,.35);">
+          🔒 Actuals can only be entered for months that have ended. Locked for now:
+          <strong>{{ notEndedLabels.join(', ') }}</strong>
+        </div>
 
         <!-- ══ INFO CARD ═════════════════════════════════════════════════════ -->
         <div style="background:var(--fv-bg-card);border:1px solid var(--fv-border);border-radius:10px;
@@ -204,10 +212,10 @@
                 All figures in {{ plan.study_currency }} · {{ granularity }} view
               </p>
             </div>
-            <button @click="expandAll = !expandAll"
+            <button @click="setAllGroups(!allExpanded)"
               style="font-size:12px;color:var(--fv-text-muted);background:var(--fv-bg);
                      border:1px solid var(--fv-border);border-radius:6px;padding:5px 12px;cursor:pointer;">
-              {{ expandAll ? '▲ Collapse All' : '▼ Expand All' }}
+              {{ allExpanded ? '▲ Collapse All' : '▼ Expand All' }}
             </button>
           </div>
 
@@ -261,7 +269,7 @@
                   </tr>
 
                   <!-- Detail row (under collapsible group) — editable -->
-                  <tr v-else-if="row.detail && (expandAll || expandedGroups[row.groupKey])"
+                  <tr v-else-if="row.detail && expandedGroups[row.groupKey]"
                     style="border-bottom:1px solid rgba(255,255,255,.04);">
                     <td style="padding:6px 20px 6px 36px;font-size:12px;color:var(--fv-text-muted);
                                position:sticky;left:0;background:var(--fv-bg-card);z-index:1;">
@@ -281,10 +289,13 @@
                       <template v-else>
                         <div style="display:flex;align-items:center;gap:2px;">
                           <input type="number" min="0" step="any"
+                            :disabled="!isMonthOpen(col.idx)"
+                            :title="isMonthOpen(col.idx) ? '' : 'This month has not ended yet — actuals can only be entered for finished months.'"
+                            :class="isMonthOpen(col.idx) ? '' : 'month-not-ended'"
                             :value="getRevMonth(row, col.idx)"
                             @change="setRevMonth(row, col.idx, $event.target.value)"
                             v-bind="inputStyle" />
-                          <button v-if="col.idx === 0 || true"
+                          <button v-if="isMonthOpen(col.idx)"
                             @click="repeatRevRight(row, col.idx)"
                             :title="`Repeat ${monthLabels[col.idx]} value across all remaining months`"
                             style="font-size:10px;color:var(--fv-text-muted);background:none;border:none;
@@ -314,10 +325,13 @@
                       <template v-else>
                         <div style="display:flex;align-items:center;gap:2px;">
                           <input type="number" min="0" step="any"
+                            :disabled="!isMonthOpen(col.idx)"
+                            :title="isMonthOpen(col.idx) ? '' : 'This month has not ended yet — actuals can only be entered for finished months.'"
+                            :class="isMonthOpen(col.idx) ? '' : 'month-not-ended'"
                             :value="getRevMonth(row, col.idx)"
                             @change="setRevMonth(row, col.idx, $event.target.value)"
                             v-bind="inputStyle" />
-                          <button @click="repeatRevRight(row, col.idx)" title="Repeat right"
+                          <button v-if="isMonthOpen(col.idx)" @click="repeatRevRight(row, col.idx)" title="Repeat right"
                             style="font-size:10px;color:var(--fv-text-muted);background:none;border:none;
                                    cursor:pointer;padding:0 2px;line-height:1;"
                             onmouseover="this.style.color='var(--fv-cyan)'"
@@ -328,7 +342,7 @@
                   </tr>
 
                   <!-- Expense / manpower editable row -->
-                  <tr v-else-if="row.editableSection"
+                  <tr v-else-if="row.editableSection && (!row.expenseDetail || expandedGroups[row.groupKey])"
                     style="border-bottom:1px solid rgba(255,255,255,.04);">
                     <td style="padding:6px 20px 6px 28px;font-size:12px;color:var(--fv-text-muted);
                                position:sticky;left:0;background:var(--fv-bg-card);z-index:1;">
@@ -344,10 +358,13 @@
                       <template v-else>
                         <div style="display:flex;align-items:center;gap:2px;">
                           <input type="number" min="0" step="any"
+                            :disabled="!isMonthOpen(col.idx)"
+                            :title="isMonthOpen(col.idx) ? '' : 'This month has not ended yet — actuals can only be entered for finished months.'"
+                            :class="isMonthOpen(col.idx) ? '' : 'month-not-ended'"
                             :value="getSectionMonth(row, col.idx)"
                             @change="setSectionMonth(row, col.idx, $event.target.value)"
                             v-bind="inputStyle" />
-                          <button @click="repeatSectionRight(row, col.idx)" title="Repeat right"
+                          <button v-if="isMonthOpen(col.idx)" @click="repeatSectionRight(row, col.idx)" title="Repeat right"
                             style="font-size:10px;color:var(--fv-text-muted);background:none;border:none;
                                    cursor:pointer;padding:0 2px;line-height:1;"
                             onmouseover="this.style.color='var(--fv-cyan)'"
@@ -362,31 +379,34 @@
                     style="border-top:1px solid var(--fv-border);background:rgba(248,113,113,.05);">
                     <td style="padding:6px 20px;font-size:13px;font-weight:700;
                                position:sticky;left:0;z-index:5;background:rgba(248,113,113,.05);
-                               color:#f87171;">
+                               color:var(--zv-red, #f87171);">
                       {{ row.label }}
                       <span style="font-size:10px;font-weight:400;color:var(--fv-text-muted);margin-left:6px;">
-                        (enter actual tax per month)
+                        (estimated tax per month during the year; replace with the real tax at year end)
                       </span>
                     </td>
                     <td v-for="col in displayCols" :key="col.key" style="padding:4px 6px;">
                       <template v-if="col.key === 'annual'">
                         <span style="display:block;text-align:right;font-size:12px;font-weight:700;
-                                     font-family:monospace;padding-right:4px;color:#f87171;">
+                                     font-family:monospace;padding-right:4px;color:var(--zv-red, #f87171);">
                           {{ fmt(rowAnnualSection(row)) }}
                         </span>
                       </template>
                       <template v-else>
                         <div style="display:flex;align-items:center;gap:2px;">
                           <input type="number" min="0" step="any"
+                            :disabled="!isMonthOpen(col.idx)"
+                            :title="isMonthOpen(col.idx) ? '' : 'This month has not ended yet — actuals can only be entered for finished months.'"
+                            :class="isMonthOpen(col.idx) ? '' : 'month-not-ended'"
                             :value="getSectionMonth(row, col.idx)"
                             @change="setSectionMonth(row, col.idx, $event.target.value)"
                             style="width:100%;padding:4px 6px;text-align:right;border-radius:5px;border:none;
-                                   background:rgba(248,113,113,.12);color:#f87171;
+                                   background:rgba(248,113,113,.12);color:var(--zv-red, #f87171);
                                    font-size:12px;font-weight:600;font-family:monospace;outline:none;" />
-                          <button @click="repeatSectionRight(row, col.idx)" title="Repeat right"
+                          <button v-if="isMonthOpen(col.idx)" @click="repeatSectionRight(row, col.idx)" title="Repeat right"
                             style="font-size:10px;color:var(--fv-text-muted);background:none;border:none;
                                    cursor:pointer;padding:0 2px;line-height:1;"
-                            onmouseover="this.style.color='#f87171'"
+                            onmouseover="this.style.color='var(--zv-red, #f87171)'"
                             onmouseout="this.style.color='var(--fv-text-muted)'">···</button>
                         </div>
                       </template>
@@ -490,10 +510,13 @@
                       <template v-else>
                         <div style="display:flex;align-items:center;gap:2px;">
                           <input type="number" min="0" step="any"
+                            :disabled="!isMonthOpen(col.idx)"
+                            :title="isMonthOpen(col.idx) ? '' : 'This month has not ended yet — actuals can only be entered for finished months.'"
+                            :class="isMonthOpen(col.idx) ? '' : 'month-not-ended'"
                             :value="getSectionMonth(row, col.idx)"
                             @change="setSectionMonth(row, col.idx, $event.target.value)"
                             v-bind="inputStyle" />
-                          <button @click="repeatSectionRight(row, col.idx)" title="Repeat right"
+                          <button v-if="isMonthOpen(col.idx)" @click="repeatSectionRight(row, col.idx)" title="Repeat right"
                             style="font-size:10px;color:var(--fv-text-muted);background:none;border:none;
                                    cursor:pointer;padding:0 2px;line-height:1;"
                             onmouseover="this.style.color='var(--fv-cyan)'"
@@ -577,11 +600,11 @@
                     <td v-for="col in displayCols" :key="col.key"
                       style="padding:10px 16px;text-align:right;font-size:12px;font-weight:700;">
                       <span v-if="col.key === 'annual'"
-                        :style="`color:${bsIsBalanced(11)?'#4ade80':'#f87171'};`">
+                        :style="`color:${bsIsBalanced(11)?'var(--zv-green, #4ade80)':'var(--zv-red, #f87171)'};`">
                         {{ bsIsBalanced(11) ? '✓ Balanced' : '✗ Off' }}
                       </span>
                       <span v-else
-                        :style="`color:${bsIsBalanced(col.idx)?'#4ade80':'#f87171'};font-size:16px;`">
+                        :style="`color:${bsIsBalanced(col.idx)?'var(--zv-green, #4ade80)':'var(--zv-red, #f87171)'};font-size:16px;`">
                         {{ bsIsBalanced(col.idx) ? '✓' : '✗' }}
                       </span>
                     </td>
@@ -604,10 +627,13 @@
                       <template v-else>
                         <div style="display:flex;align-items:center;gap:2px;">
                           <input type="number" min="0" step="any"
+                            :disabled="!isMonthOpen(col.idx)"
+                            :title="isMonthOpen(col.idx) ? '' : 'This month has not ended yet — actuals can only be entered for finished months.'"
+                            :class="isMonthOpen(col.idx) ? '' : 'month-not-ended'"
                             :value="getBSMonth(row, col.idx)"
                             @change="setBSMonth(row, col.idx, $event.target.value)"
                             v-bind="inputStyle" />
-                          <button @click="repeatBSRight(row, col.idx)" title="Repeat right"
+                          <button v-if="isMonthOpen(col.idx)" @click="repeatBSRight(row, col.idx)" title="Repeat right"
                             style="font-size:10px;color:var(--fv-text-muted);background:none;border:none;
                                    cursor:pointer;padding:0 2px;line-height:1;"
                             onmouseover="this.style.color='var(--fv-cyan)'"
@@ -660,14 +686,23 @@ const props = defineProps({
   bsRows:       Array,   // [{ entity_key, label, bs_section, months[12] }]
   bonusRows:    Array,   // [{ entity_key, label, department_name, title_name, months[12] }]
   planNav:      Object,
+  hasRouAssets: { type: Boolean, default: false },   // company has ROU assets in its Opening Balances
+  hasLeases:    { type: Boolean, default: false },   // company has lease liabilities in its Opening Balances
+  openMonths:   { type: Array, default: null },   // month indexes (0-11) that have ended; null = all
 })
 
 // ── UI State ──────────────────────────────────────────────────────────────────
 const activeTab     = ref('pl')
 const granularity   = ref('Monthly')
-const expandAll     = ref(false)
 const saving        = ref(false)
 const expandedGroups = reactive({})
+const allExpanded = computed(() => {
+  const v = Object.values(expandedGroups)
+  return v.length > 0 && v.every(Boolean)
+})
+function setAllGroups(open) {
+  Object.keys(expandedGroups).forEach(k => { expandedGroups[k] = open })
+}
 const newCustomerNames = reactive({})
 const fileInput = ref(null)
 const selectedFile = ref(null)
@@ -713,9 +748,9 @@ function stepStatusIcon(status) {
 }
 
 function stepStatusColor(status) {
-  if (status === 'done') return '#4ade80'
+  if (status === 'done') return 'var(--zv-green, #4ade80)'
   if (status === 'active') return 'var(--fv-cyan)'
-  if (status === 'error') return '#f87171'
+  if (status === 'error') return 'var(--zv-red, #f87171)'
   return 'var(--fv-text-muted)'
 }
 
@@ -750,10 +785,10 @@ function removeSelectedFile() {
 }
 
 function downloadFilename(disposition) {
-  const fallback = `${props.company.name}_${props.plan.name}_actuals_template.xlsx`
+  const fallback = `${props.company.name}_${props.plan.name}_actuals_template`
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '_')
-    .replace(/^_+|_+$/g, '')
+    .replace(/^_+|_+$/g, '') + '.xlsx'
 
   const match = disposition?.match(/filename="?([^"]+)"?/i)
   return match?.[1] ?? fallback
@@ -844,6 +879,15 @@ const displayCols = computed(() => {
 })
 
 // ── Input style (shared) ──────────────────────────────────────────────────────
+// A month can only receive actuals once it has ended (e.g. December cannot be filled during December).
+function isMonthOpen(idx) {
+  return props.openMonths === null || props.openMonths === undefined || props.openMonths.includes(idx)
+}
+
+const notEndedLabels = computed(() =>
+  (props.monthLabels ?? []).filter((_, i) => !isMonthOpen(i))
+)
+
 const inputStyle = {
   type: 'number',
   style: `width:100%;padding:4px 6px;text-align:right;border-radius:5px;border:none;
@@ -875,6 +919,7 @@ function getRevMonth(row, idx) {
 }
 
 function setRevMonth(row, idx, val) {
+  if (!isMonthOpen(idx)) return
   const r = row._row
   if (r && r.months) r.months[idx].value = parseFloat(val) || 0
 }
@@ -884,7 +929,7 @@ function repeatRevRight(row, fromIdx) {
   if (!r || !r.months) return
   const val = r.months[fromIdx]?.value ?? 0
   for (let i = fromIdx + 1; i < 12; i++) {
-    r.months[i].value = val
+    if (isMonthOpen(i)) r.months[i].value = val
   }
 }
 
@@ -955,6 +1000,7 @@ function getSectionMonth(row, idx) {
 }
 
 function setSectionMonth(row, idx, val) {
+  if (!isMonthOpen(idx)) return
   if (!sectionData[row.entity_key]) sectionData[row.entity_key] = Array(12).fill(0)
   sectionData[row.entity_key][idx] = parseFloat(val) || 0
 }
@@ -963,7 +1009,7 @@ function repeatSectionRight(row, fromIdx) {
   if (!sectionData[row.entity_key]) return
   const val = sectionData[row.entity_key][fromIdx] ?? 0
   for (let i = fromIdx + 1; i < 12; i++) {
-    sectionData[row.entity_key][i] = val
+    if (isMonthOpen(i)) sectionData[row.entity_key][i] = val
   }
 }
 
@@ -1329,7 +1375,7 @@ const plRows = computed(() => {
   // Shown as a standalone editable row for clarity
   rows.push({ label: 'Depreciation',               calcKey: 'depreciation' })
   // ROU Amortization — non-cash, from Opening Balances ROU assets
-  rows.push({
+  if (props.hasRouAssets) rows.push({
     label:           'ROU Assets Amortization',
     entity_key:      'exp_rou_amortization',
     editableSection:  true,
@@ -1365,7 +1411,7 @@ const plRows = computed(() => {
     _row:            props.cashRows?.find(r => r.entity_key === 'cash_oda_interest') ?? {},
   })
   // Lease Interest — IFRS 16 lease interest from Opening Balances
-  rows.push({
+  if (props.hasLeases) rows.push({
     label:          'Lease Interest Expense (IFRS 16)',
     entity_key:     'cash_lease_interest',
     editableSection: true,
@@ -1397,6 +1443,8 @@ const cashRows = computed(() => {
   rows.push({ ...find('cash_collections'),       label: 'Cash Collected from Services' })
   rows.push({ ...find('ob_ar_collected'),        label: 'AR Collection — Opening Balance' })
   rows.push({ ...find('nr_collected'),           label: 'Notes Receivable — Opening Balance' })
+  if (find('other_debtors_collected'))
+    rows.push({ ...find('other_debtors_collected'), label: 'Other Debtors Collected — Opening Balance' })
   rows.push({ ...find('other_rev_cash'),         label: 'Other Revenue Cash Collected' })
   rows.push({ ...find('lt_dividends_received'),  label: 'Dividends from LT Investments' })
   rows.push({ ...find('lt_settlement_received'), label: 'LT Investment Settlement Proceeds' })
@@ -1423,8 +1471,10 @@ const cashRows = computed(() => {
   rows.push({ ...find('oda_interest'),           label: 'ODA Interest Payment' })
   rows.push({ ...find('ap_paid'),                label: 'Accounts Payable — Opening Balance' })
   rows.push({ ...find('np_paid'),                label: 'Notes Payable — Opening Balance' })
-  rows.push({ ...find('lease_rent_paid'),        label: 'Lease Rent Payments (IFRS 16)' })
-  rows.push({ ...find('lease_interest'),         label: 'Lease Interest Payment (IFRS 16)' })
+  if (props.hasLeases) {
+    rows.push({ ...find('lease_rent_paid'),        label: 'Lease Rent Payments (IFRS 16)' })
+    rows.push({ ...find('lease_interest'),         label: 'Lease Interest Payment (IFRS 16)' })
+  }
   rows.push({ ...find('other_creditors_paid'),   label: 'Other Creditors — Opening Balance' })
   rows.push({ ...find('ob_loans_paid'),          label: 'Loan Installment — Opening Balance' })
   rows.push({ ...find('ob_other_lt_paid'),       label: 'Other LT Liabilities — Opening Balance' })
@@ -1506,21 +1556,21 @@ function fmt(v) {
 function numColor(v) {
   const n = Number(v)
   if (isNaN(n) || n === 0) return 'var(--fv-text-muted)'
-  return n > 0 ? 'var(--fv-blue)' : '#f87171'
+  return n > 0 ? 'var(--fv-blue)' : 'var(--zv-red, #f87171)'
 }
 
 function totalColor(v, row) {
   if (row?.alwaysGold) return 'var(--fv-gold)'
   const n = Number(v)
   if (isNaN(n) || n === 0) return 'var(--fv-text-muted)'
-  return n > 0 ? 'var(--fv-gold)' : '#f87171'
+  return n > 0 ? 'var(--fv-gold)' : 'var(--zv-red, #f87171)'
 }
 
 function cfTotalColor(v, sign) {
   const n = Number(v)
   if (isNaN(n) || n === 0) return 'var(--fv-text-muted)'
-  if (sign === 'net') return n >= 0 ? 'var(--fv-blue)' : '#f87171'
-  if (sign === 'out') return '#f87171'
+  if (sign === 'net') return n >= 0 ? 'var(--fv-blue)' : 'var(--zv-red, #f87171)'
+  if (sign === 'out') return 'var(--zv-red, #f87171)'
   return 'var(--fv-blue)'
 }
 
@@ -1550,15 +1600,24 @@ function submitActuals() {
 
   // ── Section entries (manpower=10, expense=20, cash/otherRev=30, bs=40) ──
   const sections = []
+  const seen = new Set()
+
+  // Each (section, key) pair is sent once, even if a row appears in two lists.
+  const pushSection = (sectionId, key) => {
+    const id = sectionId + ':' + key
+    if (seen.has(id)) return
+    seen.add(id)
+    sections.push({
+      section_id: sectionId,
+      entity_key: key,
+      months:     sectionData[key] ?? Array(12).fill(0),
+    })
+  }
 
   const addSection = (rows, sectionId) => {
     rows.forEach(row => {
       if (!row.entity_key) return
-      sections.push({
-        section_id: sectionId,
-        entity_key: row.entity_key,
-        months:     sectionData[row.entity_key] ?? Array(12).fill(0),
-      })
+      pushSection(sectionId, row.entity_key)
     })
   }
 
@@ -1570,47 +1629,13 @@ function submitActuals() {
   addSection(props.cashRows,     30)
   addSection(props.bsRows,       40)
 
-  // bs_profit is inline — save it explicitly
-  sections.push({
-    section_id: 40,
-    entity_key: 'bs_profit',
-    months:     sectionData['bs_profit'] ?? Array(12).fill(0),
-  })
-
-  // income_tax is a manual P&L input — save it explicitly
-  sections.push({
-    section_id: 20,
-    entity_key: 'income_tax',
-    months:     sectionData['income_tax'] ?? Array(12).fill(0),
-  })
-
-  // Employee Bonus Payment — cash outflow (section 30)
-  sections.push({
-    section_id: 30,
-    entity_key: 'cash_bonus_paid',
-    months:     sectionData['cash_bonus_paid'] ?? Array(12).fill(0),
-  })
-
-  // ROU Amortization — P&L non-cash line (section 20 = expense)
-  sections.push({
-    section_id: 20,
-    entity_key: 'exp_rou_amortization',
-    months:     sectionData['exp_rou_amortization'] ?? Array(12).fill(0),
-  })
-
-  // LT Dividends — P&L other income, also a cash inflow (section 30 = cash/otherRev)
-  sections.push({
-    section_id: 30,
-    entity_key: 'cash_lt_dividends',
-    months:     sectionData['cash_lt_dividends'] ?? Array(12).fill(0),
-  })
-
-  // Lease Interest — P&L finance cost + cash outflow (section 30)
-  sections.push({
-    section_id: 30,
-    entity_key: 'cash_lease_interest',
-    months:     sectionData['cash_lease_interest'] ?? Array(12).fill(0),
-  })
+  // Inline / manual rows that are not part of the lists above
+  pushSection(40, 'bs_profit')              // Balance Sheet — profit of the period
+  pushSection(20, 'income_tax')             // P&L — manual corporate tax
+  pushSection(30, 'cash_bonus_paid')        // Cash — employee bonus payment
+  pushSection(20, 'exp_rou_amortization')   // P&L — ROU amortization (non-cash)
+  pushSection(30, 'cash_lt_dividends')      // P&L other income / cash inflow
+  pushSection(30, 'cash_lease_interest')    // P&L finance cost / cash outflow
 
   router.post(
     `/companies/${props.company.id}/plans/${props.plan.id}/actuals`,
@@ -1622,3 +1647,7 @@ function submitActuals() {
   )
 }
 </script>
+
+<style scoped>
+.month-not-ended { opacity: .35; cursor: not-allowed; }
+</style>

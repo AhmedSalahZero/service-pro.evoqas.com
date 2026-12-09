@@ -585,10 +585,21 @@ class PlanProjectionController extends Controller
             404
         );
 
+        // Only the two real methods are accepted. Before, any other text was
+        // silently treated as "contract" and stored as the mode.
+        $request->validate([
+            'projection_mode'             => ['nullable', 'in:delivery,contract'],
+            'contract_execution_duration' => ['nullable', 'integer', 'min:1', 'max:12'],
+            'contract_counts'             => ['nullable', 'array'],
+            'contract_counts.*'           => ['nullable', 'numeric', 'min:0'],
+            'contract_values'             => ['nullable', 'array'],
+            'contract_values.*'           => ['nullable', 'numeric', 'min:0'],
+        ]);
+
         $stage           = $this->resolveStage($plan);
         $forecastModel   = $this->forecastModel($stage);
         $lockedMonths    = $this->lockedMonthsForStage($stage);
-        $projectionMode  = $request->input('projection_mode', 'delivery');
+        $projectionMode  = $request->input('projection_mode') ?: 'delivery';
         $vatPct          = (float) $request->input('vat_pct', 0);
         $withholdingPct  = (float) $request->input('withholding_pct', 0);
         $collectionTerms = $request->input('collection_terms', []);
@@ -672,30 +683,37 @@ class PlanProjectionController extends Controller
         // ── CONTRACT MODE ─────────────────────────────────────────────
         } else {
 
-            $contractCounts   = $request->input('contract_counts',   array_fill(0, 12, 0));
-            $contractValues   = $request->input('contract_values',   array_fill(0, 12, 0));
-            $execDuration     = (int) $request->input('contract_execution_duration', 1);
-            $execRates        = $request->input('contract_execution_rates', []);
+            $contractCounts   = array_pad(array_values((array) $request->input('contract_counts', [])), 12, 0);
+            $contractValues   = array_pad(array_values((array) $request->input('contract_values', [])), 12, 0);
+            $execDuration     = max(1, (int) $request->input('contract_execution_duration', 1));
+            $execRates        = (array) $request->input('contract_execution_rates', []);
 
-            // Vue already computed monthly_revenue correctly from execution rates.
-            // Trust it — just preserve locked months from the existing row.
-            $monthlyRevenue = $request->input('monthly_revenue', array_fill(0, 12, 0.0));
-            $monthlyRevenue = array_map('floatval', $monthlyRevenue);
-
+            // Locked months (Modified plans): the signing months that are already
+            // closed keep their saved counts, values and execution rates.
             if ($existing) {
-                $existingRevenue    = $this->extractMonthlyValues($existing);
-                $existingCounts     = $existing->contract_counts ?? array_fill(0, 12, 0);
-                $existingValues     = $existing->contract_values ?? array_fill(0, 12, 0);
-                $existingExecRates  = $existing->contract_execution_rates ?? [];
+                $existingCounts    = $existing->contract_counts ?? array_fill(0, 12, 0);
+                $existingValues    = $existing->contract_values ?? array_fill(0, 12, 0);
+                $existingExecRates = $existing->contract_execution_rates ?? [];
                 foreach ($lockedMonths as $mi) {
-                    $monthlyRevenue[$mi]  = $existingRevenue[$mi] ?? 0;
-                    $contractCounts[$mi]  = $existingCounts[$mi]  ?? 0;
-                    $contractValues[$mi]  = $existingValues[$mi]  ?? 0;
-                    // Preserve locked signing-month execution rates too
+                    $contractCounts[$mi] = $existingCounts[$mi] ?? 0;
+                    $contractValues[$mi] = $existingValues[$mi] ?? 0;
                     $miStr = (string) $mi;
                     if (isset($existingExecRates[$miStr])) {
                         $execRates[$miStr] = $existingExecRates[$miStr];
                     }
+                }
+            }
+
+            // The revenue is ALWAYS worked out here from counts x values x
+            // execution rates. The figure the browser sends is ignored, so a
+            // screen bug or an edited request cannot change revenue silently.
+            $monthlyRevenue = $this->computeContractRevenue($contractCounts, $contractValues, $execDuration, $execRates);
+
+            // Closed calendar months keep the revenue already saved.
+            if ($existing) {
+                $existingRevenue = $this->extractMonthlyValues($existing);
+                foreach ($lockedMonths as $mi) {
+                    $monthlyRevenue[$mi] = $existingRevenue[$mi] ?? 0;
                 }
             }
 
@@ -750,6 +768,41 @@ class PlanProjectionController extends Controller
         }
 
         return response()->json(['success' => true]);
+    }
+
+    // ─────────────────────────────────────────────────────────────────
+    // PRIVATE HELPER — contract-base revenue, worked out on the server
+    //
+    //   amount signed in month s  = contract count x contract value
+    //   lands in month s + k      = amount x execution rate k / 100
+    //   anything after December is dropped (no carry forward)
+    // ─────────────────────────────────────────────────────────────────
+    private function computeContractRevenue(array $counts, array $values, int $duration, array $rates): array
+    {
+        $revenue = array_fill(0, 12, 0.0);
+
+        for ($signed = 0; $signed < 12; $signed++) {
+            $count = (float) ($counts[$signed] ?? 0);
+            if ($count <= 0) {
+                continue;
+            }
+
+            $total     = $count * (float) ($values[$signed] ?? 0);
+            $slotRates = $rates[(string) $signed] ?? $rates[$signed] ?? [];
+            if (! is_array($slotRates)) {
+                $slotRates = [];
+            }
+
+            for ($k = 0; $k < $duration; $k++) {
+                $calendarMonth = $signed + $k;
+                if ($calendarMonth >= 12) {
+                    break;
+                }
+                $revenue[$calendarMonth] += round($total * (float) ($slotRates[$k] ?? 0) / 100, 2);
+            }
+        }
+
+        return array_map(fn ($v) => round($v, 2), $revenue);
     }
 
     // ─────────────────────────────────────────────────────────────────

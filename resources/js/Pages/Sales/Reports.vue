@@ -38,7 +38,7 @@
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
               d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
           </svg>
-          <p class="font-semibold mb-1" style="color: #FAC775;">No Sales Data Yet</p>
+          <p class="font-semibold mb-1" style="color: var(--zv-amber, #FAC775);">No Sales Data Yet</p>
           <p class="text-sm mb-5" style="color: var(--fv-text-muted);">
             Upload your sales data first before running reports
           </p>
@@ -73,7 +73,7 @@
                   type="button" @click="params.report_type = rt.key"
                   class="flex flex-col items-center gap-1.5 p-3 rounded-xl border-2 cursor-pointer text-center transition-all text-xs font-semibold leading-tight"
                   :style="params.report_type === rt.key
-                    ? 'border-color: var(--fv-blue); background: var(--fv-blue-dim); color: #48C4D8;'
+                    ? 'border-color: var(--fv-blue); background: var(--fv-blue-dim); color: var(--zv-cyan, #48C4D8);'
                     : 'border-color: var(--fv-border); background: transparent; color: var(--fv-text-muted);'">
                   {{ rt.label }}
                 </button>
@@ -229,7 +229,7 @@
                     onmouseout="this.style.background='transparent'">
                     <td class="px-6 py-3 text-xs" style="color: var(--fv-text-muted);">{{ i + 1 }}</td>
                     <td class="px-6 py-3 font-medium" style="color: var(--fv-text-primary);">{{ row.label }}</td>
-                    <td class="px-6 py-3 text-right font-semibold" style="color: #48C4D8;">{{ fmt(row.value) }}</td>
+                    <td class="px-6 py-3 text-right font-semibold" style="color: var(--zv-cyan, #48C4D8);">{{ fmt(row.value) }}</td>
                     <td class="px-6 py-3 text-right" style="color: var(--fv-text-muted);">{{ row.transactions }}</td>
                     <td class="px-6 py-3 text-right">
                       <div class="flex items-center justify-end gap-2">
@@ -292,7 +292,7 @@
                     <td class="px-4 py-3 font-medium sticky left-0"
                       style="color: var(--fv-text-primary); background: var(--fv-bg-card);">{{ row.label }}</td>
                     <td v-for="col in result.columns" :key="col" class="px-4 py-3 text-right"
-                      :style="row[col] > 0 ? 'color: #48C4D8;' : 'color: var(--fv-border);'">
+                      :style="row[col] > 0 ? 'color: var(--zv-cyan, #48C4D8);' : 'color: var(--fv-border);'">
                       {{ row[col] > 0 ? fmt(row[col]) : '—' }}
                     </td>
                     <td class="px-4 py-3 text-right font-bold" style="color: var(--fv-text-primary);">
@@ -334,9 +334,9 @@
                     <button v-if="row.ranks[r] && row.ranks[r].count > 0"
                       @click="openRankPopup(row.branch, r, row.ranks[r])"
                       class="text-xs font-bold px-3 py-1.5 rounded-lg transition-all"
-                      style="background: var(--fv-blue-dim); color: #48C4D8; border: 1px solid var(--fv-blue-border);"
+                      style="background: var(--fv-blue-dim); color: var(--zv-cyan, #48C4D8); border: 1px solid var(--fv-blue-border);"
                       onmouseover="this.style.background='var(--fv-blue)'; this.style.color='#fff'"
-                      onmouseout="this.style.background='var(--fv-blue-dim)'; this.style.color='#48C4D8'">
+                      onmouseout="this.style.background='var(--fv-blue-dim)'; this.style.color='var(--zv-cyan, #48C4D8)'">
                       {{ row.ranks[r].count }}
                     </button>
                     <span v-else style="color: var(--fv-border);">—</span>
@@ -407,7 +407,7 @@
                     <td class="px-6 py-3 text-right" style="color: var(--fv-text-label);">{{ fmt(row.period2) }}</td>
                     <td class="px-6 py-3 text-right">
                       <span v-if="row.change !== null" class="font-semibold"
-                        :style="row.change >= 0 ? 'color: #34d399;' : 'color: #f87171;'">
+                        :style="row.change >= 0 ? 'color: var(--zv-green, #34d399);' : 'color: var(--zv-red, #f87171);'">
                         {{ row.change >= 0 ? '+' : '' }}{{ row.change }}%
                       </span>
                       <span v-else style="color: var(--fv-border);">N/A</span>
@@ -442,10 +442,10 @@
                     onmouseover="this.style.background='var(--fv-bg-hover)'"
                     onmouseout="this.style.background='transparent'">
                     <td class="px-6 py-3 font-medium" style="color: var(--fv-text-primary);">{{ row.period }}</td>
-                    <td class="px-6 py-3 text-right font-semibold" style="color: #48C4D8;">{{ fmt(row.value) }}</td>
+                    <td class="px-6 py-3 text-right font-semibold" style="color: var(--zv-cyan, #48C4D8);">{{ fmt(row.value) }}</td>
                     <td class="px-6 py-3 text-right">
                       <span v-if="i > 0 && getTrendChange(result.rows, i) !== null" class="font-semibold"
-                        :style="getTrendChange(result.rows, i) >= 0 ? 'color: #34d399;' : 'color: #f87171;'">
+                        :style="getTrendChange(result.rows, i) >= 0 ? 'color: var(--zv-green, #34d399);' : 'color: var(--zv-red, #f87171);'">
                         {{ getTrendChange(result.rows, i) >= 0 ? '+' : '' }}{{ getTrendChange(result.rows, i) }}%
                       </span>
                       <span v-else style="color: var(--fv-border);">—</span>
@@ -491,7 +491,7 @@
                           <svg class="w-3 h-3 flex-shrink-0 transition-transform"
                             :class="expanded.has(row.label) ? 'rotate-90' : ''"
                             fill="none" stroke="currentColor" viewBox="0 0 24 24"
-                            style="color: #48C4D8;">
+                            style="color: var(--zv-cyan, #48C4D8);">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7" />
                           </svg>
                           <span class="font-semibold text-xs" style="color: var(--fv-text-primary);">{{ row.label }}</span>
@@ -500,7 +500,7 @@
                       <td v-for="p in result.periods" :key="p" class="px-3 py-2.5 text-center">
                         <div class="text-xs font-semibold" style="color: var(--fv-text-primary);">{{ fmt(row.cells[p]?.value || 0) }}</div>
                         <div class="text-xs mt-0.5"
-                          :style="(row.cells[p]?.gr || 0) >= 0 ? 'color: #34d399;' : 'color: #f87171;'">
+                          :style="(row.cells[p]?.gr || 0) >= 0 ? 'color: var(--zv-green, #34d399);' : 'color: var(--zv-red, #f87171);'">
                           [GR {{ (row.cells[p]?.gr || 0) >= 0 ? '+' : '' }}{{ row.cells[p]?.gr || 0 }}%]
                         </div>
                       </td>
@@ -519,7 +519,7 @@
                             {{ child.cells[p]?.value > 0 ? fmt(child.cells[p].value) : '—' }}
                           </div>
                           <div v-if="child.cells[p]?.value > 0" class="text-xs mt-0.5"
-                            :style="(child.cells[p]?.gr || 0) >= 0 ? 'color: #34d399;' : 'color: #f87171;'">
+                            :style="(child.cells[p]?.gr || 0) >= 0 ? 'color: var(--zv-green, #34d399);' : 'color: var(--zv-red, #f87171);'">
                             [{{ (child.cells[p]?.gr || 0) >= 0 ? '+' : '' }}{{ child.cells[p]?.gr || 0 }}%]
                           </div>
                         </td>
@@ -557,7 +557,7 @@
             style="border-bottom: 1px solid var(--fv-border);">
             <div>
               <p class="font-semibold" style="color: var(--fv-text-primary);">{{ rankPopup.branch }}</p>
-              <p class="text-xs" style="color: #48C4D8;">
+              <p class="text-xs" style="color: var(--zv-cyan, #48C4D8);">
                 Rank {{ rankPopup.rank }} — {{ rankPopup.count }} product(s)
               </p>
             </div>
@@ -582,7 +582,7 @@
                   onmouseover="this.style.background='var(--fv-bg-hover)'"
                   onmouseout="this.style.background='transparent'">
                   <td class="px-6 py-3" style="color: var(--fv-text-primary);">{{ item.product }}</td>
-                  <td class="px-6 py-3 text-right font-semibold" style="color: #48C4D8;">{{ fmt(item.value) }}</td>
+                  <td class="px-6 py-3 text-right font-semibold" style="color: var(--zv-cyan, #48C4D8);">{{ fmt(item.value) }}</td>
                 </tr>
               </tbody>
               <tfoot>
@@ -642,7 +642,7 @@
                   onmouseout="this.style.background='transparent'">
                   <td class="px-6 py-3 text-xs" style="color: var(--fv-text-muted);">{{ i + 1 }}</td>
                   <td class="px-6 py-3" style="color: var(--fv-text-primary);">{{ customer.name }}</td>
-                  <td class="px-6 py-3 text-right font-semibold" style="color: #48C4D8;">{{ fmt(customer.sales) }}</td>
+                  <td class="px-6 py-3 text-right font-semibold" style="color: var(--zv-cyan, #48C4D8);">{{ fmt(customer.sales) }}</td>
                   <td class="px-6 py-3 text-right">
                     <div class="flex items-center justify-end gap-2">
                       <div class="w-12 h-1.5 rounded-full overflow-hidden" style="background: var(--fv-border);">

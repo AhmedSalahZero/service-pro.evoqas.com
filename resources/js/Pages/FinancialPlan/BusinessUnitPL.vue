@@ -74,10 +74,13 @@
             <div style="display:flex;align-items:flex-start;justify-content:space-between;flex-wrap:wrap;gap:16px;margin-bottom:16px;">
               <div>
                 <p style="font-size:14px;font-weight:700;color:var(--fv-text-primary);">
-                  Depreciation & Finance Cost Allocation
+                  Allocation Base
                 </p>
                 <p style="font-size:12px;color:var(--fv-text-muted);margin-top:3px;">
-                  Set the % of company depreciation allocated to each BU. Finance costs are auto-allocated by BU revenue share.
+                  Fill in the % each Business Unit carries of the shared costs: departments and services that
+                  belong to no unit, depreciation, ROU amortisation, finance costs and LT dividends.
+                  Costs that are linked to a unit (its departments, and expenses tied to its services in Company Settings)
+                  are charged to that unit directly. The units always add up to the company statement.
                 </p>
               </div>
               <button @click="saveAllocation"
@@ -102,7 +105,7 @@
                     style="width:90px;padding:7px 10px;border-radius:8px;font-size:13px;
                            font-weight:600;font-family:monospace;
                            border:1px solid var(--fv-border);outline:none;
-                           background:var(--fv-bg-card);color:#86efac;" />
+                           background:var(--fv-bg-card);color:var(--zv-pct, #86efac);" />
                   <span style="font-size:13px;color:var(--fv-text-muted);">%</span>
                 </div>
               </div>
@@ -114,7 +117,7 @@
                   Total
                 </p>
                 <p style="font-size:20px;font-weight:700;font-family:monospace;"
-                  :style="`color:${Math.abs(allocTotal - 100) < 0.1 ? 'var(--fv-gold)' : '#f87171'}`">
+                  :style="`color:${Math.abs(allocTotal - 100) < 0.1 ? 'var(--fv-gold)' : 'var(--zv-red, #f87171)'}`">
                   {{ allocTotal.toFixed(2) }}%
                 </p>
               </div>
@@ -141,6 +144,33 @@
                 </p>
               </div>
             </div>
+          </div>
+
+          <!-- ══ RECONCILIATION: units vs company statement ═══════════ -->
+          <div v-if="reconciliation.length" data-test="reconciliation"
+            style="background:var(--fv-bg-card);border:1px solid var(--fv-border);border-radius:12px;
+                   padding:16px 24px;margin-bottom:24px;">
+            <p style="font-size:14px;font-weight:700;color:var(--fv-text-primary);margin-bottom:10px;">
+              Reconciliation to the Company Statement
+            </p>
+            <table style="width:100%;font-size:12px;border-collapse:collapse;">
+              <thead>
+                <tr style="color:var(--fv-text-muted);text-align:right;">
+                  <th style="text-align:left;padding:4px 0;">Line (annual)</th>
+                  <th>Company</th><th>Sum of Business Units</th><th>Difference</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr v-for="r in reconciliation" :key="r.label" style="text-align:right;font-family:monospace;">
+                  <td style="text-align:left;padding:3px 0;font-family:inherit;color:var(--fv-text-primary);">{{ r.label }}</td>
+                  <td>{{ fmt(r.company) }}</td>
+                  <td>{{ fmt(r.business_units) }}</td>
+                  <td :style="Math.abs(r.difference) < 1 ? 'color:var(--fv-gold);' : 'color:var(--zv-red, #f87171);'">
+                    {{ Math.abs(r.difference) < 1 ? '✓ 0' : fmt(r.difference) }}
+                  </td>
+                </tr>
+              </tbody>
+            </table>
           </div>
 
           <!-- ══ BU TABS ═════════════════════════════════════════════ -->
@@ -266,7 +296,7 @@
                         :style="`font-size:${row.isTotal ? '13px' : '12px'};
                                  font-weight:${row.isTotal ? 700 : 400};
                                  color:${row.isTax
-                                   ? (getVal(bu, col, row) > 0 ? '#f87171' : 'var(--fv-text-muted)')
+                                   ? (getVal(bu, col, row) > 0 ? 'var(--zv-red, #f87171)' : 'var(--fv-text-muted)')
                                    : (row.isTotal ? totalColor(getVal(bu, col, row)) : numColor(getVal(bu, col, row)))};
                                  background:${row.isTotal ? 'var(--fv-bg)' : (row.isSubtotal||row.isTax ? 'var(--fv-bg-hover)' : 'var(--fv-bg-card)')};`">
                         {{ fmt(getVal(bu, col, row)) }}
@@ -308,6 +338,7 @@ const props = defineProps({
   companyRouAmort:     Array,
   companyFinanceCosts: Array,
   corporateTaxRate:    Number,
+  reconciliation:      { type: Array, default: () => [] },   // company vs sum of units
 })
 
 // ─────────────────────────────────────────────────────────────────
@@ -520,7 +551,10 @@ function buildPLRows(buName) {
   // ── FINANCE COSTS ──────────────────────────────────────────────
   push({ spacer: true })
   push({ section: true, label: 'FINANCE COSTS' })
-  push({ label: `Finance Costs (${b.rev_share_pct}% revenue share)`, _monthly: b.finance_costs, _annual: b.annual.finance_costs })
+  push({ label: `Finance Costs (${b.alloc_pct}% allocation base)`, _monthly: b.finance_costs, _annual: b.annual.finance_costs })
+  if ((b.annual.lt_dividends ?? 0) !== 0) {
+    push({ label: `LT Investment Dividends / (Loss) (${b.alloc_pct}% allocation base)`, _monthly: b.lt_dividends, _annual: b.annual.lt_dividends })
+  }
 
   // ── EBT ────────────────────────────────────────────────────────
   push({ spacer: true })
@@ -593,12 +627,12 @@ function fmtM(v) {
 function numColor(v) {
   const n = Number(v)
   if (isNaN(n) || n === 0) return 'var(--fv-text-muted)'
-  return n > 0 ? 'var(--fv-blue)' : '#f87171'
+  return n > 0 ? 'var(--fv-blue)' : 'var(--zv-red, #f87171)'
 }
 
 function totalColor(v) {
   const n = Number(v)
   if (isNaN(n) || n === 0) return 'var(--fv-text-muted)'
-  return n > 0 ? 'var(--fv-gold)' : '#f87171'
+  return n > 0 ? 'var(--fv-gold)' : 'var(--zv-red, #f87171)'
 }
 </script>

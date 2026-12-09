@@ -41,14 +41,19 @@ class BusinessUnitPLController extends Controller
         $locked = $this->lockedMonthsForStage($stage);
 
         // ── Run aggregators ───────────────────────────────────────────
-        $rev      = (new RevenueAggregator($plan))->build();
-        $manpower = (new ManpowerAggregator($plan, $locked))->build();
+        // F18: actuals are always stored on the MASTER plan, so a Modified plan
+        // must tell the aggregators who the master is. Without it the closed
+        // months of a Modified plan read no actuals at all and showed zero.
+        $master   = FinancialAnnualPlan::find($this->resolveMasterPlanId($plan)) ?? $plan;
+
+        $rev      = (new RevenueAggregator($plan, $master))->build();
+        $manpower = (new ManpowerAggregator($plan, $locked, $master))->build();
 
         // Two-pass expenses (same pattern as FinancialResultsAggregator)
-        $expensesPrelim = (new ExpensesAggregator($plan, $locked))->build();
+        $expensesPrelim = (new ExpensesAggregator($plan, $locked, $master))->build();
         $prelimPL       = $this->buildPrelimPL($rev, $manpower, $expensesPrelim, $plan->company_id);
 
-        $expAgg = new ExpensesAggregator($plan, $locked);
+        $expAgg = new ExpensesAggregator($plan, $locked, $master);
         $expAgg->setPreliminaryPL($prelimPL);
         $expenses = $expAgg->build();
 
@@ -94,6 +99,7 @@ class BusinessUnitPLController extends Controller
             'companyRouAmort'     => $built['company_rou_amort'],
             'companyFinanceCosts' => $built['company_finance_costs'],
             'corporateTaxRate'    => $built['corporate_tax_rate'],
+            'reconciliation'      => $built['reconciliation'] ?? [],
         ]);
     }
 
@@ -104,18 +110,34 @@ class BusinessUnitPLController extends Controller
     {
         $this->authorizePlan($company, $plan);
 
-        $allocation = $request->input('allocation', []);
-        $sum        = array_sum(array_values($allocation));
+        // Every share must be a real number from 0 to 100, and only this
+        // company's own Business Units may be named. Before, text, negative
+        // shares (150 and -50) and invented unit names were all accepted.
+        $request->validate([
+            'allocation'   => ['required', 'array', 'min:1'],
+            'allocation.*' => ['required', 'numeric', 'min:0', 'max:100'],
+        ]);
+
+        $allocation = $request->input('allocation');
+
+        $ownUnits = (new BusinessUnitPLBuilder($company, $plan))->resolveBusinessUnits();
+        foreach (array_keys($allocation) as $unitName) {
+            if (! in_array((string) $unitName, $ownUnits, true)) {
+                return back()->withErrors(['allocation' => "'{$unitName}' is not a Business Unit of this company."]);
+            }
+        }
+
+        $sum = array_sum(array_map('floatval', $allocation));
 
         if (abs($sum - 100) > 0.1) {
             return back()->withErrors(['allocation' => 'Allocation percentages must sum to 100%.']);
         }
 
-        $plan->update(['bu_depreciation_allocation' => $allocation]);
+        $plan->update(['bu_depreciation_allocation' => array_map('floatval', $allocation)]);
 
         return redirect()
             ->route('company.plans.bu-pl', [$company->id, $plan->id])
-            ->with('success', 'Depreciation allocation saved.');
+            ->with('success', 'Allocation base saved.');
     }
 
     // ─────────────────────────────────────────────────────────────────

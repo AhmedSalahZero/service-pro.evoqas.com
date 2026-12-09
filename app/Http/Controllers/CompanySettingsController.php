@@ -119,6 +119,7 @@ class CompanySettingsController extends Controller
     public function updateCustomer(Request $request, Company $company, Customer $customer)
     {
         $this->authorizeCompany($company);
+        $this->ensureBelongsToCompany($customer, $company);
 
         $data = $request->validate([
             'customer_name'   => 'required|string|max:255',
@@ -133,6 +134,7 @@ class CompanySettingsController extends Controller
     public function destroyCustomer(Company $company, Customer $customer)
     {
         $this->authorizeCompany($company);
+        $this->ensureBelongsToCompany($customer, $company);
         $customer->delete();
         return back()->with('success', 'Customer removed.');
     }
@@ -175,6 +177,7 @@ class CompanySettingsController extends Controller
     public function updateServiceCategory(Request $request, Company $company, ServiceCategory $category)
     {
         $this->authorizeCompany($company);
+        $this->ensureBelongsToCompany($category, $company);
 
         $data = $request->validate([
             'category_name' => 'required|string|max:255',
@@ -188,6 +191,7 @@ class CompanySettingsController extends Controller
     public function destroyServiceCategory(Company $company, ServiceCategory $category)
     {
         $this->authorizeCompany($company);
+        $this->ensureBelongsToCompany($category, $company);
         $category->delete();
         return back()->with('success', 'Service category removed.');
     }
@@ -198,6 +202,7 @@ class CompanySettingsController extends Controller
     public function storeServiceItem(Request $request, Company $company, ServiceCategory $category)
     {
         $this->authorizeCompany($company);
+        $this->ensureBelongsToCompany($category, $company);
 
         $data = $request->validate([
             'item_name'          => 'required|string|max:255',
@@ -218,6 +223,7 @@ class CompanySettingsController extends Controller
     public function updateServiceItem(Request $request, Company $company, ServiceItem $item)
     {
         $this->authorizeCompany($company);
+        $this->ensureBelongsToCompany($item, $company);
 
         $data = $request->validate([
             'item_name'          => 'required|string|max:255',
@@ -233,6 +239,7 @@ class CompanySettingsController extends Controller
     public function destroyServiceItem(Company $company, ServiceItem $item)
     {
         $this->authorizeCompany($company);
+        $this->ensureBelongsToCompany($item, $company);
         $item->delete();
         return back()->with('success', 'Service item removed.');
     }
@@ -259,6 +266,7 @@ class CompanySettingsController extends Controller
     public function updateDepartment(Request $request, Company $company, ManpowerDepartment $department)
     {
         $this->authorizeCompany($company);
+        $this->ensureBelongsToCompany($department, $company);
 
         $data = $request->validate([
             'department_name'    => 'required|string|max:255',
@@ -275,6 +283,7 @@ class CompanySettingsController extends Controller
     public function destroyDepartment(Company $company, ManpowerDepartment $department)
     {
         $this->authorizeCompany($company);
+        $this->ensureBelongsToCompany($department, $company);
         $department->delete();
         return back()->with('success', 'Department removed.');
     }
@@ -289,7 +298,8 @@ class CompanySettingsController extends Controller
         $data = $request->validate([
             'title_name'             => 'required|string|max:255',
             'cost_center'            => 'required|in:cost_of_service,opex,sales_marketing,admin_general',
-            'manpower_department_id' => 'nullable|exists:manpower_departments,id',
+            // the department must belong to THIS company (not any company)
+            'manpower_department_id' => ['nullable', \Illuminate\Validation\Rule::exists('manpower_departments', 'id')->where('company_id', $company->id)],
         ]);
 
         ManpowerTitle::create([
@@ -303,6 +313,7 @@ class CompanySettingsController extends Controller
     public function updateTitle(Request $request, Company $company, ManpowerTitle $title)
     {
         $this->authorizeCompany($company);
+        $this->ensureBelongsToCompany($title, $company);
 
         $data = $request->validate([
             'title_name'  => 'required|string|max:255',
@@ -317,6 +328,7 @@ class CompanySettingsController extends Controller
     public function destroyTitle(Company $company, ManpowerTitle $title)
     {
         $this->authorizeCompany($company);
+        $this->ensureBelongsToCompany($title, $company);
         $title->delete();
         return back()->with('success', 'Title removed.');
     }
@@ -341,6 +353,7 @@ class CompanySettingsController extends Controller
     public function updateExpenseCategory(Request $request, Company $company, ExpenseCategory $category)
     {
         $this->authorizeCompany($company);
+        $this->ensureBelongsToCompany($category, $company);
 
         $data = $request->validate([
             'category_name' => 'required|string|max:255',
@@ -355,6 +368,7 @@ class CompanySettingsController extends Controller
     public function destroyExpenseCategory(Company $company, ExpenseCategory $category)
     {
         $this->authorizeCompany($company);
+        $this->ensureBelongsToCompany($category, $company);
         $category->delete();
         return back()->with('success', 'Expense category removed.');
     }
@@ -365,6 +379,7 @@ class CompanySettingsController extends Controller
     public function storeExpenseItem(Request $request, Company $company, ExpenseCategory $category)
     {
         $this->authorizeCompany($company);
+        $this->ensureBelongsToCompany($category, $company);
 
         $data = $request->validate([
             'item_name'           => 'required|string|max:255',
@@ -386,6 +401,7 @@ class CompanySettingsController extends Controller
     public function updateExpenseItem(Request $request, Company $company, ExpenseItem $item)
     {
         $this->authorizeCompany($company);
+        $this->ensureBelongsToCompany($item, $company);
 
         $data = $request->validate([
             'item_name'           => 'required|string|max:255',
@@ -402,6 +418,7 @@ class CompanySettingsController extends Controller
     public function destroyExpenseItem(Company $company, ExpenseItem $item)
     {
         $this->authorizeCompany($company);
+        $this->ensureBelongsToCompany($item, $company);
         $item->delete();
         return back()->with('success', 'Expense item removed.');
     }
@@ -432,6 +449,7 @@ class CompanySettingsController extends Controller
     public function updateFixedAsset(Request $request, Company $company, FixedAssetSetting $asset)
     {
         $this->authorizeCompany($company);
+        $this->ensureBelongsToCompany($asset, $company);
 
         $data = $request->validate([
             'asset_name'        => 'required|string|max:255',
@@ -447,6 +465,7 @@ class CompanySettingsController extends Controller
     public function destroyFixedAsset(Company $company, FixedAssetSetting $asset)
     {
         $this->authorizeCompany($company);
+        $this->ensureBelongsToCompany($asset, $company);
         $asset->delete();
         return back()->with('success', 'Fixed asset removed.');
     }
@@ -502,6 +521,19 @@ class CompanySettingsController extends Controller
     // ═══════════════════════════════════════════════════════════════════
     // HELPERS
     // ═══════════════════════════════════════════════════════════════════
+    /**
+     * The record in the address must belong to the company in the address.
+     * Without this, a user of company A could change company B's data by
+     * typing B's record number into their own company's address.
+     * A record of another company is reported as "not found" (404).
+     */
+    private function ensureBelongsToCompany(\Illuminate\Database\Eloquent\Model $record, Company $company): void
+    {
+        if ((int) $record->company_id !== (int) $company->id) {
+            abort(404);
+        }
+    }
+
     private function authorizeCompany(Company $company): void
     {
         $user = auth()->user();

@@ -1,7 +1,7 @@
 <template>
   <Head :title="`${project.name} — Projects`" />
   <AuthenticatedLayout>
-    <div class="min-h-screen bg-gray-950 text-white">
+    <div class="min-h-screen bg-gray-950 text-[color:var(--zgt-white,#ffffff)]">
 
       <!-- ══ HEADER ══ -->
       <div class="bg-gray-900 border-b border-gray-800 sticky top-0 z-30">
@@ -9,11 +9,11 @@
           <div class="flex items-center justify-between">
             <div class="flex items-center gap-3 min-w-0">
               <Link :href="`/companies/${company.id}/projects`"
-                class="text-gray-400 hover:text-white text-sm transition-colors flex-shrink-0">← Projects</Link>
+                class="text-gray-400 hover:text-[color:var(--zgt-white,#ffffff)] text-sm transition-colors flex-shrink-0">← Projects</Link>
               <span class="text-gray-700">/</span>
               <div class="min-w-0">
                 <div v-if="project.phase" class="text-xs text-blue-400 font-semibold uppercase tracking-widest">{{ project.phase }}</div>
-                <h1 class="text-lg font-bold text-white truncate">{{ project.name }}</h1>
+                <h1 class="text-lg font-bold text-[color:var(--zgt-white,#ffffff)] truncate">{{ project.name }}</h1>
               </div>
               <span :class="statusBadgeClass(project.status)"
                 class="text-xs font-semibold px-2.5 py-1 rounded-full uppercase tracking-wide flex-shrink-0">
@@ -58,7 +58,7 @@
         <div class="grid grid-cols-2 md:grid-cols-5 gap-4">
           <div class="bg-gray-900 border border-gray-800 rounded-xl p-4 text-center">
             <p class="text-xs font-semibold text-blue-400 uppercase tracking-widest mb-1">Tasks</p>
-            <p class="text-2xl font-bold text-white">{{ project.tasks.length }}</p>
+            <p class="text-2xl font-bold text-[color:var(--zgt-white,#ffffff)]">{{ project.tasks.length }}</p>
           </div>
           <div class="bg-gray-900 border border-gray-800 rounded-xl p-4 text-center">
             <p class="text-xs font-semibold text-blue-400 uppercase tracking-widest mb-1">Done</p>
@@ -66,7 +66,7 @@
           </div>
           <div class="bg-gray-900 border border-gray-800 rounded-xl p-4 text-center">
             <p class="text-xs font-semibold text-blue-400 uppercase tracking-widest mb-1">Hours Logged</p>
-            <p class="text-2xl font-bold text-white">{{ totalHours.toFixed(1) }}</p>
+            <p class="text-2xl font-bold text-[color:var(--zgt-white,#ffffff)]">{{ totalHours.toFixed(1) }}</p>
           </div>
           <div class="bg-gray-900 border border-gray-800 rounded-xl p-4 text-center">
             <p class="text-xs font-semibold text-blue-400 uppercase tracking-widest mb-1">Internal Cost</p>
@@ -74,7 +74,7 @@
           </div>
           <div class="bg-gray-900 border border-gray-800 rounded-xl p-4 text-center">
             <p class="text-xs font-semibold text-blue-400 uppercase tracking-widest mb-1">Total Cost</p>
-            <p class="text-2xl font-bold text-white">{{ fmtMoney(project.total_project_cost) }}</p>
+            <p class="text-2xl font-bold text-[color:var(--zgt-white,#ffffff)]">{{ fmtMoney(project.total_project_cost) }}</p>
           </div>
         </div>
 
@@ -119,7 +119,7 @@
                 <!-- Name + description -->
                 <div class="flex-1 min-w-0">
                   <div class="flex items-center gap-2">
-                    <span class="font-semibold text-white text-sm truncate">{{ task.name }}</span>
+                    <span class="font-semibold text-[color:var(--zgt-white,#ffffff)] text-sm truncate">{{ task.name }}</span>
                     <span v-if="task.depends_on_task_id" class="text-xs text-gray-600 flex-shrink-0">
                       ← depends on #{{ taskOrderById(task.depends_on_task_id) }}
                     </span>
@@ -207,7 +207,7 @@
                     class="flex items-center gap-3 text-xs bg-gray-900 rounded-lg px-3 py-2">
                     <span class="font-semibold text-blue-400 w-24 flex-shrink-0">{{ log.user_name }}</span>
                     <span class="text-gray-500">{{ fmtDate(log.log_date) }}</span>
-                    <span class="text-white font-semibold">{{ log.hours }}h</span>
+                    <span class="text-[color:var(--zgt-white,#ffffff)] font-semibold">{{ log.hours }}h</span>
                     <span v-if="log.progress_pct" class="text-gray-400">→ {{ log.progress_pct }}% progress</span>
                     <span v-if="log.notes" class="text-gray-400 flex-1 truncate">{{ log.notes }}</span>
                     <button @click="deleteLog(task.id, log.id)"
@@ -237,7 +237,7 @@
                 <div v-for="task in tasksByStatus(col.status)" :key="task.id"
                   class="bg-gray-800 border border-gray-700 rounded-lg p-3 hover:border-gray-600 transition-all cursor-pointer group">
                   <div class="flex items-start justify-between gap-2 mb-2">
-                    <span class="text-sm font-semibold text-white leading-tight">{{ task.name }}</span>
+                    <span class="text-sm font-semibold text-[color:var(--zgt-white,#ffffff)] leading-tight">{{ task.name }}</span>
                     <span :class="priorityBadgeClass(task.priority)"
                       class="text-xs font-semibold px-1.5 py-0.5 rounded-full uppercase tracking-wide flex-shrink-0">
                       {{ task.priority.charAt(0).toUpperCase() }}
@@ -287,7 +287,7 @@
           <div class="flex items-center justify-between px-5 py-4 border-b border-gray-800">
             <div>
               <p class="text-xs font-semibold text-blue-400 uppercase tracking-widest mb-0.5">External Expenses</p>
-              <p class="text-white font-bold">Project Cost Card</p>
+              <p class="text-[color:var(--zgt-white,#ffffff)] font-bold">Project Cost Card</p>
             </div>
             <div class="flex items-center gap-4">
               <div class="text-right">
@@ -330,7 +330,7 @@
                     </td>
                     <td class="px-5 py-3 text-gray-300">{{ exp.description }}</td>
                     <td class="px-5 py-3 text-gray-500">{{ fmtDate(exp.expense_date) }}</td>
-                    <td class="px-5 py-3 text-right font-semibold text-white">{{ fmtMoney(exp.amount) }}</td>
+                    <td class="px-5 py-3 text-right font-semibold text-[color:var(--zgt-white,#ffffff)]">{{ fmtMoney(exp.amount) }}</td>
                     <td class="px-5 py-3 text-center text-gray-500 text-xs">{{ exp.created_by_name }}</td>
                     <td class="px-5 py-3 text-center">
                       <button @click="deleteExpense(exp.id)"
@@ -348,7 +348,7 @@
                   <td colspan="3" class="px-5 py-3 text-sm font-bold text-gray-300">Total Internal Labor + External</td>
                   <td class="px-5 py-3 text-right">
                     <div class="text-xs text-gray-500">Internal: {{ fmtMoney(project.total_internal_cost) }}</div>
-                    <div class="text-lg font-bold text-white">{{ fmtMoney(project.total_project_cost) }}</div>
+                    <div class="text-lg font-bold text-[color:var(--zgt-white,#ffffff)]">{{ fmtMoney(project.total_project_cost) }}</div>
                   </td>
                   <td colspan="2"></td>
                 </tr>
@@ -368,25 +368,25 @@
         @click.self="closeTaskModal">
         <div class="bg-gray-900 border border-gray-700 rounded-2xl w-full max-w-xl shadow-2xl flex flex-col" style="max-height: calc(100vh - 88px);">
           <div class="flex items-center justify-between px-6 py-4 border-b border-gray-800 flex-shrink-0">
-            <h3 class="font-bold text-white">{{ editingTask ? 'Edit Task' : 'Add Task' }}</h3>
-            <button @click="closeTaskModal" class="text-gray-500 hover:text-white">✕</button>
+            <h3 class="font-bold text-[color:var(--zgt-white,#ffffff)]">{{ editingTask ? 'Edit Task' : 'Add Task' }}</h3>
+            <button @click="closeTaskModal" class="text-gray-500 hover:text-[color:var(--zgt-white,#ffffff)]">✕</button>
           </div>
           <div class="px-6 py-5 space-y-4 overflow-y-auto flex-1">
             <div>
               <label class="block text-xs font-semibold text-blue-400 uppercase tracking-widest mb-1.5">Task Name *</label>
               <input v-model="taskForm.name" type="text" placeholder="e.g. Review financial statements"
-                class="w-full bg-gray-800 border border-gray-700 text-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500"/>
+                class="w-full bg-gray-800 border border-gray-700 text-[color:var(--zgt-white,#ffffff)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500"/>
             </div>
             <div>
               <label class="block text-xs font-semibold text-blue-400 uppercase tracking-widest mb-1.5">Description</label>
               <textarea v-model="taskForm.description" rows="2"
-                class="w-full bg-gray-800 border border-gray-700 text-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500 resize-none"/>
+                class="w-full bg-gray-800 border border-gray-700 text-[color:var(--zgt-white,#ffffff)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500 resize-none"/>
             </div>
             <div class="grid grid-cols-2 gap-4">
               <div>
                 <label class="block text-xs font-semibold text-blue-400 uppercase tracking-widest mb-1.5">Status</label>
                 <select v-model="taskForm.status"
-                  class="w-full bg-gray-800 border border-gray-700 text-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500">
+                  class="w-full bg-gray-800 border border-gray-700 text-[color:var(--zgt-white,#ffffff)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500">
                   <option value="not_started">Not Started</option>
                   <option value="in_progress">In Progress</option>
                   <option value="completed">Completed</option>
@@ -396,7 +396,7 @@
               <div>
                 <label class="block text-xs font-semibold text-blue-400 uppercase tracking-widest mb-1.5">Priority</label>
                 <select v-model="taskForm.priority"
-                  class="w-full bg-gray-800 border border-gray-700 text-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500">
+                  class="w-full bg-gray-800 border border-gray-700 text-[color:var(--zgt-white,#ffffff)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500">
                   <option value="low">Low</option>
                   <option value="medium">Medium</option>
                   <option value="high">High</option>
@@ -407,31 +407,31 @@
               <div>
                 <label class="block text-xs font-semibold text-blue-400 uppercase tracking-widest mb-1.5">Start Date</label>
                 <input v-model="taskForm.start_date" type="date"
-                  class="w-full bg-gray-800 border border-gray-700 text-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500"/>
+                  class="w-full bg-gray-800 border border-gray-700 text-[color:var(--zgt-white,#ffffff)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500"/>
               </div>
               <div>
                 <label class="block text-xs font-semibold text-blue-400 uppercase tracking-widest mb-1.5">Due Date</label>
                 <input v-model="taskForm.due_date" type="date"
-                  class="w-full bg-gray-800 border border-gray-700 text-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500"/>
+                  class="w-full bg-gray-800 border border-gray-700 text-[color:var(--zgt-white,#ffffff)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500"/>
               </div>
             </div>
             <div class="grid grid-cols-2 gap-4">
               <div>
                 <label class="block text-xs font-semibold text-blue-400 uppercase tracking-widest mb-1.5">Estimated Days</label>
                 <input v-model="taskForm.estimated_days" type="number" min="1"
-                  class="w-full bg-gray-800 border border-gray-700 text-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500"/>
+                  class="w-full bg-gray-800 border border-gray-700 text-[color:var(--zgt-white,#ffffff)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500"/>
               </div>
               <div>
                 <label class="block text-xs font-semibold text-blue-400 uppercase tracking-widest mb-1.5">Progress %</label>
                 <input v-model="taskForm.progress_pct" type="number" min="0" max="100"
-                  class="w-full bg-gray-800 border border-gray-700 text-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500"/>
+                  class="w-full bg-gray-800 border border-gray-700 text-[color:var(--zgt-white,#ffffff)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500"/>
               </div>
             </div>
             <!-- Depends on -->
             <div v-if="project.tasks.length > 0">
               <label class="block text-xs font-semibold text-blue-400 uppercase tracking-widest mb-1.5">Depends On (runs after)</label>
               <select v-model="taskForm.depends_on_task_id"
-                class="w-full bg-gray-800 border border-gray-700 text-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500">
+                class="w-full bg-gray-800 border border-gray-700 text-[color:var(--zgt-white,#ffffff)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500">
                 <option :value="null">— None —</option>
                 <template v-for="t in project.tasks" :key="t.id">
                   <option v-if="!editingTask || t.id !== editingTask.id" :value="t.id">
@@ -480,22 +480,22 @@
         <div class="bg-gray-900 border border-gray-700 rounded-2xl w-full max-w-md shadow-2xl">
           <div class="flex items-center justify-between px-6 py-4 border-b border-gray-800">
             <div>
-              <h3 class="font-bold text-white">Log Time</h3>
+              <h3 class="font-bold text-[color:var(--zgt-white,#ffffff)]">Log Time</h3>
               <p class="text-xs text-gray-500 mt-0.5">{{ loggingTask.name }}</p>
             </div>
-            <button @click="showLogModal = false" class="text-gray-500 hover:text-white">✕</button>
+            <button @click="showLogModal = false" class="text-gray-500 hover:text-[color:var(--zgt-white,#ffffff)]">✕</button>
           </div>
           <div class="px-6 py-5 space-y-4">
             <div class="grid grid-cols-2 gap-4">
               <div>
                 <label class="block text-xs font-semibold text-blue-400 uppercase tracking-widest mb-1.5">Date *</label>
                 <input v-model="logForm.log_date" type="date"
-                  class="w-full bg-gray-800 border border-gray-700 text-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500"/>
+                  class="w-full bg-gray-800 border border-gray-700 text-[color:var(--zgt-white,#ffffff)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500"/>
               </div>
               <div>
                 <label class="block text-xs font-semibold text-blue-400 uppercase tracking-widest mb-1.5">Hours *</label>
                 <input v-model="logForm.hours" type="number" min="0.25" max="24" step="0.25" placeholder="e.g. 3.5"
-                  class="w-full bg-gray-800 border border-gray-700 text-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500"/>
+                  class="w-full bg-gray-800 border border-gray-700 text-[color:var(--zgt-white,#ffffff)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500"/>
               </div>
             </div>
             <div>
@@ -505,13 +505,13 @@
               <div class="flex items-center gap-3">
                 <input v-model="logForm.progress_pct" type="range" min="0" max="100" step="5"
                   class="flex-1 accent-blue-500"/>
-                <span class="text-white font-bold w-10 text-right">{{ logForm.progress_pct || 0 }}%</span>
+                <span class="text-[color:var(--zgt-white,#ffffff)] font-bold w-10 text-right">{{ logForm.progress_pct || 0 }}%</span>
               </div>
             </div>
             <div>
               <label class="block text-xs font-semibold text-blue-400 uppercase tracking-widest mb-1.5">Notes</label>
               <textarea v-model="logForm.notes" rows="2" placeholder="What did you accomplish?"
-                class="w-full bg-gray-800 border border-gray-700 text-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500 resize-none"/>
+                class="w-full bg-gray-800 border border-gray-700 text-[color:var(--zgt-white,#ffffff)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500 resize-none"/>
             </div>
           </div>
           <div class="px-6 py-4 border-t border-gray-800 flex justify-end gap-3">
@@ -533,15 +533,15 @@
         @click.self="showExpenseModal = false">
         <div class="bg-gray-900 border border-gray-700 rounded-2xl w-full max-w-md shadow-2xl">
           <div class="flex items-center justify-between px-6 py-4 border-b border-gray-800">
-            <h3 class="font-bold text-white">Add External Expense</h3>
-            <button @click="showExpenseModal = false" class="text-gray-500 hover:text-white">✕</button>
+            <h3 class="font-bold text-[color:var(--zgt-white,#ffffff)]">Add External Expense</h3>
+            <button @click="showExpenseModal = false" class="text-gray-500 hover:text-[color:var(--zgt-white,#ffffff)]">✕</button>
           </div>
           <div class="px-6 py-5 space-y-4">
 
             <div>
               <label class="block text-xs font-semibold text-blue-400 uppercase tracking-widest mb-1.5">Category *</label>
               <select v-model="expenseForm.category"
-                class="w-full bg-gray-800 border border-gray-700 text-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500">
+                class="w-full bg-gray-800 border border-gray-700 text-[color:var(--zgt-white,#ffffff)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500">
                 <optgroup label="People">
                   <option value="consultant">Consultant</option>
                   <option value="freelancer">Freelancer</option>
@@ -582,26 +582,26 @@
             </label>
             <input v-model="expenseForm.custom_category" type="text"
                 :placeholder="expenseCategoryPlaceholder(expenseForm.category)"
-                class="w-full bg-gray-800 border border-gray-700 text-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500"/>
+                class="w-full bg-gray-800 border border-gray-700 text-[color:var(--zgt-white,#ffffff)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500"/>
             <p v-if="expenseForm.custom_category" class="text-xs text-blue-400 mt-1.5">
-                Will display as: <strong class="text-white">{{ expenseForm.custom_category }}</strong>
+                Will display as: <strong class="text-[color:var(--zgt-white,#ffffff)]">{{ expenseForm.custom_category }}</strong>
             </p>
             </div>
             <div>
               <label class="block text-xs font-semibold text-blue-400 uppercase tracking-widest mb-1.5">Description *</label>
               <input v-model="expenseForm.description" type="text" placeholder="e.g. Legal review by Smith & Co"
-                class="w-full bg-gray-800 border border-gray-700 text-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500"/>
+                class="w-full bg-gray-800 border border-gray-700 text-[color:var(--zgt-white,#ffffff)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500"/>
             </div>
             <div class="grid grid-cols-2 gap-4">
               <div>
                 <label class="block text-xs font-semibold text-blue-400 uppercase tracking-widest mb-1.5">Amount *</label>
                 <input v-model="expenseForm.amount" type="number" min="0" step="0.01" placeholder="0.00"
-                  class="w-full bg-gray-800 border border-gray-700 text-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500"/>
+                  class="w-full bg-gray-800 border border-gray-700 text-[color:var(--zgt-white,#ffffff)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500"/>
               </div>
               <div>
                 <label class="block text-xs font-semibold text-blue-400 uppercase tracking-widest mb-1.5">Date *</label>
                 <input v-model="expenseForm.expense_date" type="date"
-                  class="w-full bg-gray-800 border border-gray-700 text-white rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500"/>
+                  class="w-full bg-gray-800 border border-gray-700 text-[color:var(--zgt-white,#ffffff)] rounded-lg px-3 py-2 text-sm focus:outline-none focus:border-blue-500"/>
               </div>
             </div>
           </div>
@@ -777,6 +777,7 @@ async function saveExpense() {
   saving.value = false
   showExpenseModal.value = false
   Object.assign(expenseForm, { category: 'consultant', custom_category: '', description: '', amount: '', expense_date: '' })
+  await refreshProject()
 }
 
 async function deleteExpense(expId) {

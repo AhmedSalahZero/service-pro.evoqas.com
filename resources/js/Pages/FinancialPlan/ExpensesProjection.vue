@@ -6,6 +6,19 @@
       <!-- ── PLAN NAV ─────────────────────────────────────────────────── -->
       <PlanNav v-if="planNav" v-bind="planNav" />
 
+    <!-- ── MODIFIED PLAN: closed months ─────────────────────────── -->
+    <div v-if="lockedMonths.length" class="px-4 sm:px-6 lg:px-8 pt-3">
+      <div class="rounded-lg px-4 py-2.5 text-xs flex items-center gap-2"
+        style="background:rgba(148,163,184,0.10); border:1px solid var(--fv-border); color:var(--fv-text-muted);">
+        <span>🔒</span>
+        <span>
+          This is a Modified plan. The first {{ lockedMonths.length }} months are closed as actuals and are not shown here.
+          You work on the remaining months only, and the totals below cover those months.
+        </span>
+      </div>
+    </div>
+
+
       <!-- ── PAGE HEADER ──────────────────────────────────────────────── -->
       <div style="background:var(--fv-bg-header); border-bottom:1px solid var(--fv-border);">
         <div class="w-full px-4 sm:px-6 lg:px-8 py-4">
@@ -36,7 +49,7 @@
               <!-- Calculate -->
               <button @click="doCalculate" :disabled="saving || calculating"
                 class="flex items-center gap-1.5 text-xs font-semibold px-3 py-2 rounded-lg disabled:opacity-50 transition-colors"
-                style="background:var(--fv-blue-dim); border:1px solid var(--fv-blue-border); color:#48C4D8;">
+                style="background:var(--fv-blue-dim); border:1px solid var(--fv-blue-border); color:var(--zv-cyan, #48C4D8);">
                 <svg v-if="calculating" class="animate-spin w-3.5 h-3.5" fill="none" viewBox="0 0 24 24">
                   <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
                   <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
@@ -79,7 +92,7 @@
         class="mx-4 sm:mx-6 lg:mx-8 mt-3 px-4 py-2.5 rounded-lg text-sm font-medium flex items-center gap-2"
         :style="flashMsg.type === 'success'
           ? 'background:rgba(20,184,166,0.08); border:1px solid rgba(20,184,166,0.3); color:#5eead4;'
-          : 'background:rgba(239,68,68,0.08); border:1px solid rgba(239,68,68,0.3); color:#f87171;'">
+          : 'background:rgba(239,68,68,0.08); border:1px solid rgba(239,68,68,0.3); color:var(--zv-red, #f87171);'">
         {{ flashMsg.text }}
       </div>
 
@@ -92,13 +105,13 @@
             @click="activeTab = tab.key"
             class="flex items-center gap-1.5 px-3 py-2 rounded-lg text-xs font-semibold whitespace-nowrap transition-all flex-shrink-0"
             :style="activeTab === tab.key
-              ? 'background:var(--fv-blue-dim); border:1px solid var(--fv-blue-border); color:#48C4D8;'
+              ? 'background:var(--fv-blue-dim); border:1px solid var(--fv-blue-border); color:var(--zv-cyan, #48C4D8);'
               : 'background:var(--fv-bg-card); color:var(--fv-text-muted); border:1px solid var(--fv-border);'">
             <span>{{ tab.icon }}</span>
             {{ tab.label }}
             <span class="px-1.5 py-0.5 rounded-full text-xs font-bold"
               :style="activeTab === tab.key
-                ? 'background:rgba(72,196,216,0.2); color:#48C4D8;'
+                ? 'background:rgba(72,196,216,0.2); color:var(--zv-cyan, #48C4D8);'
                 : 'background:var(--fv-bg); color:var(--fv-text-muted);'">
               {{ rowsByTab(tab.key).length }}
             </span>
@@ -114,7 +127,7 @@
           <div class="flex items-center justify-between px-5 py-3"
             style="background:var(--fv-bg-header); border-bottom:1px solid var(--fv-border);">
             <div>
-              <p class="text-xs font-bold uppercase tracking-widest" style="color:#48C4D8;">Variable Expenses</p>
+              <p class="text-xs font-bold uppercase tracking-widest" style="color:var(--zv-cyan, #48C4D8);">Variable Expenses</p>
               <p class="text-sm font-bold mt-0.5" style="color:var(--fv-text-primary);">% of Service Item Revenues or Collections</p>
               <p class="text-xs mt-0.5" style="color:var(--fv-text-muted);">Select a service item — the % applies to that item's revenues or collections only. Service item is required.</p>
             </div>
@@ -172,7 +185,7 @@
               </div>
               <!-- Service Item (required) -->
               <div>
-                <label class="fv-label">Service Item <span class="ml-0.5 font-normal normal-case" style="color:#f87171;">*required</span></label>
+                <label class="fv-label">Service Item <span class="ml-0.5 font-normal normal-case" style="color:var(--zv-red, #f87171);">*required</span></label>
                 <div class="fv-select-wrap" :style="(!row.service_item_id && row.service_item_id !== 'all_in_category') ? 'border-color:rgba(248,113,113,0.4);border-radius:6px;' : ''">
                   <select v-model="row.service_item_id" class="fv-select w-full fv-field-sm">
                     <option :value="null">— required —</option>
@@ -244,7 +257,7 @@
           <div class="flex items-center justify-between px-5 py-3"
             style="background:var(--fv-bg-header); border-bottom:1px solid var(--fv-border);">
             <div>
-              <p class="text-xs font-bold uppercase tracking-widest" style="color:#48C4D8;">Fixed Recurring</p>
+              <p class="text-xs font-bold uppercase tracking-widest" style="color:var(--zv-cyan, #48C4D8);">Fixed Recurring</p>
               <p class="text-sm font-bold mt-0.5" style="color:var(--fv-text-primary);">Regular Monthly / Annual Costs</p>
               <p class="text-xs mt-0.5" style="color:var(--fv-text-muted);">Rent, utilities, insurance, retainers — recurring at a fixed amount each period.</p>
             </div>
@@ -333,7 +346,7 @@
               </div>
               <div>
                 <label class="fv-label">Est. Annual (Y1)</label>
-                <div class="fv-readonly-cell fv-field-sm text-center" style="color:#34d399;">
+                <div class="fv-readonly-cell fv-field-sm text-center" style="color:var(--zv-green, #34d399);">
                   {{ fmt(fixedAnnualCostY1(row)) }}
                 </div>
               </div>
@@ -382,7 +395,7 @@
           <div class="flex items-center justify-between px-5 py-3"
             style="background:var(--fv-bg-header); border-bottom:1px solid var(--fv-border);">
             <div>
-              <p class="text-xs font-bold uppercase tracking-widest" style="color:#48C4D8;">One-Time</p>
+              <p class="text-xs font-bold uppercase tracking-widest" style="color:var(--zv-cyan, #48C4D8);">One-Time</p>
               <p class="text-sm font-bold mt-0.5" style="color:var(--fv-text-primary);">Non-Recurring &amp; Amortized Costs</p>
               <p class="text-xs mt-0.5" style="color:var(--fv-text-muted);">Setup costs, system implementations — paid once, amortized over months.</p>
             </div>
@@ -507,7 +520,7 @@
           <div class="flex items-center justify-between px-5 py-3"
             style="background:var(--fv-bg-header); border-bottom:1px solid var(--fv-border);">
             <div>
-              <p class="text-xs font-bold uppercase tracking-widest" style="color:#48C4D8;">Per-Employee Expenses</p>
+              <p class="text-xs font-bold uppercase tracking-widest" style="color:var(--zv-cyan, #48C4D8);">Per-Employee Expenses</p>
               <p class="text-sm font-bold mt-0.5" style="color:var(--fv-text-primary);">Employee-Linked Benefits &amp; Allowances</p>
               <p class="text-xs mt-0.5" style="color:var(--fv-text-muted);">Medical insurance, mobile allowances — monthly cost = amount × headcount from Manpower.</p>
             </div>
@@ -591,7 +604,7 @@
                     <span v-for="dId in row.applied_department_ids" :key="dId"
                       class="fv-tag flex items-center gap-0.5">
                       {{ departments.find(d => d.id === dId)?.department_name ?? dId }}
-                      <button type="button" @click.stop="row.applied_department_ids = row.applied_department_ids.filter(x => x !== dId)" style="color:#48C4D8;">×</button>
+                      <button type="button" @click.stop="row.applied_department_ids = row.applied_department_ids.filter(x => x !== dId)" style="color:var(--zv-cyan, #48C4D8);">×</button>
                     </span>
                   </div>
                  <div v-if="openDropdown === row._id + '-dept'"
@@ -601,7 +614,7 @@
                     <label v-for="dept in departments" :key="dept.id"
                       class="flex items-center gap-2 px-3 py-1.5 cursor-pointer text-xs hover:bg-opacity-80"
                       style="color:var(--fv-text-primary);">
-                      <input type="checkbox" :value="dept.id" v-model="row.applied_department_ids" style="accent-color:#1490A8;"/>
+                      <input type="checkbox" :value="dept.id" v-model="row.applied_department_ids" style="accent-color:var(--zv-teal, #1490A8);"/>
                       {{ dept.department_name }}
                     </label>
                   </div>
@@ -618,7 +631,7 @@
                     <span v-for="tId in row.applied_title_ids" :key="tId"
                       class="fv-tag flex items-center gap-0.5">
                       {{ titlesForDepts(row.applied_department_ids).find(t => t.id === tId)?.title_name ?? tId }}
-                      <button type="button" @click.stop="row.applied_title_ids = row.applied_title_ids.filter(x => x !== tId)" style="color:#48C4D8;">×</button>
+                      <button type="button" @click.stop="row.applied_title_ids = row.applied_title_ids.filter(x => x !== tId)" style="color:var(--zv-cyan, #48C4D8);">×</button>
                     </span>
                   </div>
                  <div v-if="openDropdown === row._id + '-title'"
@@ -628,7 +641,7 @@
                     <label v-for="title in titlesForDepts(row.applied_department_ids)" :key="title.id"
                       class="flex items-center gap-2 px-3 py-1.5 cursor-pointer text-xs"
                       style="color:var(--fv-text-primary);">
-                      <input type="checkbox" :value="title.id" v-model="row.applied_title_ids" style="accent-color:#1490A8;"/>
+                      <input type="checkbox" :value="title.id" v-model="row.applied_title_ids" style="accent-color:var(--zv-teal, #1490A8);"/>
                       {{ title.title_name }}
                       <span class="ml-auto" style="color:var(--fv-text-muted);">{{ title.dept_name }}</span>
                     </label>
@@ -682,7 +695,7 @@
 
           <!-- ── Company-wide Bonus Payment Schedule ─────────────────────── -->
           <div class="px-5 py-4" style="background:var(--fv-bg-card); border-bottom:1px solid var(--fv-border);">
-            <p class="text-xs font-bold uppercase tracking-widest mb-3" style="color:#48C4D8;">Bonus Payment Schedule — Company-Wide</p>
+            <p class="text-xs font-bold uppercase tracking-widest mb-3" style="color:var(--zv-cyan, #48C4D8);">Bonus Payment Schedule — Company-Wide</p>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <!-- Fixed bonus payment months -->
               <div>
@@ -705,11 +718,11 @@
                     class="absolute left-0 right-0 mt-1 rounded-lg shadow-xl z-50"
                     style="background:var(--fv-bg-card); border:1px solid var(--fv-border);"
                     @click.stop>
-                    <label v-for="(lbl, idx) in monthLabels" :key="idx+1"
+                    <label v-for="o in openMonthOptions" :key="o.idx+1"
                       class="flex items-center gap-2 px-3 py-1.5 cursor-pointer text-xs"
                       style="color:var(--fv-text-primary);">
-                      <input type="checkbox" :value="idx+1" v-model="bonusPayment.fixed_months" style="accent-color:var(--fv-gold);"/>
-                      {{ lbl }}
+                      <input type="checkbox" :value="o.idx+1" v-model="bonusPayment.fixed_months" style="accent-color:var(--fv-gold);"/>
+                      {{ o.lbl }}
                     </label>
                   </div>
                 </div>
@@ -735,11 +748,11 @@
                     class="absolute left-0 right-0 mt-1 rounded-lg shadow-xl z-50"
                     style="background:var(--fv-bg-card); border:1px solid var(--fv-border);"
                     @click.stop>
-                    <label v-for="(lbl, idx) in monthLabels" :key="idx+1"
+                    <label v-for="o in openMonthOptions" :key="o.idx+1"
                       class="flex items-center gap-2 px-3 py-1.5 cursor-pointer text-xs"
                       style="color:var(--fv-text-primary);">
-                      <input type="checkbox" :value="idx+1" v-model="bonusPayment.variable_months" style="accent-color:var(--fv-gold);"/>
-                      {{ lbl }}
+                      <input type="checkbox" :value="o.idx+1" v-model="bonusPayment.variable_months" style="accent-color:var(--fv-gold);"/>
+                      {{ o.lbl }}
                     </label>
                   </div>
                 </div>
@@ -770,7 +783,7 @@
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
                 </svg>
                 <span class="text-sm font-semibold" style="color:var(--fv-text-primary);">{{ dept.department_name }}</span>
-                <span class="fv-tag" style="background:var(--fv-blue-dim); color:#48C4D8; border-color:var(--fv-blue-border);">
+                <span class="fv-tag" style="background:var(--fv-blue-dim); color:var(--zv-cyan, #48C4D8); border-color:var(--fv-blue-border);">
                   {{ dept.titles?.length ?? 0 }} titles
                 </span>
                 <span v-if="dept.business_unit" class="fv-tag-gold">{{ dept.business_unit }}</span>
@@ -921,55 +934,55 @@
                 <tr style="background:var(--fv-bg);">
                   <th class="text-left px-4 py-2 font-bold uppercase tracking-widest sticky left-0 z-10"
                     style="color:var(--fv-text-muted); background:var(--fv-bg); min-width:160px;">Expense Type</th>
-                  <th v-for="r in results" :key="r.month_index"
+                  <th v-for="r in visibleResults" :key="r.month_index"
                     class="text-right px-3 py-2 font-semibold whitespace-nowrap"
-                    style="color:#48C4D8;">{{ r.month }}</th>
-                  <th class="text-right px-4 py-2 font-bold" style="color:var(--fv-gold);">Total</th>
+                    style="color:var(--zv-cyan, #48C4D8);">{{ r.month }}</th>
+                  <th class="text-right px-4 py-2 font-bold" style="color:var(--fv-gold);">{{ lockedMonths.length ? 'Remaining' : 'Total' }}</th>
                 </tr>
               </thead>
               <tbody>
                 <!-- Variable -->
-                <tr v-if="results.some(r=>r.total_percentage>0)"
+                <tr v-if="visibleResults.some(r=>r.total_percentage>0)"
                   style="border-top:1px solid var(--fv-border);">
                   <td class="px-4 py-2 sticky left-0 z-10" style="color:var(--fv-text-primary); background:var(--fv-bg-card);">Variable (%)</td>
-                  <td v-for="r in results" :key="r.month_index" class="text-right px-3 py-2" style="color:var(--fv-text-primary);">
+                  <td v-for="r in visibleResults" :key="r.month_index" class="text-right px-3 py-2" style="color:var(--fv-text-primary);">
                     {{ fmt(r.total_percentage) }}
                   </td>
                   <td class="text-right px-4 py-2 font-semibold" style="color:var(--fv-text-primary);">
-                    {{ fmt(results.reduce((s,r)=>s+r.total_percentage,0)) }}
+                    {{ fmt(visibleResults.reduce((s,r)=>s+r.total_percentage,0)) }}
                   </td>
                 </tr>
                 <!-- Fixed Recurring -->
-                <tr v-if="results.some(r=>r.total_fixed_recurring>0)"
+                <tr v-if="visibleResults.some(r=>r.total_fixed_recurring>0)"
                   style="border-top:1px solid var(--fv-border);">
                   <td class="px-4 py-2 sticky left-0 z-10" style="color:var(--fv-text-primary); background:var(--fv-bg-card);">Fixed Recurring</td>
-                  <td v-for="r in results" :key="r.month_index" class="text-right px-3 py-2" style="color:var(--fv-text-primary);">
+                  <td v-for="r in visibleResults" :key="r.month_index" class="text-right px-3 py-2" style="color:var(--fv-text-primary);">
                     {{ fmt(r.total_fixed_recurring) }}
                   </td>
                   <td class="text-right px-4 py-2 font-semibold" style="color:var(--fv-text-primary);">
-                    {{ fmt(results.reduce((s,r)=>s+r.total_fixed_recurring,0)) }}
+                    {{ fmt(visibleResults.reduce((s,r)=>s+r.total_fixed_recurring,0)) }}
                   </td>
                 </tr>
                 <!-- One-Time -->
-                <tr v-if="results.some(r=>r.total_one_time>0)"
+                <tr v-if="visibleResults.some(r=>r.total_one_time>0)"
                   style="border-top:1px solid var(--fv-border);">
                   <td class="px-4 py-2 sticky left-0 z-10" style="color:var(--fv-text-primary); background:var(--fv-bg-card);">One-Time</td>
-                  <td v-for="r in results" :key="r.month_index" class="text-right px-3 py-2" style="color:var(--fv-text-primary);">
+                  <td v-for="r in visibleResults" :key="r.month_index" class="text-right px-3 py-2" style="color:var(--fv-text-primary);">
                     {{ fmt(r.total_one_time) }}
                   </td>
                   <td class="text-right px-4 py-2 font-semibold" style="color:var(--fv-text-primary);">
-                    {{ fmt(results.reduce((s,r)=>s+r.total_one_time,0)) }}
+                    {{ fmt(visibleResults.reduce((s,r)=>s+r.total_one_time,0)) }}
                   </td>
                 </tr>
                 <!-- Per-Employee -->
-                <tr v-if="results.some(r=>r.total_per_employee>0)"
+                <tr v-if="visibleResults.some(r=>r.total_per_employee>0)"
                   style="border-top:1px solid var(--fv-border);">
                   <td class="px-4 py-2 sticky left-0 z-10" style="color:var(--fv-text-primary); background:var(--fv-bg-card);">Per-Employee</td>
-                  <td v-for="r in results" :key="r.month_index" class="text-right px-3 py-2" style="color:var(--fv-text-primary);">
+                  <td v-for="r in visibleResults" :key="r.month_index" class="text-right px-3 py-2" style="color:var(--fv-text-primary);">
                     {{ fmt(r.total_per_employee) }}
                   </td>
                   <td class="text-right px-4 py-2 font-semibold" style="color:var(--fv-text-primary);">
-                    {{ fmt(results.reduce((s,r)=>s+r.total_per_employee,0)) }}
+                    {{ fmt(visibleResults.reduce((s,r)=>s+r.total_per_employee,0)) }}
                   </td>
                 </tr>
                 <!-- Bonus row — always shown as "computed at Income Statement" -->
@@ -978,17 +991,17 @@
                     Employee Bonus
                     <span class="fv-tag ml-1" style="background:var(--fv-gold-dim); color:var(--fv-gold); border-color:var(--fv-gold-border);">at IS</span>
                   </td>
-                  <td v-for="r in results" :key="r.month_index" class="text-right px-3 py-2" style="color:var(--fv-text-muted);">—</td>
+                  <td v-for="r in visibleResults" :key="r.month_index" class="text-right px-3 py-2" style="color:var(--fv-text-muted);">—</td>
                   <td class="text-right px-4 py-2" style="color:var(--fv-text-muted);">—</td>
                 </tr> -->
                 <!-- Grand Total -->
                 <tr style="border-top:2px solid var(--fv-border); background:var(--fv-bg-header);">
                   <td class="px-4 py-2.5 font-bold sticky left-0 z-10" style="color:var(--fv-gold); background:var(--fv-bg-header);">Total OPEX</td>
-                  <td v-for="r in results" :key="r.month_index" class="text-right px-3 py-2.5 font-bold" style="color:var(--fv-gold);">
+                  <td v-for="r in visibleResults" :key="r.month_index" class="text-right px-3 py-2.5 font-bold" style="color:var(--fv-gold);">
                     {{ fmt(r.total_opex) }}
                   </td>
                   <td class="text-right px-4 py-2.5 font-bold text-sm" style="color:var(--fv-gold);">
-                    {{ fmt(results.reduce((s,r)=>s+r.total_opex,0)) }}
+                    {{ fmt(visibleResults.reduce((s,r)=>s+r.total_opex,0)) }}
                   </td>
                 </tr>
               </tbody>
@@ -998,7 +1011,7 @@
 
         <!-- ── Summary card ───────────────────────────────────────────── -->
         <div class="rounded-xl p-4" style="border:1px solid var(--fv-border); background:var(--fv-bg-card);">
-          <p class="text-xs font-bold uppercase tracking-widest mb-3" style="color:#48C4D8;">Summary — Items by Type</p>
+          <p class="text-xs font-bold uppercase tracking-widest mb-3" style="color:var(--zv-cyan, #48C4D8);">Summary — Items by Type</p>
           <div class="grid grid-cols-2 sm:grid-cols-5 gap-3">
             <div v-for="tab in expenseTabs" :key="tab.key"
               class="rounded-lg p-3" style="background:var(--fv-bg);">
@@ -1028,7 +1041,7 @@
       @click.self="policyRow = null">
       <div class="w-full max-w-md rounded-xl fv-modal overflow-hidden" @click.stop>
         <div class="px-5 py-4" style="background:var(--fv-bg-header); border-bottom:1px solid var(--fv-border);">
-          <p class="text-xs font-bold uppercase tracking-widest" style="color:#48C4D8;">Payment Policy</p>
+          <p class="text-xs font-bold uppercase tracking-widest" style="color:var(--zv-cyan, #48C4D8);">Payment Policy</p>
           <p class="text-sm font-bold mt-0.5" style="color:var(--fv-text-primary);">When is this expense paid?</p>
         </div>
         <div class="p-5 space-y-4">
@@ -1039,7 +1052,7 @@
               @click="policyDraft.preset = p.value"
               class="px-3 py-2 rounded-lg text-xs font-semibold transition-all"
               :style="policyDraft.preset === p.value
-                ? 'background:var(--fv-blue-dim); border:1px solid var(--fv-blue-border); color:#48C4D8;'
+                ? 'background:var(--fv-blue-dim); border:1px solid var(--fv-blue-border); color:var(--zv-cyan, #48C4D8);'
                 : 'background:var(--fv-bg); border:1px solid var(--fv-border); color:var(--fv-text-muted);'">
               {{ p.label }}
             </button>
@@ -1054,7 +1067,7 @@
           </p>
           <!-- Custom tranches -->
           <div v-if="policyDraft.preset === 'custom'" class="space-y-2 max-h-40 overflow-y-auto">
-            <p class="text-xs font-bold uppercase tracking-widest" style="color:#48C4D8;">Custom Tranches — 3 Tranches <span class="font-normal normal-case" style="color:var(--fv-text-muted);">— must sum to 100%</span></p>
+            <p class="text-xs font-bold uppercase tracking-widest" style="color:var(--zv-cyan, #48C4D8);">Custom Tranches — 3 Tranches <span class="font-normal normal-case" style="color:var(--fv-text-muted);">— must sum to 100%</span></p>
             <div v-for="(t, ti) in policyDraft.tranches" :key="ti"
               class="grid grid-cols-2 gap-2 p-3 rounded-lg"
               style="background:var(--fv-bg); border:1px solid var(--fv-border);">
@@ -1070,7 +1083,7 @@
               </div>
             </div>
             <div class="text-xs font-medium"
-              :style="tranchesValid ? 'color:#22c55e;' : 'color:#f97316;'">
+              :style="tranchesValid ? 'color:var(--zv-green, #22c55e);' : 'color:var(--zv-orange, #f97316);'">
               Tranches sum to {{ trancheSum }}% {{ tranchesValid ? '✓' : '(must equal 100%)' }}
             </div>
           </div>
@@ -1135,7 +1148,7 @@
               <div class="flex items-center justify-between mb-2">
                 <p class="fv-label">Business Unit Splits</p>
                 <span class="text-xs font-semibold"
-                  :style="allocSplitsValid ? 'color:#22c55e;' : 'color:#f97316;'">
+                  :style="allocSplitsValid ? 'color:var(--zv-green, #22c55e);' : 'color:var(--zv-orange, #f97316);'">
                   {{ allocSplitsSum.toFixed(1) }}% {{ allocSplitsValid ? '✓' : '(must = 100%)' }}
                 </span>
               </div>
@@ -1195,6 +1208,7 @@ import PlanNav from '@/Components/Study/PlanNav.vue'
 
 // ── Props ──────────────────────────────────────────────────────────────
 const props = defineProps({
+  lockedMonths:      { type: Array,  default: () => [] },
   company:           { type: Object, required: true },
   plan:              { type: Object, required: true },
   expenseCategories: { type: Array,  default: () => [] },
@@ -1486,6 +1500,10 @@ const bonusPayment = ref({
 // ── Results ────────────────────────────────────────────────────────────
 const results = ref(props.savedResults ?? [])
 
+// Closed months of a Modified plan are not shown or offered; totals add up the open months only.
+const visibleResults = computed(() => results.value.filter(r => !props.lockedMonths.includes(r.month_index - 1)))
+const openMonthOptions = computed(() => props.monthLabels.map((lbl, idx) => ({ lbl, idx })).filter(o => !props.lockedMonths.includes(o.idx)))
+
 // ── Flash ──────────────────────────────────────────────────────────────
 const flashMsg = ref(null)
 let   flashTimer = null
@@ -1531,7 +1549,7 @@ async function doSave() {
     )
     const json = await res.json()
     if (json.success) showFlash('success', 'Expenses saved.')
-    else              showFlash('error', 'Save failed.')
+    else              showFlash('error', json.message || 'Save failed.')
   } catch { showFlash('error', 'Network error.') }
   finally  { saving.value = false }
 }
@@ -1549,7 +1567,7 @@ async function doCalculate() {
       results.value = json.results
       showFlash('success', 'Calculation complete.')
     } else {
-      showFlash('error', 'Calculation failed.')
+      showFlash('error', json.message || 'Calculation failed.')
     }
   } catch { showFlash('error', 'Network error.') }
   finally  { calculating.value = false }
@@ -1568,6 +1586,7 @@ function fmt(n) {
 </script>
 
 <style scoped>
+.fv-locked-col { opacity: 0.45; background: rgba(148,163,184,0.08); }
 /* ── Compact field sizing ──────────────────────────────────────────── */
 .fv-field-sm {
   padding-top:    5px;
@@ -1606,19 +1625,19 @@ function fmt(n) {
 
 /* Number inputs — cyan */
 .fv-input-num {
-  color:        #48C4D8;
+  color:        var(--zv-cyan, #48C4D8);
   font-weight:  600;
   border-color: rgba(72, 196, 216, 0.3);
 }
-.fv-input-num:focus { border-color: #48C4D8; }
+.fv-input-num:focus { border-color: var(--zv-cyan, #48C4D8); }
 
 /* Percentage inputs — green */
 .fv-input-pct {
-  color:        #86efac;
+  color:        var(--zv-pct, #86efac);
   font-weight:  600;
   border-color: rgba(134, 239, 172, 0.3);
 }
-.fv-input-pct:focus { border-color: #86efac; }
+.fv-input-pct:focus { border-color: var(--zv-pct, #86efac); }
 
 /* Read-only calculated fields — gold */
 .fv-readonly-cell {
@@ -1642,7 +1661,7 @@ function fmt(n) {
   text-transform: uppercase;
   letter-spacing: 0.07em;
   margin-bottom: 3px;
-  color:         #48C4D8;
+  color:         var(--zv-cyan, #48C4D8);
 }
 
 /* Add button */
@@ -1656,7 +1675,7 @@ function fmt(n) {
   border-radius: 8px;
   background:    var(--fv-blue-dim);
   border:        1px solid var(--fv-blue-border);
-  color:         #48C4D8;
+  color:         var(--zv-cyan, #48C4D8);
   flex-shrink:   0;
   white-space:   nowrap;
   cursor:        pointer;
@@ -1683,7 +1702,7 @@ function fmt(n) {
   flex-shrink:   0;
 }
 .fv-action-btn-danger:hover {
-  color:       #f87171;
+  color:       var(--zv-red, #f87171);
   background:  rgba(239, 68, 68, 0.08);
   border-color:rgba(239, 68, 68, 0.2);
 }
@@ -1731,6 +1750,6 @@ function fmt(n) {
   transform:      translateY(-50%);
   pointer-events: none;
   font-size:      0.65rem;
-  color:          #48C4D8;
+  color:          var(--zv-cyan, #48C4D8);
   line-height:    1;
 }

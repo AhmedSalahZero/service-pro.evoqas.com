@@ -839,7 +839,7 @@ class LoanEngine
                         $interestPayment = 0.0;
                         $installment     = 0.0;
                         $principalRow    = 0.0;
-                        $closeBalance    = round($monthBalance + $accruedInterest, 2);
+                        $closeBalance    = $balanceAfter;
                     } elseif ($isGrace && $graceNoCap) {
                         $interestPayment = $periodInterest;
                         $installment     = $periodInterest;
@@ -919,9 +919,8 @@ class LoanEngine
         $totalInstallment = 0.0;
 
         foreach ($schedule as $row) {
-            $totalInterest    += ($row['interest_payment'] > 0)
-                ? $row['interest_payment']
-                : $row['interest'];
+            // Interest recognised in the period, including capitalised interest
+            $totalInterest    += (float) ($row['monthly_interest'] ?? 0);
             $totalInstallment += $row['installment'];
             if ($row['principal'] > 0) {
                 $totalPrincipal += $row['principal'];
@@ -933,7 +932,7 @@ class LoanEngine
             'total_interest'       => round($totalInterest, 2),
             'total_principal_paid' => round($totalPrincipal, 2),
             'total_installments'   => round($totalInstallment, 2),
-            'periods'              => count($schedule),
+            'periods'              => count(array_filter($schedule, fn ($r) => ($r['row_type'] ?? '') === 'payment')),
         ];
     }
 }

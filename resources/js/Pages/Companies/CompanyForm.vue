@@ -2,7 +2,7 @@
   <form @submit.prevent="$emit('submit')" class="space-y-6">
 
     <!-- ── SECTION 1: Basic Information ──────────────────────────────────────── -->
-    <div class="fv-card">
+    <div class="fv-card fv-sec-card" style="--sec:#2563EB;">
       <div class="fv-section-header">
         <div class="fv-section-icon fv-section-icon-teal">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -57,7 +57,7 @@
     </div>
 
     <!-- ── SECTION 2: Tax Configuration ──────────────────────────────────────── -->
-    <div class="fv-card">
+    <div class="fv-card fv-sec-card" style="--sec:#BA7517;">
       <div class="fv-section-header">
         <div class="fv-section-icon fv-section-icon-gold">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -111,7 +111,7 @@
     </div>
 
     <!-- ── SECTION 3: Financial Settings ─────────────────────────────────────── -->
-    <div class="fv-card">
+    <div class="fv-card fv-sec-card" style="--sec:#0891B2;">
       <div class="fv-section-header">
         <div class="fv-section-icon fv-section-icon-teal">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -159,7 +159,7 @@
     </div>
 
     <!-- ── SECTION 4: Module Subscriptions ───────────────────────────────────── -->
-    <div class="fv-card">
+    <div class="fv-card fv-sec-card" style="--sec:#7C3AED;">
       <div class="fv-section-header">
         <div class="fv-section-icon fv-section-icon-navy">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -209,7 +209,7 @@
     </div>
 
     <!-- ── SECTION 5: Subscription ───────────────────────────────────────────── -->
-    <div class="fv-card">
+    <div class="fv-card fv-sec-card" style="--sec:#16A34A;">
       <div class="fv-section-header">
         <div class="fv-section-icon fv-section-icon-navy">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -248,7 +248,7 @@
     </div>
 
     <!-- ── SECTION 6: Contact & Location ─────────────────────────────────────── -->
-    <div class="fv-card">
+    <div class="fv-card fv-sec-card" style="--sec:#0EA5E9;">
       <div class="fv-section-header">
         <div class="fv-section-icon fv-section-icon-teal">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -300,7 +300,7 @@
     </div>
 
     <!-- ── SECTION 7: Notes & Status ─────────────────────────────────────────── -->
-    <div class="fv-card">
+    <div class="fv-card fv-sec-card" style="--sec:#64748B;">
       <div class="fv-section-header">
         <div class="fv-section-icon fv-section-icon-gold">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -385,18 +385,26 @@ function toggleAllModules() {
   props.form.enabled_modules = allModulesSelected.value ? [] : Object.keys(props.modules)
 }
 
+// Same rule as the server (CompanySubscriptionService): start date + N months,
+// and a start on the 29th-31st lands on the last day of a shorter month.
+// Plain date arithmetic, so the answer never depends on the PC's time zone.
 const calculatedEndDate = computed(() => {
   const startDate = props.form.subscription_start_date
   const durationMonths = Number(props.form.subscription_duration_months)
 
   if (!startDate || !durationMonths || durationMonths < 1) return null
 
-  const date = new Date(startDate + 'T00:00:00')
-  date.setMonth(date.getMonth() + durationMonths)
+  const match = /^(\d{4})-(\d{2})-(\d{2})$/.exec(startDate)
+  if (!match) return null
 
-  if (Number.isNaN(date.getTime())) return null
+  const [year, month, day] = [Number(match[1]), Number(match[2]), Number(match[3])]
+  const monthIndex = month - 1 + durationMonths
+  const endYear = year + Math.floor(monthIndex / 12)
+  const endMonth = monthIndex % 12
+  const lastDay = new Date(Date.UTC(endYear, endMonth + 1, 0)).getUTCDate()
 
-  return date.toISOString().slice(0, 10)
+  const pad = (n) => String(n).padStart(2, '0')
+  return `${endYear}-${pad(endMonth + 1)}-${pad(Math.min(day, lastDay))}`
 })
 
 const legalStructures = [
@@ -429,9 +437,22 @@ const months = [
    Raw hex only used where a variable doesn't exist yet
 ───────────────────────────────────────────────────────────────────── */
 
+/* Coloured card border + top bar (colour set per card with --sec); the section icon takes the same colour */
+.fv-sec-card {
+  --sec: #2563EB;
+  position: relative; overflow: hidden;
+  border: 1px solid color-mix(in srgb, var(--sec) 55%, var(--fv-border, #1B3558));
+}
+.fv-sec-card::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: var(--sec); }
+.fv-sec-card .fv-section-icon {
+  background: color-mix(in srgb, var(--sec) 12%, transparent);
+  border-color: color-mix(in srgb, var(--sec) 35%, transparent);
+  color: var(--sec);
+}
+
 /* Accent helpers */
-.fv-accent-teal { color: #48C4D8; }
-.fv-accent-gold { color: #FAC775; }
+.fv-accent-teal { color: var(--zv-cyan, #48C4D8); }
+.fv-accent-gold { color: var(--zv-amber-ink, var(--zv-amber, #FAC775)); }
 
 /* Section header */
 .fv-section-header { display: flex; align-items: center; gap: 0.875rem; }
@@ -447,23 +468,23 @@ const months = [
 .fv-section-icon-teal {
   background-color: var(--fv-blue-dim);
   border-color: var(--fv-blue-border);
-  color: #48C4D8;
+  color: var(--zv-cyan, #48C4D8);
 }
 .fv-section-icon-gold {
   background-color: var(--fv-gold-dim);
   border-color: var(--fv-gold-border);
-  color: #FAC775;
+  color: var(--zv-amber, #FAC775);
 }
 .fv-section-icon-navy {
   background: linear-gradient(135deg, rgba(12,68,124,0.5), rgba(20,144,168,0.15));
   border-color: var(--fv-blue-border);
-  color: #48C4D8;
+  color: var(--zv-cyan, #48C4D8);
 }
 
 /* Field */
 .fv-field   { display: flex; flex-direction: column; gap: 0.375rem; }
 .fv-label   { font-size: 0.75rem; font-weight: 600; color: var(--fv-text-label, #94B8D0); }
-.fv-error   { font-size: 0.7rem; color: #f87171; margin-top: 0.2rem; }
+.fv-error   { font-size: 0.7rem; color: var(--zv-red, #f87171); margin-top: 0.2rem; }
 
 /* Input extras on top of global .fv-input */
 .fv-input-styled {
@@ -510,14 +531,14 @@ const months = [
   transform: scale(0); transition: transform 0.15s ease;
 }
 .fv-radio-dot-teal { border-color: var(--fv-border-focus, #1490A8); }
-.fv-radio-dot-teal::after { background-color: #48C4D8; transform: scale(1); }
+.fv-radio-dot-teal::after { background-color: var(--zv-cyan, #48C4D8); transform: scale(1); }
 .fv-radio-dot-gold { border-color: var(--fv-gold, #BA7517); }
-.fv-radio-dot-gold::after { background-color: #FAC775; transform: scale(1); }
+.fv-radio-dot-gold::after { background-color: var(--zv-amber, #FAC775); transform: scale(1); }
 
 /* Gold hint line */
 .fv-hint-gold {
   display: flex; align-items: center; gap: 0.375rem;
-  font-size: 0.75rem; color: #FAC775;
+  font-size: 0.75rem; color: var(--zv-amber-ink, var(--zv-amber, #FAC775));
 }
 
 /* ── Module Checkbox Cards ──────────────────────────────────────────── */
@@ -540,14 +561,14 @@ const months = [
 .fv-module-card-active {
   background-color: var(--fv-blue-dim);
   border-color: var(--fv-border-focus, #1490A8);
-  color: #48C4D8;
+  color: var(--zv-cyan, #48C4D8);
 }
 .fv-module-dot {
   width: 0.5rem; height: 0.5rem; border-radius: 9999px;
   background-color: var(--fv-border, #1B3558);
   flex-shrink: 0; transition: background-color 0.15s ease;
 }
-.fv-module-dot-active { background-color: #48C4D8; }
+.fv-module-dot-active { background-color: var(--zv-cyan, #48C4D8); }
 
 /* Progress bar */
 .fv-module-footer { border-top: 1px solid var(--fv-border, #1B3558); padding-top: 0.875rem; }
@@ -558,7 +579,7 @@ const months = [
 }
 .fv-progress-fill {
   height: 100%;
-  background: linear-gradient(90deg, var(--fv-blue, #1490A8), #48C4D8);
+  background: linear-gradient(90deg, var(--fv-blue, #1490A8), var(--zv-cyan, #48C4D8));
   border-radius: 9999px; transition: width 0.3s ease;
 }
 
@@ -570,7 +591,7 @@ const months = [
   cursor: pointer; padding: 0;
   transition: color 0.15s ease;
 }
-.fv-link-btn:hover { color: #48C4D8; }
+.fv-link-btn:hover { color: var(--zv-cyan, #48C4D8); }
 
 /* Toggle */
 .fv-toggle-row { display: flex; align-items: center; gap: 0.75rem; cursor: pointer; width: fit-content; }

@@ -293,7 +293,7 @@ const detailFields = computed(() => [
   { label: 'Established Year',  value: props.company.established_year },
   { label: 'Tax Type',          value: props.company.tax_type === 'zakat' ? 'Zakat' : props.company.tax_type === 'corporate_income_tax' ? 'Corporate Income Tax' : null },
   { label: 'Currency',          value: props.company.currency },
-  { label: 'Fiscal Year Start', value: props.company.fiscal_year_start ? monthName(props.company.fiscal_year_start) : null },
+  { label: 'Fiscal Year Start', value: props.company.fiscal_year_start ? monthName(Number(props.company.fiscal_year_start)) : null },
   { label: 'Registration No.',  value: props.company.registration_number },
   { label: 'Tax ID',            value: props.company.tax_id },
   { label: 'Country',           value: props.company.country },
@@ -322,7 +322,7 @@ function monthName(n) {
   border-radius: 0.5rem; color: var(--fv-text-muted, #6B96B8);
   transition: all 0.15s ease; flex-shrink: 0; text-decoration: none;
 }
-.fv-back-btn:hover { border-color: var(--fv-border-focus, #1490A8); color: #48C4D8; }
+.fv-back-btn:hover { border-color: var(--fv-border-focus, #1490A8); color: var(--zv-cyan, #48C4D8); }
 
 /* Large avatar */
 .fv-avatar-lg {
@@ -359,13 +359,13 @@ function monthName(n) {
   text-decoration: none; cursor: pointer;
   transition: all 0.15s ease;
 }
-.fv-btn-secondary-sm:hover { border-color: var(--fv-border-focus, #1490A8); color: #48C4D8; }
+.fv-btn-secondary-sm:hover { border-color: var(--fv-border-focus, #1490A8); color: var(--zv-cyan, #48C4D8); }
 
 .fv-btn-danger-sm {
   display: inline-flex; align-items: center; gap: 0.375rem;
   background-color: rgba(239,68,68,0.08);
   border: 1px solid rgba(239,68,68,0.2);
-  color: #f87171; font-size: 0.8125rem; font-weight: 500;
+  color: var(--zv-red, #f87171); font-size: 0.8125rem; font-weight: 500;
   padding: 0.5rem 0.875rem; border-radius: 0.5rem; cursor: pointer;
   transition: all 0.15s ease;
 }
@@ -382,7 +382,7 @@ function monthName(n) {
   border: 1px solid var(--fv-blue-border);
   border-radius: 0.5rem;
   display: flex; align-items: center; justify-content: center;
-  color: #48C4D8; flex-shrink: 0;
+  color: var(--zv-cyan, #48C4D8); flex-shrink: 0;
 }
 .fv-btn-open-company {
   display: inline-flex; align-items: center; gap: 0.5rem;
@@ -430,11 +430,11 @@ function monthName(n) {
   border: 1px solid; display: flex; align-items: center;
   justify-content: center; flex-shrink: 0;
 }
-.fv-stat-icon-teal { background-color: var(--fv-blue-dim); border-color: var(--fv-blue-border); color: #48C4D8; }
-.fv-stat-icon-gold { background-color: var(--fv-gold-dim); border-color: var(--fv-gold-border); color: #FAC775; }
+.fv-stat-icon-teal { background-color: var(--fv-blue-dim); border-color: var(--fv-blue-border); color: var(--zv-cyan, #48C4D8); }
+.fv-stat-icon-gold { background-color: var(--fv-gold-dim); border-color: var(--fv-gold-border); color: var(--zv-amber, #FAC775); }
 .fv-stat-icon-navy {
   background: linear-gradient(135deg, rgba(12,68,124,0.5), rgba(20,144,168,0.15));
-  border-color: var(--fv-blue-border); color: #48C4D8;
+  border-color: var(--fv-blue-border); color: var(--zv-cyan, #48C4D8);
 }
 
 /* Structure icon */
@@ -443,14 +443,14 @@ function monthName(n) {
   background-color: var(--fv-blue-dim);
   border: 1px solid var(--fv-blue-border);
   display: flex; align-items: center; justify-content: center;
-  color: #48C4D8; flex-shrink: 0;
+  color: var(--zv-cyan, #48C4D8); flex-shrink: 0;
 }
 
 /* Role tag */
 .fv-role-tag {
   font-size: 0.65rem; font-weight: 600;
   background-color: var(--fv-blue-dim);
-  color: #48C4D8;
+  color: var(--zv-cyan, #48C4D8);
   border: 1px solid var(--fv-blue-border);
   padding: 0.15rem 0.5rem; border-radius: 0.35rem;
   white-space: nowrap;
@@ -458,7 +458,7 @@ function monthName(n) {
 
 /* Links */
 .fv-link { color: var(--fv-blue, #1490A8); text-decoration: none; transition: color 0.15s; }
-.fv-link:hover { color: #48C4D8; }
+.fv-link:hover { color: var(--zv-cyan, #48C4D8); }
 .fv-link-btn {
   font-size: 0.75rem; font-weight: 600;
   color: var(--fv-blue, #1490A8);
@@ -466,13 +466,13 @@ function monthName(n) {
   padding: 0; transition: color 0.15s;
   text-decoration: none;
 }
-.fv-link-btn:hover { color: #48C4D8; }
+.fv-link-btn:hover { color: var(--zv-cyan, #48C4D8); }
 
 /* Danger button */
 .fv-btn-danger {
   background-color: rgba(239,68,68,0.12);
   border: 1px solid rgba(239,68,68,0.3);
-  color: #f87171; font-weight: 600; cursor: pointer;
+  color: var(--zv-red, #f87171); font-weight: 600; cursor: pointer;
   transition: all 0.15s ease;
 }
 .fv-btn-danger:hover { background-color: rgba(239,68,68,0.2); }

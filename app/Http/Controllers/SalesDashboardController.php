@@ -170,12 +170,12 @@ class SalesDashboardController extends Controller
 
         // ── Last 3 months WITHIN the selected range ──
         $last3To   = $to->copy();  // clamp to actual date_to, not end of month
-        $last3From = $to->copy()->subMonths(2)->startOfMonth();
+        $last3From = $to->copy()->subMonthsNoOverflow(2)->startOfMonth();
         // clamp to date_from
         if ($last3From->lt($from)) $last3From = $from->copy();
 
         $prior3To   = $last3From->copy()->subDay()->endOfMonth();
-        $prior3From = $prior3To->copy()->subMonths(2)->startOfMonth();
+        $prior3From = $prior3To->copy()->subMonthsNoOverflow(2)->startOfMonth();
         if ($prior3From->lt($from)) $prior3From = $from->copy();
 
         $last3Sales  = SalesData::where('company_id', $companyId)
@@ -200,7 +200,7 @@ class SalesDashboardController extends Controller
             ->sum('net_sales_value');
 
         // Months in YTD window
-        $ytdMonths  = max(1, Carbon::parse($ytdFrom)->diffInMonths(Carbon::parse($ytdTo)) + 1);
+        $ytdMonths  = max(1, (int) Carbon::parse($ytdFrom)->startOfMonth()->diffInMonths(Carbon::parse($ytdTo)->startOfMonth(), true) + 1);
         $avgMonthly = $ytd / $ytdMonths;
 
         // ── Active customers in selected period ──
@@ -422,7 +422,7 @@ class SalesDashboardController extends Controller
     public function takeaway(Request $request, $companyId)
     {
         $request->validate([
-            'field'          => ['required', 'string'],
+            'field'          => ['required', 'string', 'in:' . implode(',', array_keys(self::FIELDS))],
             'date_from'      => ['required', 'date'],
             'date_to'        => ['required', 'date'],
             'selected_value' => ['nullable', 'string'],
@@ -654,7 +654,7 @@ class SalesDashboardController extends Controller
                 'created_by'           => Auth::id(),
             ],
             [
-                'note'       => $request->note,
+                'note'       => \App\Support\HtmlSanitizer::clean($request->note),
                 'updated_at' => now(),
                 'created_at' => now(),
             ]
@@ -692,7 +692,7 @@ class SalesDashboardController extends Controller
             ->where('id', $noteId)
             ->where('company_id', $companyId)
             ->where('created_by', Auth::id())
-            ->update(['note' => $request->note, 'updated_at' => now()]);
+            ->update(['note' => \App\Support\HtmlSanitizer::clean($request->note), 'updated_at' => now()]);
 
         return response()->json(['success' => true]);
     }

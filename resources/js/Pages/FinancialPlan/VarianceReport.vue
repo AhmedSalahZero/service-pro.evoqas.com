@@ -34,7 +34,7 @@
               </p>
               <p style="font-size:12px;margin-top:2px;">
                 <span style="color:var(--fv-text-cyan);font-weight:600;">Blue = actual ahead of plan</span> &nbsp;·&nbsp;
-                <span style="color:#f87171;font-weight:600;">Red = below plan</span> &nbsp;·&nbsp;
+                <span style="color:var(--zv-red, #f87171);font-weight:600;">Red = below plan</span> &nbsp;·&nbsp;
                 <span style="color:var(--fv-gold);font-weight:600;">Gold = totals</span> &nbsp;·&nbsp;
                 <span style="color:var(--fv-text-muted);">✎ = add note & action</span>
               </p>
@@ -544,12 +544,12 @@
                       </template>
                     </template>
                     <template v-else>
-                      <td style="text-align:right;padding:10px 16px;font-family:monospace;font-size:13px;font-weight:700;color:var(--fv-gold);border-left:2px solid var(--fv-border);">{{ fmt(planAnn(row)) }}</td>
-                      <td style="text-align:right;padding:10px 16px;font-family:monospace;font-size:13px;font-weight:700;color:var(--fv-text-cyan);">{{ fmt(actualAnn(row)) }}</td>
+                      <td style="text-align:right;padding:10px 16px;font-family:monospace;font-size:13px;font-weight:700;color:var(--fv-gold);border-left:2px solid var(--fv-border);">{{ fmt(bsPlanEnd(row)) }}</td>
+                      <td style="text-align:right;padding:10px 16px;font-family:monospace;font-size:13px;font-weight:700;color:var(--fv-text-cyan);">{{ fmt(bsActualEnd(row)) }}</td>
                       <td style="text-align:right;padding:10px 16px;font-family:monospace;font-size:13px;font-weight:700;"
-                        :style="`color:${vColor(varAnn(row))};`">{{ fmt(varAnn(row)) }}</td>
+                        :style="`color:${vColor(bsVarEnd(row))};`">{{ fmt(bsVarEnd(row)) }}</td>
                       <td style="text-align:right;padding:10px 16px;font-family:monospace;font-size:12px;"
-                        :style="`color:${vColor(varAnn(row))};`">{{ pctFmt(pctAnn(row)) }}</td>
+                        :style="`color:${vColor(bsVarEnd(row))};`">{{ pctFmt(bsPctEnd(row)) }}</td>
                       <td style="text-align:center;padding:10px 12px;">
                         <button @click="openNote(row.noteKey, null, row.label)"
                           :style="`background:none;border:none;cursor:pointer;font-size:14px;color:${hasNote(row.noteKey,null)?'var(--fv-gold)':'var(--fv-text-muted)'};`">
@@ -574,12 +574,12 @@
                       </template>
                     </template>
                     <template v-else>
-                      <td style="text-align:right;padding:7px 16px;font-family:monospace;font-size:12px;color:var(--fv-text-muted);border-left:2px solid var(--fv-border);">{{ fmt(planAnn(row)) }}</td>
-                      <td style="text-align:right;padding:7px 16px;font-family:monospace;font-size:12px;color:var(--fv-text-cyan);">{{ fmt(actualAnn(row)) }}</td>
+                      <td style="text-align:right;padding:7px 16px;font-family:monospace;font-size:12px;color:var(--fv-text-muted);border-left:2px solid var(--fv-border);">{{ fmt(bsPlanEnd(row)) }}</td>
+                      <td style="text-align:right;padding:7px 16px;font-family:monospace;font-size:12px;color:var(--fv-text-cyan);">{{ fmt(bsActualEnd(row)) }}</td>
                       <td style="text-align:right;padding:7px 16px;font-family:monospace;font-size:12px;"
-                        :style="`color:${vColor(varAnn(row))};`">{{ fmt(varAnn(row)) }}</td>
+                        :style="`color:${vColor(bsVarEnd(row))};`">{{ fmt(bsVarEnd(row)) }}</td>
                       <td style="text-align:right;padding:7px 16px;font-family:monospace;font-size:12px;"
-                        :style="`color:${vColor(varAnn(row))};`">{{ pctFmt(pctAnn(row)) }}</td>
+                        :style="`color:${vColor(bsVarEnd(row))};`">{{ pctFmt(bsPctEnd(row)) }}</td>
                       <td style="text-align:center;padding:7px 12px;">
                         <button @click="openNote(row.noteKey, null, row.label)"
                           :style="`background:none;border:none;cursor:pointer;font-size:13px;color:${hasNote(row.noteKey,null)?'var(--fv-gold)':'var(--fv-text-muted)'};`">
@@ -633,6 +633,7 @@
                    resize:vertical;outline:none;box-sizing:border-box;" />
         </label>
 
+        <p v-if="modal.error" style="font-size:12px;color:var(--zv-red, #f87171);margin:0 0 10px;">✗ {{ modal.error }}</p>
         <div style="display:flex;justify-content:flex-end;gap:10px;">
           <button @click="modal.open = false"
             style="padding:8px 20px;border-radius:8px;background:var(--fv-bg);border:1px solid var(--fv-border);
@@ -703,7 +704,7 @@ const tabs = [
 const localNotes = reactive({ ...(props.savedNotes ?? {}) })
 
 const modal = reactive({
-  open: false, saving: false,
+  open: false, saving: false, error: '',
   noteKey: '', month: null, label: '',
   note: '', action: '',
 })
@@ -717,21 +718,26 @@ function hasNote(noteKey, month) {
 function openNote(noteKey, month, label) {
   const k = `${noteKey}_${month ?? 'annual'}`
   const existing = localNotes[k] ?? {}
-  Object.assign(modal, { open: true, noteKey, month, label, note: existing.note ?? '', action: existing.action ?? '' })
+  Object.assign(modal, { open: true, error: '', noteKey, month, label, note: existing.note ?? '', action: existing.action ?? '' })
 }
 
 async function saveNote() {
   if (modal.saving) return
   modal.saving = true
+  modal.error = ''
   try {
     const csrf = document.querySelector('meta[name="csrf-token"]')?.getAttribute('content') ?? ''
-    await fetch(`/companies/${props.company.id}/plans/${props.plan.id}/variance-note`, {
+    const res = await fetch(`/companies/${props.company.id}/plans/${props.plan.id}/variance-note`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'X-CSRF-TOKEN': csrf, 'Accept': 'application/json' },
       body: JSON.stringify({ row_key: modal.noteKey, month: modal.month, note: modal.note, action: modal.action }),
     })
+    // Only show the note as saved when the server really accepted it.
+    if (!res.ok) throw new Error('rejected')
     localNotes[`${modal.noteKey}_${modal.month ?? 'annual'}`] = { note: modal.note, action: modal.action }
     modal.open = false
+  } catch (e) {
+    modal.error = 'The note could not be saved. Please try again.'
   } finally {
     modal.saving = false
   }
@@ -809,6 +815,16 @@ function pctAnn(row) {
   return p !== 0 ? (varAnn(row) / Math.abs(p)) * 100 : null
 }
 
+// Balance-sheet rows are positions at a date, so the "Annual" view is the
+// year-end (December) position — never the sum of the twelve month-end balances.
+function bsPlanEnd(row)   { return planM(row, 11) }
+function bsActualEnd(row) { return actualM(row, 11) }
+function bsVarEnd(row)    { return bsActualEnd(row) - bsPlanEnd(row) }
+function bsPctEnd(row) {
+  const p = bsPlanEnd(row)
+  return p !== 0 ? (bsVarEnd(row) / Math.abs(p)) * 100 : null
+}
+
 // Summary card helpers
 function planTotal(key)   { return (props.planData[key]   ?? []).reduce((a,b)=>a+b,0) }
 function actualTotal(key) { return (props.actualData[key] ?? []).reduce((a,b)=>a+b,0) }
@@ -838,7 +854,7 @@ function pctFmt(v) {
 function vColor(v) {
   const n = Number(v)
   if (isNaN(n) || n === 0) return 'var(--fv-text-muted)'
-  return n > 0 ? 'var(--fv-text-cyan)' : '#f87171'
+  return n > 0 ? 'var(--fv-text-cyan)' : 'var(--zv-red, #f87171)'
 }
 function varSign(v) { return vColor(v) }
 
@@ -856,6 +872,7 @@ const plRows = computed(() => {
 
   if (basis === 'by_customer') {
     const children = {}
+    const newSlots = {}   // slot -> display name (new customers are grouped separately)
     props.revenueRows.forEach(r => {
       if (r.type === 'service_header' && !r.is_new_customer_header) {
         const gKey = 'rev_svc_' + r.service_item_id
@@ -864,18 +881,33 @@ const plRows = computed(() => {
         rows.push({ groupHeader: true, groupKey: gKey, noteKey: gKey,
           label: (r.category_name ? r.category_name + ' — ' : '') + r.service_item_name,
           _children: children[gKey] })
+      } else if (r.type === 'customer' && r.is_new_customer) {
+        // Collected below: one parent row "New Customers" with one sub-row per new customer
+        if (!(r.new_customer_slot in newSlots)) newSlots[r.new_customer_slot] = r.customer_name ?? `New Customer ${r.new_customer_slot}`
+        else if (r.new_customer_name) newSlots[r.new_customer_slot] = r.new_customer_name
       } else if (r.type === 'customer') {
         const gKey = 'rev_svc_' + r.service_item_id
-        const nk = r.is_new_customer
-          ? `rev_new_${r.new_customer_slot}_s_${r.service_item_id}`
-          : `rev_c_${r.customer_id}_s_${r.service_item_id}`
+        const nk = `rev_c_${r.customer_id}_s_${r.service_item_id}`
         const child = { dataRow: true, indent: true, groupKey: gKey,
-          label: r.customer_name ?? `New Customer ${r.new_customer_slot}`,
+          label: r.customer_name ?? `Customer ${r.customer_id}`,
           noteKey: nk }
         ;(children[gKey] = children[gKey] ?? []).push(child)
         rows.push(child)
       }
     })
+    const slotIds = Object.keys(newSlots).map(Number).sort((a, b) => a - b)
+    if (slotIds.length) {
+      const gKey = 'rev_new_customers'
+      expandedGroups[gKey] = expandedGroups[gKey] ?? true
+      const kids = []
+      rows.push({ groupHeader: true, groupKey: gKey, noteKey: gKey, label: 'New Customers — Total', _children: kids })
+      slotIds.forEach(slot => {
+        const child = { dataRow: true, indent: true, groupKey: gKey,
+          label: newSlots[slot], noteKey: `rev_newc_${slot}`, calcKey: `rev_newc_${slot}` }
+        kids.push(child)
+        rows.push(child)
+      })
+    }
   } else {
     props.revenueRows.filter(r => r.type === 'service_item').forEach(r => {
       rows.push({ dataRow: true, noteKey: `rev_si_${r.service_item_id}`,
@@ -975,7 +1007,8 @@ const plRows = computed(() => {
   rows.push({ label: 'Depreciation (Fixed Assets)', calcKey: 'depreciation', noteKey: 'tot_dep',    dataRow: true })
 
   // ROU Amortization — only show if plan data has any value
-  const rouAmortTotal = (props.planData['rou_amortization'] ?? []).reduce((a, b) => a + b, 0)
+  const sumOf = (src, k) => (src[k] ?? []).reduce((a, b) => a + b, 0)
+  const rouAmortTotal = sumOf(props.planData, 'rou_amortization') + sumOf(props.actualData, 'rou_amortization')
   if (rouAmortTotal > 0) {
     rows.push({ label: 'ROU Asset Amortization (IFRS 16)', calcKey: 'rou_amortization', noteKey: 'tot_rou_amort', dataRow: true })
   }
@@ -984,8 +1017,8 @@ const plRows = computed(() => {
   rows.push({ spacer: true })
 
   // Other Income — LT Investment Dividends / (Loss)
-  const ltDivTotal = (props.planData['lt_dividends'] ?? []).reduce((a, b) => a + b, 0)
-  if (ltDivTotal !== 0) {
+  const ltDivTotal = sumOf(props.planData, 'lt_dividends') + sumOf(props.actualData, 'lt_dividends')
+  if (ltDivTotal !== 0 || (props.actualData['lt_dividends'] ?? []).some(v => v !== 0)) {
     rows.push({ section: true, label: 'Other Income' })
     rows.push({
       label:    ltDivTotal >= 0
@@ -1004,7 +1037,7 @@ const plRows = computed(() => {
   rows.push({ label: 'ODA Interest Expense',        calcKey: 'total_interest',   noteKey: 'tot_oda_int', dataRow: true })
 
   // Lease Interest — only show if plan data has any value
-  const leaseIntTotal = (props.planData['lease_interest'] ?? []).reduce((a, b) => a + b, 0)
+  const leaseIntTotal = sumOf(props.planData, 'lease_interest') + sumOf(props.actualData, 'lease_interest')
   if (leaseIntTotal > 0) {
     rows.push({ label: 'Lease Interest Expense (IFRS 16)', calcKey: 'lease_interest', noteKey: 'tot_lease_int', dataRow: true })
   }
@@ -1056,6 +1089,9 @@ const cfRows = computed(() => {
 
   rows.push(dr('AR Collection — Opening Balance',        'cash_ob_ar_collected',        'ob_ar_collected'))
   rows.push(dr('Notes Receivable — Opening Balance',     'cash_nr_collected',            'nr_collected'))
+  if ((props.planData['cash_other_debtors_collected'] ?? []).some(v => v !== 0) ||
+      (props.actualData['cash_other_debtors_collected'] ?? []).some(v => v !== 0))
+    rows.push(dr('Other Debtors Collected — Opening Balance', 'cash_other_debtors_collected', 'other_debtors_collected'))
   rows.push(dr('Other Revenue Cash Collected',           'cash_other_rev_cash',          'other_rev_cash'))
 
   if ((props.planData['cash_lt_dividends_received'] ?? []).some(v => v !== 0))
@@ -1130,7 +1166,8 @@ const cfRows = computed(() => {
     rows.push(dr('Notes Payable — Opening Balance',      'cash_np_paid',                'np_paid'))
   if ((props.planData['cash_lease_rent_paid'] ?? []).some(v => v !== 0))
     rows.push(dr('Lease Rent Payments (IFRS 16)',        'cash_lease_rent_paid',        'lease_rent_paid'))
-  if ((props.planData['cash_other_creditors_paid'] ?? []).some(v => v !== 0))
+  if ((props.planData['cash_other_creditors_paid'] ?? []).some(v => v !== 0) ||
+      (props.actualData['cash_other_creditors_paid'] ?? []).some(v => v !== 0))
     rows.push(dr('Other Creditors — Opening Balance',    'cash_other_creditors_paid',   'other_creditors_paid'))
   if ((props.planData['cash_ob_loans_paid'] ?? []).some(v => v !== 0))
     rows.push(dr('Loan Installment — Opening Balance',   'cash_ob_loans_paid',          'ob_loans_paid'))

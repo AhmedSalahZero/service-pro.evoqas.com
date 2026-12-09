@@ -121,7 +121,7 @@
             <p class="text-xs font-semibold text-[var(--fv-blue)] uppercase tracking-widest">Monthly Expense Trend</p>
             <div class="flex items-center gap-4 text-xs fv-text-muted">
               <span class="flex items-center gap-1.5"><span class="w-3 h-0.5 bg-[var(--fv-blue)] inline-block rounded"></span> Total Expense</span>
-              <span class="flex items-center gap-1.5"><span class="w-3 h-0.5 bg-[#BA7517] inline-block rounded" style="border-top: 2px dashed #BA7517; background: transparent; display:inline-block"></span> MoM Growth %</span>
+              <span class="flex items-center gap-1.5"><span class="w-3 h-0.5 bg-[var(--zv-gold, #BA7517)] inline-block rounded" style="border-top: 2px dashed var(--zv-gold, #BA7517); background: transparent; display:inline-block"></span> MoM Growth %</span>
             </div>
           </div>
           <div style="height:280px">
@@ -203,7 +203,7 @@
                 <span class="fv-text-primary">{{ item.item }}</span>
               </div>
               <div class="flex-1 bg-[var(--fv-bg-hover)] rounded-full h-4 relative">
-                <div class="bg-gradient-to-r from-[var(--fv-blue)] to-[#48C4D8] h-4 rounded-full"
+                <div class="bg-gradient-to-r from-[var(--fv-blue)] to-[var(--zv-cyan, #48C4D8)] h-4 rounded-full"
                   :style="`width:${Math.max(item.pct, 1)}%`"></div>
               </div>
               <div class="w-28 text-right">
@@ -293,7 +293,7 @@
                   </div>
                   <div class="flex items-center gap-2">
                     <button @click="startEdit(n)"
-                      class="flex items-center gap-1 text-xs text-[var(--fv-blue)] hover:text-[#48C4D8] bg-[var(--fv-blue-dim)] hover:bg-[var(--fv-blue-dim)] px-3 py-1.5 rounded-lg transition-colors">
+                      class="flex items-center gap-1 text-xs text-[var(--fv-blue)] hover:text-[var(--zv-cyan, #48C4D8)] bg-[var(--fv-blue-dim)] hover:bg-[var(--fv-blue-dim)] px-3 py-1.5 rounded-lg transition-colors">
                       <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/></svg>
                       Edit
                     </button>
@@ -381,6 +381,7 @@
 </template>
 
 <script setup>
+import { zlLight } from '@/utils/chartTheme.js'
 import { ref, onMounted, nextTick } from 'vue'
 import { Head } from '@inertiajs/vue3'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
@@ -633,12 +634,12 @@ function renderDonutChart() {
         const cy = (chartArea.top + chartArea.bottom) / 2
         ctx.save()
         ctx.font = 'bold 10px sans-serif'
-        ctx.fillStyle = '#94B8D0'
+        ctx.fillStyle = zlLight('#94B8D0', '#556178')
         ctx.textAlign = 'center'
         ctx.textBaseline = 'middle'
         ctx.fillText('TOTAL', cx, cy - 9)
         ctx.font = 'bold 13px sans-serif'
-        ctx.fillStyle = '#F1F5F9'
+        ctx.fillStyle = zlLight('#F1F5F9', '#101B2E')
         ctx.fillText(compactNum(total), cx, cy + 8)
         ctx.restore()
       }

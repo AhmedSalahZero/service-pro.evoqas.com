@@ -119,6 +119,28 @@ class FinancialResultsAggregator
             }
         }
 
+        // ── OB Other LT Assets — monthly settlements (cash inflow) ────
+        $obOtherLtAssetMonthly = array_fill(0, 12, 0.0);
+        foreach ($this->decodeJson($ob->other_lt_assets ?? null, []) as $item) {
+            foreach ($item['settlement_schedule'] ?? [] as $entry) {
+                $mi = $this->resolveMonthIndex($entry);
+                if ($mi >= 0 && $mi < 12) {
+                    $obOtherLtAssetMonthly[$mi] += (float) ($entry['amount'] ?? 0);
+                }
+            }
+        }
+
+        // ── OB Other LT Liabilities — monthly settlements (cash outflow) ─
+        $obOtherLtLiabMonthly = array_fill(0, 12, 0.0);
+        foreach ($this->decodeJson($ob->other_lt_liabilities ?? null, []) as $item) {
+            foreach ($item['settlement_schedule'] ?? [] as $entry) {
+                $mi = $this->resolveMonthIndex($entry);
+                if ($mi >= 0 && $mi < 12) {
+                    $obOtherLtLiabMonthly[$mi] += (float) ($entry['amount'] ?? 0);
+                }
+            }
+        }
+
         // ── LT Investments — extract dividend + settlement schedules ──
         $ltInvData = $this->extractLtInvestments($ob);
 
@@ -133,6 +155,13 @@ class FinancialResultsAggregator
         $rev    = $revAgg->build();
         $stage  = $revAgg->getStage();
         $locked = $this->lockedMonths($stage);
+
+        // ROU amortization and lease interest: for the months already closed (Modified plans)
+        // the numbers typed in Enter Actuals replace the Opening Balance schedule.
+        if (! empty($locked)) {
+            $rouData['amortization_monthly'] = $this->blendLockedActuals($rouData['amortization_monthly'], $locked, 20, 'exp_rou_amortization');
+            $leaseData['interest_monthly']   = $this->blendLockedActuals($leaseData['interest_monthly'],   $locked, 30, 'cash_lease_interest');
+        }
 
         $serviceItemRevenue = [];
         foreach ($rev['revenue_tree'] as $svc) {
@@ -195,7 +224,7 @@ class FinancialResultsAggregator
             $dep['fa_supplier_payment'],
             $dep['fa_loan_drawn'],
             $dep['loan_principal'],
-            $dep['loan_interest'],
+            $dep['loan_interest_paid'] ?? $dep['loan_interest'],
             $rev['vat'],
             $obCash,
             $obODA,
@@ -211,7 +240,9 @@ class FinancialResultsAggregator
             $leaseData['interest_monthly'],
             // OB Other Debtors / Creditors
             $obOtherDebtorMonthly,
-            $obOtherCreditorMonthly
+            $obOtherCreditorMonthly,
+            $obOtherLtAssetMonthly,
+            $obOtherLtLiabMonthly
         );
 
         // ── 8. P&L ───────────────────────────────────────────────────
@@ -232,6 +263,16 @@ class FinancialResultsAggregator
             $expenses['accrual_lines']      ?? [],
             $otherRev['cost_accrual_lines'] ?? []
         );
+
+        // ZSP-020: other revenue billed but not yet collected (running total billed - running total collected)
+        $otherRevReceivable = [];
+        $cumBilled = 0.0;
+        $cumCollected = 0.0;
+        for ($m = 0; $m < 12; $m++) {
+            $cumBilled    += (float) ($otherRev['other_revenue_gross'][$m] ?? 0);
+            $cumCollected += (float) ($otherRev['cash_collected'][$m] ?? 0);
+            $otherRevReceivable[$m] = round($cumBilled - $cumCollected, 2);
+        }
 
         $bsBuilder = new BalanceSheetBuilder(
             $this->plan,
@@ -254,7 +295,11 @@ class FinancialResultsAggregator
             // NEW — OB non-current asset/liability flows
             $ltInvData,
             $rouData,
-            $leaseData
+            $leaseData,
+            // ZSP-017 / ZSP-020
+            $dep['fa_payable'] ?? [],
+            $otherRevReceivable,
+            $dep['fa_interest_payable'] ?? []
         );
         $bs = $bsBuilder->build();
 
@@ -281,7 +326,7 @@ class FinancialResultsAggregator
             $dep['fa_loan_drawn'],
             $dep['capex_payments'],
             $dep['loan_principal'],
-            $dep['loan_interest'],
+            $dep['loan_interest_paid'] ?? $dep['loan_interest'],
             $obCash,
             $otherRevCostPayment,
             $otherRev['lines'],
@@ -317,6 +362,7 @@ class FinancialResultsAggregator
             'oda'             => $oda,
             'balance_sheet'   => $bs,
             'cash_flow'       => $cashFlow,
+            'ratios'          => RatioAnalysisBuilder::build($pl, $bs['months'] ?? []),
         ];
     }
 
@@ -524,7 +570,9 @@ class FinancialResultsAggregator
         array $leaseInterestMonthly,
         // OB Other Debtors / Creditors
         array $obOtherDebtorMonthly  = [],
-        array $obOtherCreditorMonthly = []
+        array $obOtherCreditorMonthly = [],
+        array $obOtherLtAssetMonthly  = [],
+        array $obOtherLtLiabMonthly   = []
     ): array {
         $odaRate = (float) ($this->plan->oda_interest_rate ?? 0) / 100 / 12;
 
@@ -572,7 +620,8 @@ class FinancialResultsAggregator
                     + ($otherRevCash[$m]         ?? 0)
                     + ($faLoanDrawn[$m]          ?? 0)
                     + ($ltDividendMonthly[$m]    ?? 0)   // LT investment dividends
-                    + ($ltSettlementMonthly[$m]  ?? 0);  // LT investment settlement proceeds
+                    + ($ltSettlementMonthly[$m]  ?? 0)   // LT investment settlement proceeds
+                    + ($obOtherLtAssetMonthly[$m] ?? 0); // OB Other LT Assets settlement (cash in)
 
             $outflow = ($expensesPaid[$m]         ?? 0)
                      + ($otherRevCostPayment[$m]  ?? 0)
@@ -587,6 +636,7 @@ class FinancialResultsAggregator
                      + ($obNPMonthly[$m]           ?? 0)
                      + ($leaseRentMonthly[$m]      ?? 0)  // IFRS 16 lease rent cash payment
                      + ($obOtherCreditorMonthly[$m] ?? 0) // OB Other Creditors payment
+                     + ($obOtherLtLiabMonthly[$m]  ?? 0)  // OB Other LT Liabilities settlement (cash out)
                      + $interest;
 
             $netBefore = round($runningCash + $inflow - $outflow, 2);
@@ -737,7 +787,8 @@ class FinancialResultsAggregator
         $annualEBT = array_sum($ebt);
         $incomeTax = array_fill(0, 12, 0.0);
         if ($annualEBT > 0) {
-            $incomeTax = array_map(fn($e) => round($e * $corpTaxRate, 2), $ebt);
+            // Whole-year tax = rate x annual EBT, booked in December (month index 11) only.
+            $incomeTax[11] = round($annualEBT * $corpTaxRate, 2);
         }
 
         $netIncome = array_map(fn($e, $t) => round($e - $t, 2), $ebt, $incomeTax);
@@ -1179,6 +1230,24 @@ class FinancialResultsAggregator
             $result[$i] = (float) ($arr[$i] ?? 0);
         }
         return $result;
+    }
+
+    /** Replace the locked months of a 12-month array with the actuals typed for that section/key. */
+    private function blendLockedActuals(array $planned, array $locked, int $section, string $key): array
+    {
+        $rows = \App\Models\PlanActual::where('plan_id', $this->masterPlan->id)
+            ->where('new_customer_slot', $section)
+            ->where('new_customer_name', $key)
+            ->get();
+        if ($rows->isEmpty()) return $planned;
+
+        foreach ($rows as $r) {
+            $m = (int) $r->month - 1;
+            if (in_array($m, $locked, true)) {
+                $planned[$m] = round((float) $r->value, 2);
+            }
+        }
+        return $planned;
     }
 
     private function lockedMonths(string $stage): array

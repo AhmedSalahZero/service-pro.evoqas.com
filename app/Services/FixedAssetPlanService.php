@@ -69,7 +69,10 @@ class FixedAssetPlanService
         $dep           = array_fill(0, 12, 0.0);
         $pay           = array_fill(0, 12, 0.0);   // equity cash payment
         $loanPrincipal = array_fill(0, 12, 0.0);
-        $loanInterest  = array_fill(0, 12, 0.0);
+        $loanInterest  = array_fill(0, 12, 0.0);   // interest PAID in cash
+        $loanAccrued   = array_fill(0, 12, 0.0);   // interest EXPENSE (P&L) - differs from cash for quarterly / semi-annual
+        $interval      = in_array($row->installment_interval ?? 'monthly', ['monthly', 'quarterly', 'semi_annual'], true)
+            ? ($row->installment_interval ?? 'monthly') : 'monthly';
 
         if ($cost <= 0) {
             return $this->emptyResult();
@@ -96,16 +99,38 @@ class FixedAssetPlanService
         }
 
         // ── Loan / Debt Schedule ───────────────────────────────────
+        // Uses the SAME engine as the Loan Calculator, fixed to:
+        //   schedule type  = grace_no_cap (interest paid, principal deferred during grace)
+        //   payment timing = end of period; installments monthly / quarterly / semi-annual (per asset)
+        // Quarterly and semi-annual loans accrue interest every month (P&L) and pay it with the installment (cash).
+        // Interest = actual days / 360 on the real balance; the loan is drawn on the 1st of the start month.
+        // Tenor = months of repayment AFTER the grace months, so engine term = tenor + grace.
         if ($debtAmount > 0 && $tenorMos > 0) {
-            $startIdx     = array_search($startYm, $studyMonths);
-            if ($startIdx === false) $startIdx = 0;
-            $repayStartIdx = min($startIdx + $graceMos, count($studyMonths) - 1);
-            $repayStartYm  = $studyMonths[$repayStartIdx] ?? $startYm;
+            $drawYm = in_array($startYm, $studyMonths, true) ? $startYm : $studyMonths[0];
 
-            $debtSched = $this->buildDebtSchedule($debtAmount, $interestPct, $tenorMos, $repayStartYm, $studyMonths);
-            foreach ($debtSched as $mi => $dRow) {
-                $loanPrincipal[$mi] = round($dRow['principal'], 4);
-                $loanInterest[$mi]  = round($dRow['interest'],  4);
+            $loan = LoanEngine::generate([
+                'principal'            => $debtAmount,
+                'annual_rate'          => $interestPct / 100,
+                'term_months'          => min(360, $tenorMos + max(0, $graceMos)),
+                'disbursement_date'    => $drawYm . '-01',
+                'payment_timing'       => 'end',
+                'installment_interval' => $interval,
+                'schedule_type'        => 'grace_no_cap',
+                'grace_months'         => max(0, $graceMos),
+            ]);
+
+            foreach ($loan['schedule'] as $lr) {
+                if (! in_array($lr['row_type'] ?? '', ['payment', 'accrual'], true)) {
+                    continue;
+                }
+                $mi = array_search(substr((string) $lr['date'], 0, 7), $studyMonths, true);
+                if ($mi === false) {
+                    continue; // outside the plan year
+                }
+                $paid = (float) $lr['interest_payment'] > 0 ? (float) $lr['interest_payment'] : (float) $lr['interest'];
+                $loanPrincipal[$mi] += round((float) $lr['principal'], 4);
+                $loanInterest[$mi]  += round($paid, 4);
+                $loanAccrued[$mi]   += round((float) $lr['monthly_interest'], 4);
             }
         }
 
@@ -114,6 +139,7 @@ class FixedAssetPlanService
             'pay'            => $pay,
             'loan_principal' => $loanPrincipal,
             'loan_interest'  => $loanInterest,
+            'loan_interest_accrued' => $loanAccrued,
             'annual_dep'     => array_sum($dep),
             'annual_pay'     => array_sum($pay),
             'annual_lp'      => array_sum($loanPrincipal),
@@ -141,6 +167,7 @@ class FixedAssetPlanService
         $data['total_equity_payment'] = $calc['annual_pay'];
         $data['total_loan_principal'] = $calc['annual_lp'];
         $data['total_loan_interest']  = $calc['annual_li'];
+        $data['loan_interest_accrued'] = json_encode(array_map(fn ($v) => round($v, 4), $calc['loan_interest_accrued'] ?? array_fill(0, 12, 0)));
         $data['updated_at']           = now();
 
         $existing = DB::table('plan_fixed_asset_calculations')->where('asset_row_id', $rowId)->first();
@@ -191,18 +218,27 @@ class FixedAssetPlanService
             };
 
             if ($resvPct > 0) {
-                $idx = min($startIdx, 11);
-                $schedule[$idx] += $cost * $resvPct;
+                $idx = $startIdx;
+                if ($idx <= 11) {
+                    $schedule[$idx] += $cost * $resvPct;
+                }
             }
             if ($contrPct > 0) {
-                $idx = min($startIdx + $afterMos, 11);
-                $schedule[$idx] += $cost * $contrPct;
+                $idx = $startIdx + $afterMos;
+                if ($idx <= 11) {
+                    $schedule[$idx] += $cost * $contrPct;
+                }
             }
             if ($remainPct > 0 && $count > 0) {
                 $instalment   = ($cost * $remainPct) / $count;
                 $firstInstIdx = $startIdx + $afterMos + $gracePd + $intervalMos;
                 for ($i = 0; $i < $count; $i++) {
-                    $idx = min($firstInstIdx + $i * $intervalMos, 11);
+                    // ZSP-013: parts that fall after December are not paid in this plan year
+                    // (they stay as a supplier liability on the balance sheet).
+                    $idx = $firstInstIdx + $i * $intervalMos;
+                    if ($idx > 11) {
+                        break;
+                    }
                     $schedule[$idx] += $instalment;
                 }
             }
@@ -220,42 +256,13 @@ class FixedAssetPlanService
                 $days = (int)   ($t['days'] ?? 0);
                 if ($pct <= 0) continue;
                 $offsetMos = (int) floor($days / 30);
-                $idx       = min($startIdx + $offsetMos, 11);
+                $idx       = $startIdx + $offsetMos;
+                if ($idx > 11) {
+                    continue; // ZSP-013: due after December - not paid in this plan year
+                }
                 $schedule[$idx] += $cost * $pct;
             }
             return $schedule;
-        }
-
-        return $schedule;
-    }
-
-    // ─────────────────────────────────────────────────────────────────
-    //  DEBT SCHEDULE — equal-principal, declining-balance interest
-    //  Returns array[month_index => ['principal' => x, 'interest' => y]]
-    // ─────────────────────────────────────────────────────────────────
-    private function buildDebtSchedule(
-        float  $debtAmount,
-        float  $annualRatePct,
-        int    $tenorMonths,
-        string $repayStartYm,
-        array  $studyMonths
-    ): array {
-        if ($debtAmount <= 0 || $tenorMonths <= 0) return [];
-
-        $monthlyRate    = $annualRatePct / 100 / 12;
-        $principalSlice = $debtAmount / $tenorMonths;
-        $startIdx       = array_search($repayStartYm, $studyMonths);
-        if ($startIdx === false) $startIdx = 0;
-
-        $schedule = [];
-        $balance  = $debtAmount;
-
-        for ($i = 0; $i < $tenorMonths; $i++) {
-            $idx = $startIdx + $i;
-            if ($idx > 11) break;
-            $interest        = round($balance * $monthlyRate, 4);
-            $schedule[$idx]  = ['principal' => round($principalSlice, 4), 'interest' => $interest];
-            $balance        -= $principalSlice;
         }
 
         return $schedule;
@@ -280,7 +287,7 @@ class FixedAssetPlanService
     private function emptyResult(): array
     {
         $z = array_fill(0, 12, 0.0);
-        return ['dep' => $z, 'pay' => $z, 'loan_principal' => $z, 'loan_interest' => $z,
+        return ['dep' => $z, 'pay' => $z, 'loan_principal' => $z, 'loan_interest' => $z, 'loan_interest_accrued' => $z,
                 'annual_dep' => 0, 'annual_pay' => 0, 'annual_lp' => 0, 'annual_li' => 0];
     }
 }

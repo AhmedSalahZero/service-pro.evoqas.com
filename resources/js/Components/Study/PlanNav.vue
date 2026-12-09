@@ -202,6 +202,26 @@
           </Teleport>
         </div>
 
+        <!-- ⑥b Last 12 months income statement — optional, slim secondary style ── -->
+        <a
+          :href="`/companies/${companyId}/plans/${planId}/prior-income-statement`"
+          :class="['pn-secondary', currentPage === 'prior_income_statement' ? 'pn-secondary--active' : '']"
+          title="Income statement of the 12 months before the plan (optional)"
+          data-testid="nav-prior-is"
+        >
+          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor"
+            stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M3 3v18h18"/>
+            <path d="M7 14l4-4 3 3 5-6"/>
+          </svg>
+          <span>Last Year P&amp;L</span>
+          <span
+            v-if="statuses['prior_income_statement']?.is_saved"
+            class="pn-dot pn-dot--teal"
+            style="margin-left:2px;"
+          />
+        </a>
+
         <!-- ⑦ Opening Balances — slim secondary style ────────────── -->
         <a
           :href="`/companies/${companyId}/plans/${planId}/opening-balance`"

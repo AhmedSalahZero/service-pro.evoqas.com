@@ -43,12 +43,12 @@
 
               <div class="text-right">
                 <div class="text-xs fv-text-muted mb-0.5">Items Planned</div>
-                <div class="text-xl font-bold" style="color:#48C4D8;">{{ plannedCount }} / {{ totalCount }}</div>
+                <div class="text-xl font-bold" style="color:var(--zv-cyan, #48C4D8);">{{ plannedCount }} / {{ totalCount }}</div>
               </div>
               <div class="w-32">
                 <div class="flex items-center justify-between mb-1">
                   <span class="text-xs fv-text-muted">Progress</span>
-                  <span class="text-xs font-semibold" style="color:#48C4D8;">{{ progressPct }}%</span>
+                  <span class="text-xs font-semibold" style="color:var(--zv-cyan, #48C4D8);">{{ progressPct }}%</span>
                 </div>
                 <div class="h-2 rounded-full overflow-hidden" style="background:var(--fv-bg);">
                   <div class="h-full rounded-full transition-all duration-500"
@@ -70,11 +70,11 @@
           </p>
           <div class="flex items-center gap-2 text-xs fv-text-muted">
             <span class="inline-flex items-center gap-1">
-              <span class="w-2 h-2 rounded-full inline-block" style="background:#34d399;"></span> Planned
+              <span class="w-2 h-2 rounded-full inline-block" style="background:var(--zv-green, #34d399);"></span> Planned
             </span>
             <span class="mx-1">·</span>
             <span class="inline-flex items-center gap-1">
-              <span class="w-2 h-2 rounded-full inline-block" style="background:#f87171;"></span> Not yet
+              <span class="w-2 h-2 rounded-full inline-block" style="background:var(--zv-red, #f87171);"></span> Not yet
             </span>
           </div>
         </div>
@@ -102,7 +102,7 @@
               <!-- Service item name + status dot -->
               <div class="flex items-center gap-3 min-w-0">
                 <span class="flex-shrink-0 w-2.5 h-2.5 rounded-full"
-                  :style="item.has_projection ? 'background:#34d399;' : 'background:#f87171;'"
+                  :style="item.has_projection ? 'background:var(--zv-green, #34d399);' : 'background:var(--zv-red, #f87171);'"
                   :title="item.has_projection ? 'Planned' : 'Not Yet'">
                 </span>
                 <span class="font-semibold fv-text-primary text-sm truncate">
@@ -125,12 +125,12 @@
                 <!-- Status badge (small, beside button) -->
                 <span v-if="item.has_projection"
                   class="text-xs font-semibold px-2 py-0.5 rounded-full hidden sm:inline-flex"
-                  style="background:rgba(16,185,129,0.10); color:#34d399; border:1px solid rgba(16,185,129,0.25);">
+                  style="background:rgba(16,185,129,0.10); color:var(--zv-green, #34d399); border:1px solid rgba(16,185,129,0.25);">
                   ✓
                 </span>
                 <span v-else
                   class="text-xs font-semibold px-2 py-0.5 rounded-full hidden sm:inline-flex"
-                  style="background:rgba(248,113,113,0.08); color:#f87171; border:1px solid rgba(248,113,113,0.20);">
+                  style="background:rgba(248,113,113,0.08); color:var(--zv-red, #f87171); border:1px solid rgba(248,113,113,0.20);">
                   —
                 </span>
 
@@ -138,7 +138,7 @@
                 <Link
                   :href="`/companies/${company.id}/plans/${plan.id}/projection/service-item/${item.service_item_id}`"
                   class="inline-flex items-center gap-1.5 text-xs font-semibold px-4 py-2 rounded-full transition-all hover:opacity-80 whitespace-nowrap"
-                  style="background:var(--fv-blue-dim); border:1px solid var(--fv-blue-border); color:#48C4D8;">
+                  style="background:var(--fv-blue-dim); border:1px solid var(--fv-blue-border); color:var(--zv-cyan, #48C4D8);">
                   {{ item.has_projection ? 'Edit Projection' : 'Start Planning' }}
                 </Link>
               </div>
@@ -157,7 +157,7 @@
         <div v-if="serviceItems?.length" class="mt-4 flex items-center justify-between flex-wrap gap-3">
           <p class="text-xs fv-text-muted">
             {{ plannedCount }} of {{ totalCount }} service items have projections entered.
-            <span v-if="plannedCount === totalCount" style="color:#34d399;" class="font-semibold ml-1">
+            <span v-if="plannedCount === totalCount" style="color:var(--zv-green, #34d399);" class="font-semibold ml-1">
               ✓ All projections complete!
             </span>
           </p>
@@ -177,7 +177,7 @@
               v-if="plannedCount === totalCount"
               :href="route('company.plans.index', company.id)"
               class="inline-flex items-center gap-1.5 text-xs font-semibold px-5 py-2 rounded-full transition-all hover:opacity-80"
-              style="background:rgba(16,185,129,0.12); border:1px solid rgba(16,185,129,0.30); color:#34d399;">
+              style="background:rgba(16,185,129,0.12); border:1px solid rgba(16,185,129,0.30); color:var(--zv-green, #34d399);">
               ✓ All Done — Back to Plans
             </Link>
           </div>

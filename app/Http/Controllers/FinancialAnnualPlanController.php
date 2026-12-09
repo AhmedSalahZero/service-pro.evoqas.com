@@ -18,6 +18,7 @@ use App\Models\PlanCustomerDirectExpense;
 use App\Models\PlanActual;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 
 /**
@@ -105,6 +106,10 @@ class FinancialAnnualPlanController extends Controller
     {
         $this->authorizeCompany($company);
 
+        // Customers and service items must belong to THIS company
+        $ownCustomer = Rule::exists('customers', 'id')->where('company_id', $company->id);
+        $ownService  = Rule::exists('service_items', 'id')->where('company_id', $company->id);
+
         $validated = $request->validate([
             'name'                  => 'required|string|max:255',
             'study_currency'        => 'required|string|max:10',
@@ -115,15 +120,15 @@ class FinancialAnnualPlanController extends Controller
             'social_insurance_rate' => 'required|numeric|min:0|max:100',
 
             'selected_customers'                      => 'exclude_if:plan_basis,by_service|required|array|min:1',
-            'selected_customers.*.customer_id'        => 'exclude_if:plan_basis,by_service|required|exists:customers,id',
+            'selected_customers.*.customer_id'        => ['exclude_if:plan_basis,by_service', 'required', $ownCustomer],
             'selected_customers.*.service_item_ids'   => 'exclude_if:plan_basis,by_service|required|array|min:1',
-            'selected_customers.*.service_item_ids.*' => 'exclude_if:plan_basis,by_service|required|exists:service_items,id',
+            'selected_customers.*.service_item_ids.*' => ['exclude_if:plan_basis,by_service', 'required', $ownService],
             'new_customer_count'                      => 'nullable|integer|min:0|max:999',
             'new_customer_service_item_ids'           => 'nullable|array',
-            'new_customer_service_item_ids.*'         => 'exists:service_items,id',
+            'new_customer_service_item_ids.*'         => [$ownService],
 
             'selected_service_items'   => 'exclude_if:plan_basis,by_customer|required|array|min:1',
-            'selected_service_items.*' => 'exclude_if:plan_basis,by_customer|exists:service_items,id',
+            'selected_service_items.*' => ['exclude_if:plan_basis,by_customer', $ownService],
         ]);
 
         $plan = DB::transaction(function () use ($validated, $company) {
@@ -279,6 +284,9 @@ class FinancialAnnualPlanController extends Controller
     {
         $this->authorizePlan($company, $plan);
 
+        $ownCustomer = Rule::exists('customers', 'id')->where('company_id', $company->id);
+        $ownService  = Rule::exists('service_items', 'id')->where('company_id', $company->id);
+
         $validated = $request->validate([
             'name'                  => 'required|string|max:255',
             'study_currency'        => 'required|string|max:10',
@@ -288,13 +296,13 @@ class FinancialAnnualPlanController extends Controller
             'social_insurance_rate' => 'required|numeric|min:0|max:100',
             'new_customer_count'                          => 'nullable|integer|min:0|max:999',
             'selected_service_items'                      => 'nullable|array',
-            'selected_service_items.*'                    => 'exists:service_items,id',
+            'selected_service_items.*'                    => [$ownService],
             'selected_customers'                          => 'nullable|array',
-            'selected_customers.*.customer_id'            => 'required|exists:customers,id',
+            'selected_customers.*.customer_id'            => ['required', $ownCustomer],
             'selected_customers.*.service_item_ids'       => 'required|array|min:1',
-            'selected_customers.*.service_item_ids.*'     => 'exists:service_items,id',
+            'selected_customers.*.service_item_ids.*'     => [$ownService],
             'new_customer_service_item_ids'               => 'nullable|array',
-            'new_customer_service_item_ids.*'             => 'exists:service_items,id',
+            'new_customer_service_item_ids.*'             => [$ownService],
         ]);
 
         $planBasis = $plan->plan_basis; // locked — never changes after creation
@@ -455,24 +463,27 @@ class FinancialAnnualPlanController extends Controller
         $planName = $plan->name;
 
         DB::transaction(function () use ($plan, $planId) {
-            DB::table('plan_master_forecasts')       ->where('plan_id', $planId)->delete();
-            DB::table('plan_q1_forecasts')            ->where('plan_id', $planId)->delete();
-            DB::table('plan_q2_forecasts')            ->where('plan_id', $planId)->delete();
-            DB::table('plan_q3_forecasts')            ->where('plan_id', $planId)->delete();
-            DB::table('plan_selected_customers')      ->where('plan_id', $planId)->delete();
-            DB::table('plan_selected_service_items')  ->where('plan_id', $planId)->delete();
-            DB::table('plan_collection_terms')        ->where('plan_id', $planId)->delete();
-            DB::table('plan_customer_direct_expenses')->where('plan_id', $planId)->delete();
-            DB::table('plan_actuals')                 ->where('plan_id', $planId)->delete();
-            DB::table('plan_other_revenue_costs')     ->where('plan_id', $planId)->delete();
-            DB::table('plan_other_revenues')          ->where('plan_id', $planId)->delete();
-            DB::table('plan_manpower_rows')           ->where('plan_id', $planId)->delete();
-            DB::table('plan_manpower_results')        ->where('plan_id', $planId)->delete();
-            DB::table('plan_expense_rows')            ->where('plan_id', $planId)->delete();
-            DB::table('plan_expense_results')         ->where('plan_id', $planId)->delete();
-            DB::table('plan_fixed_asset_calculations')->where('plan_id', $planId)->delete();
-            DB::table('plan_fixed_asset_rows')        ->where('plan_id', $planId)->delete();
-            DB::table('plan_opening_balances')        ->where('plan_id', $planId)->delete();
+            // A master plan owns its Modified Q1/Q2/Q3 plans: clear their data too.
+            $planIds = array_merge([$planId], FinancialAnnualPlan::where('parent_plan_id', $planId)->pluck('id')->all());
+
+            DB::table('plan_master_forecasts')       ->whereIn('plan_id', $planIds)->delete();
+            DB::table('plan_q1_forecasts')            ->whereIn('plan_id', $planIds)->delete();
+            DB::table('plan_q2_forecasts')            ->whereIn('plan_id', $planIds)->delete();
+            DB::table('plan_q3_forecasts')            ->whereIn('plan_id', $planIds)->delete();
+            DB::table('plan_selected_customers')      ->whereIn('plan_id', $planIds)->delete();
+            DB::table('plan_selected_service_items')  ->whereIn('plan_id', $planIds)->delete();
+            DB::table('plan_collection_terms')        ->whereIn('plan_id', $planIds)->delete();
+            DB::table('plan_customer_direct_expenses')->whereIn('plan_id', $planIds)->delete();
+            DB::table('plan_actuals')                 ->whereIn('plan_id', $planIds)->delete();
+            DB::table('plan_other_revenue_costs')     ->whereIn('plan_id', $planIds)->delete();
+            DB::table('plan_other_revenues')          ->whereIn('plan_id', $planIds)->delete();
+            DB::table('plan_manpower_rows')           ->whereIn('plan_id', $planIds)->delete();
+            DB::table('plan_manpower_results')        ->whereIn('plan_id', $planIds)->delete();
+            DB::table('plan_expense_rows')            ->whereIn('plan_id', $planIds)->delete();
+            DB::table('plan_expense_results')         ->whereIn('plan_id', $planIds)->delete();
+            DB::table('plan_fixed_asset_calculations')->whereIn('plan_id', $planIds)->delete();
+            DB::table('plan_fixed_asset_rows')        ->whereIn('plan_id', $planIds)->delete();
+            DB::table('plan_opening_balances')        ->whereIn('plan_id', $planIds)->delete();
             $plan->forceDelete();
         });
 
@@ -489,7 +500,9 @@ class FinancialAnnualPlanController extends Controller
         $this->authorizePlan($company, $plan);
 
         FinancialAnnualPlan::where('company_id', $company->id)->update(['is_active' => false]);
-        $plan->update(['is_active' => true]);
+        // Direct query: the model was loaded before the line above, so ->update() would see
+        // "already true" and silently skip saving, leaving the company with no active plan.
+        FinancialAnnualPlan::where('id', $plan->id)->update(['is_active' => true]);
 
         return back()->with('success', "\"{$plan->name}\" is now the active dashboard plan.");
     }
@@ -595,6 +608,9 @@ class FinancialAnnualPlanController extends Controller
                 'salary_tax_rate'        => $plan->salary_tax_rate,
                 'social_insurance_rate'  => $plan->social_insurance_rate,
                 'oda_interest_rate'      => $plan->oda_interest_rate,
+                'has_oda_facility'       => $plan->has_oda_facility,
+                'oda_credit_limit'       => $plan->oda_credit_limit,
+                'bu_depreciation_allocation' => $plan->bu_depreciation_allocation,
                 'created_by'             => auth()->id(),
                 // Inherit all completion flags from master — everything already built
                 'has_sales_projection'   => true,
@@ -714,18 +730,20 @@ class FinancialAnnualPlanController extends Controller
                 ->each(fn($row) => PlanCustomerDirectExpense::create([
                     'plan_id'               => $modifiedPlan->id,
                     'customer_id'           => $row->customer_id,
+                    'new_customer_slot'     => $row->new_customer_slot,
                     'sort_order'            => $row->sort_order,
                     'expense_type'          => $row->expense_type,
                     'expense_name'          => $row->expense_name,
-                    'expense_item_id'       => $row->expense_item_id,
                     'applied_service_ids'   => $row->applied_service_ids,
                     'rate_pct'              => $row->rate_pct,
                     'monthly_amount'        => $row->monthly_amount,
                     'start_month'           => $row->start_month,
                     'end_month'             => $row->end_month,
                     'monthly_values'        => $row->monthly_values,
-                    'payment_term_type'     => $row->payment_term_type,
-                    'payment_custom_splits' => $row->payment_custom_splits,
+                    // ZSP-010: keep the payment terms (stored JSON, so decode the raw value)
+                    'payment_terms'         => ($raw = $row->getRawOriginal('payment_terms')) !== null
+                        ? json_decode($raw, true)
+                        : null,
                 ]));
 
             // 7. Copy Other Revenues + their costs
@@ -909,6 +927,7 @@ class FinancialAnnualPlanController extends Controller
                         'interest_pct'           => $row->interest_pct,
                         'tenor_months'           => $row->tenor_months,
                         'grace_months'           => $row->grace_months,
+                        'installment_interval'   => $row->installment_interval ?? 'monthly',
                         'payment_term'           => $row->payment_term,
                         'installment_config'     => $row->installment_config,
                         'custom_payment'         => $row->custom_payment,
@@ -936,6 +955,7 @@ class FinancialAnnualPlanController extends Controller
                         'total_equity_payment'  => $row->total_equity_payment,
                         'total_loan_principal'  => $row->total_loan_principal,
                         'total_loan_interest'   => $row->total_loan_interest,
+                        'loan_interest_accrued' => $row->loan_interest_accrued,
                         'created_at'            => now(),
                         'updated_at'            => now(),
                     ];

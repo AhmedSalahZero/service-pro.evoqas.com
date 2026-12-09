@@ -67,6 +67,8 @@ class HandleInertiaRequests extends Middleware
                     'job_title'      => $user->job_title,
                     'theme'          => $user->theme,
                 ] : null,
+                // null = may do everything (Company Admin / Super Admin); otherwise feature => view/create/edit/delete flags
+                'permissions' => $user ? \App\Services\PermissionService::forUser($user) : null,
             ],
 
             // Active company — gives Vue the enabled_modules list for sidebar
@@ -79,8 +81,11 @@ class HandleInertiaRequests extends Middleware
             ] : null,
 
             'flash' => [
-                'success' => $request->session()->get('success'),
-                'error'   => $request->session()->get('error'),
+                // Some controllers flash ->with('flash', ['success' => …]) instead of ->with('success', …); accept both.
+                'success' => $request->session()->get('success') ?? $request->session()->get('flash.success'),
+                'error'   => $request->session()->get('error') ?? $request->session()->get('flash.error'),
+                // Set by the Sales / Expenses upload when the new file would replace earlier uploads.
+                'replace_warning' => $request->session()->get('replace_warning'),
             ],
         ];
     }

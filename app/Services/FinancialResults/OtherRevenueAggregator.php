@@ -78,19 +78,32 @@ class OtherRevenueAggregator
             ->groupBy('plan_other_revenue_id');
 
         // ── For Modified Plans: load other revenue actuals for locked months ──
-        // CRITICAL: actuals are always stored against the ROOT MASTER plan ID.
+        // CRITICAL: actuals are always stored against the ROOT MASTER plan ID,
+        // under the MASTER plan's row ids:
+        //   other revenue      → section 30, key  orev_{master_revenue_id}
+        //   other revenue cost → section 20, key  orev_cost_{master_cost_id}
+        // A Modified plan holds its own COPIES of those rows (new ids), so every
+        // row is mapped back to its master row before the actuals are looked up.
+        // (ZSP-019: before this fix the wrong section was read and the ids were
+        //  never mapped, so typed actuals were silently ignored.)
         $otherRevActuals  = []; // [entity_key][monthIndex 0-based] => value
         $otherCostActuals = [];
+        $revToMaster      = []; // this plan's revenue row id => master row id
+        $costToMaster     = []; // this plan's cost row id    => master row id
         if (!empty($this->lockedMonths)) {
+            if ($this->masterPlan->id !== $this->plan->id) {
+                [$revToMaster, $costToMaster] = $this->mapRowsToMaster($revenues, $costs);
+            }
+
             $actualsRows = PlanActual::where('plan_id', $this->masterPlan->id)
                 ->whereNull('customer_id')
                 ->whereNull('service_item_id')
                 ->whereIn('month', array_map(fn($m) => $m + 1, $this->lockedMonths))
-                ->where('new_customer_slot', 20) // SECTION_EXPENSE = 20
+                ->whereIn('new_customer_slot', [20, 30]) // 30 = other revenue, 20 = its costs
                 ->get();
 
             foreach ($actualsRows as $a) {
-                $key = $a->new_customer_name;
+                $key = (string) $a->new_customer_name;
                 if (str_starts_with($key, 'orev_cost_')) {
                     $otherCostActuals[$key][$a->month - 1] = (float) $a->value;
                 } elseif (str_starts_with($key, 'orev_')) {
@@ -120,7 +133,7 @@ class OtherRevenueAggregator
             // ── Build monthly gross from base service item revenues × pct ──
             // For locked months on Modified Plans: read actuals directly
             $revMonthly = array_fill(0, 12, 0.0);
-            $aRevKey    = 'orev_' . $rev->id;
+            $aRevKey    = 'orev_' . ($revToMaster[$rev->id] ?? $rev->id);
             for ($m = 0; $m < 12; $m++) {
                 if (in_array($m, $this->lockedMonths) && isset($otherRevActuals[$aRevKey][$m])) {
                     $revMonthly[$m] = $otherRevActuals[$aRevKey][$m];
@@ -142,7 +155,7 @@ class OtherRevenueAggregator
             foreach ($costRows as $costRow) {
                 // 1. Recognised amount — pct × other revenue (blend actuals for locked months)
                 $costPcts    = json_decode($costRow->pct_values ?? '[]', true) ?: [];
-                $aCostKey    = 'orev_cost_' . $costRow->id;
+                $aCostKey    = 'orev_cost_' . ($costToMaster[$costRow->id] ?? $costRow->id);
                 $rowRecog    = array_fill(0, 12, 0.0);
                 for ($m = 0; $m < 12; $m++) {
                     if (in_array($m, $this->lockedMonths) && isset($otherCostActuals[$aCostKey][$m])) {
@@ -225,7 +238,7 @@ class OtherRevenueAggregator
             $costRowDetail = [];
             foreach ($costRows as $costRow) {
                 $costRowPcts  = json_decode($costRow->pct_values ?? '[]', true) ?: [];
-                $aCostKey     = 'orev_cost_' . $costRow->id;
+                $aCostKey     = 'orev_cost_' . ($costToMaster[$costRow->id] ?? $costRow->id);
                 $crMonthly    = array_fill(0, 12, 0.0);
                 for ($m = 0; $m < 12; $m++) {
                     if (in_array($m, $this->lockedMonths) && isset($otherCostActuals[$aCostKey][$m])) {
@@ -279,6 +292,62 @@ class OtherRevenueAggregator
             'total_cost_accrual'      => array_map(fn($v) => round($v, 2), $totalCostAccrual),
             'annual_cost_payment_cash' => round(array_sum($costPaymentCash), 2),
         ];
+    }
+
+    // ─────────────────────────────────────────────────────────────────
+    //  MAP THIS PLAN'S ROWS BACK TO THE MASTER PLAN'S ROWS
+    //
+    //  createModifiedPlan() copies every other revenue and cost row and keeps
+    //  its name and sort_order, so (name | sort_order) identifies a row in the
+    //  master. If that ever fails to match (e.g. the master was edited later),
+    //  the row's position in the list is used instead.
+    //
+    //  Returns [ revenueRowId => masterRevenueId, costRowId => masterCostId ].
+    // ─────────────────────────────────────────────────────────────────
+    private function mapRowsToMaster($revenues, $costs): array
+    {
+        $masterRevs = DB::table('plan_other_revenues')
+            ->where('plan_id', $this->masterPlan->id)
+            ->orderBy('sort_order')->orderBy('id')
+            ->get()->values();
+
+        $masterCosts = DB::table('plan_other_revenue_costs')
+            ->where('plan_id', $this->masterPlan->id)
+            ->orderBy('sort_order')->orderBy('id')
+            ->get()->groupBy('plan_other_revenue_id');
+
+        $revKey = fn($r) => ($r->name ?? '') . '|' . $r->sort_order;
+
+        $masterRevByKey = [];
+        foreach ($masterRevs as $mr) {
+            $masterRevByKey[$revKey($mr)] ??= $mr;
+        }
+
+        $revToMaster  = [];
+        $costToMaster = [];
+
+        foreach ($revenues->values() as $i => $rev) {
+            $match = $masterRevByKey[$revKey($rev)] ?? ($masterRevs[$i] ?? null);
+            if (!$match) {
+                continue;
+            }
+            $revToMaster[$rev->id] = $match->id;
+
+            $myCosts     = ($costs[$rev->id] ?? collect())->sortBy([['sort_order', 'asc'], ['id', 'asc']])->values();
+            $masterList  = ($masterCosts[$match->id] ?? collect())->values();
+            $masterByKey = [];
+            foreach ($masterList as $mc) {
+                $masterByKey[($mc->name ?? '') . '|' . $mc->sort_order] ??= $mc;
+            }
+            foreach ($myCosts as $j => $c) {
+                $mc = $masterByKey[($c->name ?? '') . '|' . $c->sort_order] ?? ($masterList[$j] ?? null);
+                if ($mc) {
+                    $costToMaster[$c->id] = $mc->id;
+                }
+            }
+        }
+
+        return [$revToMaster, $costToMaster];
     }
 
     // ─────────────────────────────────────────────────────────────────

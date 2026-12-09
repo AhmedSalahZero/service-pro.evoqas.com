@@ -10,6 +10,7 @@ use App\Models\PlanSelectedServiceItem;
 use App\Models\PlanMasterForecast;
 use App\Services\FinancialResults\FinancialResultsAggregator;
 use App\Services\FinancialResults\FinancialResultsExporter;
+use App\Services\FinancialResults\PriorComparisonBuilder;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Inertia\Inertia;
@@ -46,6 +47,9 @@ class FinancialResultsController extends Controller
                 'extra_equity_injection' => $plan->extra_equity_injection ?? array_fill(0, 12, 0),
             ],
             'results'  => $results,
+            'priorComparison' => PriorComparisonBuilder::build(
+                $this->masterIdOf($plan), $company->id, $results['pl'] ?? [], $results['revenue']['revenue_tree'] ?? []
+            ),
             'planNav'  => $this->buildPlanNav($company, $plan),
         ]);
     }
@@ -72,10 +76,15 @@ class FinancialResultsController extends Controller
             (array) $request->input('extra_equity_injection', []), 12, 0
         ));
 
+        // The model stores these two lists as JSON by itself. They used to be
+        // json_encode()d here as well, so they were stored twice-encoded as text.
+        // A rate that is not sent keeps its saved value (it used to reset to 0).
         $plan->update([
-            'oda_interest_rate'      => (float) ($request->input('oda_interest_rate') ?? 0),
-            'min_cash_balance'       => json_encode(array_values($minCash)),
-            'extra_equity_injection' => json_encode(array_values($extraEquity)),
+            'oda_interest_rate'      => $request->filled('oda_interest_rate')
+                ? (float) $request->input('oda_interest_rate')
+                : (float) $plan->oda_interest_rate,
+            'min_cash_balance'       => array_values($minCash),
+            'extra_equity_injection' => array_values($extraEquity),
         ]);
 
         return redirect()->route('company.plans.results', [
@@ -87,6 +96,15 @@ class FinancialResultsController extends Controller
     // ─────────────────────────────────────────────────────────────────
     //  PRIVATE HELPERS
     // ─────────────────────────────────────────────────────────────────
+    private function masterIdOf(FinancialAnnualPlan $plan): int
+    {
+        $root = $plan;
+        while ($root->parent_plan_id !== null && ($p = FinancialAnnualPlan::find($root->parent_plan_id))) {
+            $root = $p;
+        }
+        return (int) $root->id;
+    }
+
     private function authorizePlan(Company $company, FinancialAnnualPlan $plan): void
     {
         abort_unless($plan->company_id === $company->id, 404);

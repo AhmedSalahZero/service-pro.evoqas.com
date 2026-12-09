@@ -27,10 +27,7 @@ class StatisticaController extends Controller
         $user = Auth::user();
         if ($user->is_super_admin) return;
         if ((int) $user->company_id !== (int) $company->id) abort(403);
-        // Only super_admin, company_admin, and manager can write
-        if (!in_array($user->role, ['company_admin', 'manager'])) {
-            abort(403, 'Only admins and managers can modify Statistica data.');
-        }
+        // Who may write is decided by the company's permission table (EnsureCompanyAccess).
     }
 
     private function authorizeSeries(Company $company, $seriesId): void
@@ -167,7 +164,9 @@ class StatisticaController extends Controller
             : Carbon::now()->format('Y-m-d');
 
         // "All" mode: both params explicitly set to empty string
-        $filterByDate = !(request()->has('start_date') && request('start_date') === '' && request('end_date') === '');
+        // (Laravel turns blank query values into null, so test for "present but empty", not === '')
+        $filterByDate = !(request()->has('start_date') && request()->has('end_date')
+            && blank(request('start_date')) && blank(request('end_date')));
 
         $query = DB::table('statistica_entries as e')
             ->leftJoin('users as u', 'u.id', '=', 'e.created_by')
@@ -328,6 +327,18 @@ class StatisticaController extends Controller
             'value'      => ['required', 'numeric'],
             'notes'      => ['nullable', 'string', 'max:500'],
         ]);
+
+        // One value per date: moving an entry onto a date that already has one must say so (not crash)
+        $clash = DB::table('statistica_entries')
+            ->where('series_id', $seriesId)
+            ->where('entry_date', $validated['entry_date'])
+            ->where('id', '!=', $entryId)
+            ->exists();
+        if ($clash) {
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'entry_date' => 'This series already has a value for that date.',
+            ]);
+        }
 
         DB::table('statistica_entries')
             ->where('id', $entryId)

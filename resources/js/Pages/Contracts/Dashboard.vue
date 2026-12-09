@@ -27,7 +27,7 @@
               <!-- Date Range -->
               <div class="flex items-center gap-2 mt-2 w-fit px-3 py-2 rounded-lg"
                 style="background: var(--fv-bg-card); border: 1px solid var(--fv-blue-border);">
-                <svg class="w-4 h-4 flex-shrink-0" style="color: #48C4D8;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                <svg class="w-4 h-4 flex-shrink-0" style="color: var(--zv-cyan, #48C4D8);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" />
                 </svg>
                 <input v-model="dateFrom" type="date" @change="loadDashboard"
@@ -83,7 +83,7 @@
              SECTION 1 — CONTRACT KPI CARDS
         ═══════════════════════════════════════════ -->
         <div>
-          <p class="text-xs font-semibold uppercase tracking-widest mb-4" style="color: #48C4D8;">
+          <p class="text-xs font-semibold uppercase tracking-widest mb-4" style="color: var(--zv-cyan, #48C4D8);">
             Contract Update
           </p>
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -93,15 +93,15 @@
               style="background: var(--fv-bg-card); border: 1px solid var(--fv-blue-border);">
               <div class="absolute top-0 right-0 w-24 h-24 rounded-full -translate-y-6 translate-x-6"
                 style="background: var(--fv-blue-dim);"></div>
-              <p class="text-xs font-semibold uppercase tracking-widest mb-1" style="color: #48C4D8;">Last Month in Range</p>
+              <p class="text-xs font-semibold uppercase tracking-widest mb-1" style="color: var(--zv-cyan, #48C4D8);">Last Month in Range</p>
               <p class="text-xs mb-2" style="color: var(--fv-text-muted);">{{ kpis.current_month_label }}</p>
               <p class="text-3xl font-bold" style="color: var(--fv-text-primary);">{{ fmt(kpis.current_month) }}</p>
               <p class="text-xs mt-1" style="color: var(--fv-text-muted);">Total Contract Value</p>
               <div class="mt-3 flex items-center gap-2">
                 <span class="text-xs font-semibold px-2 py-0.5 rounded-full"
                   :style="kpis.current_month_gr >= 0
-                    ? 'background: rgba(16,185,129,0.12); color: #34d399;'
-                    : 'background: rgba(239,68,68,0.12); color: #f87171;'">
+                    ? 'background: rgba(16,185,129,0.12); color: var(--zv-green, #34d399);'
+                    : 'background: rgba(239,68,68,0.12); color: var(--zv-red, #f87171);'">
                   {{ kpis.current_month_gr >= 0 ? '▲' : '▼' }} {{ Math.abs(kpis.current_month_gr) }}% vs prior month
                 </span>
               </div>
@@ -112,15 +112,15 @@
               style="background: var(--fv-bg-card); border: 1px solid var(--fv-blue-border);">
               <div class="absolute top-0 right-0 w-24 h-24 rounded-full -translate-y-6 translate-x-6"
                 style="background: var(--fv-blue-dim);"></div>
-              <p class="text-xs font-semibold uppercase tracking-widest mb-1" style="color: #48C4D8;">Last 3 Months</p>
+              <p class="text-xs font-semibold uppercase tracking-widest mb-1" style="color: var(--zv-cyan, #48C4D8);">Last 3 Months</p>
               <p class="text-xs mb-2" style="color: var(--fv-text-muted);">{{ kpis.last_3_label }}</p>
               <p class="text-3xl font-bold" style="color: var(--fv-text-primary);">{{ fmt(kpis.last_3_months) }}</p>
               <p class="text-xs mt-1" style="color: var(--fv-text-muted);">Total Contract Value</p>
               <div class="mt-3 flex items-center gap-2">
                 <span class="text-xs font-semibold px-2 py-0.5 rounded-full"
                   :style="kpis.last_3_months_gr >= 0
-                    ? 'background: rgba(16,185,129,0.12); color: #34d399;'
-                    : 'background: rgba(239,68,68,0.12); color: #f87171;'">
+                    ? 'background: rgba(16,185,129,0.12); color: var(--zv-green, #34d399);'
+                    : 'background: rgba(239,68,68,0.12); color: var(--zv-red, #f87171);'">
                   {{ kpis.last_3_months_gr >= 0 ? '▲' : '▼' }} {{ Math.abs(kpis.last_3_months_gr) }}% vs prior 3M
                 </span>
               </div>
@@ -137,7 +137,7 @@
               <p class="text-xs mt-1" style="color: var(--fv-text-muted);">Total Contract Value</p>
               <div class="mt-3 flex items-center gap-2">
                 <span class="text-xs font-semibold px-2 py-0.5 rounded-full"
-                  style="background: var(--fv-blue-dim); color: #48C4D8; border: 1px solid var(--fv-blue-border);">
+                  style="background: var(--fv-blue-dim); color: var(--zv-cyan, #48C4D8); border: 1px solid var(--fv-blue-border);">
                   {{ kpis.avg_monthly > 0 ? fmt(kpis.avg_monthly) + ' / mo avg' : '—' }}
                 </span>
               </div>
@@ -161,7 +161,7 @@
               style="background: var(--fv-bg-card); border: 1px solid var(--fv-border);">
               <div class="absolute top-0 right-0 w-24 h-24 rounded-full -translate-y-6 translate-x-6"
                 style="background: var(--fv-blue-dim);"></div>
-              <p class="text-xs font-semibold uppercase tracking-widest mb-3" style="color: #48C4D8;">Active Clients</p>
+              <p class="text-xs font-semibold uppercase tracking-widest mb-3" style="color: var(--zv-cyan, #48C4D8);">Active Clients</p>
               <p class="text-3xl font-bold" style="color: var(--fv-text-primary);">{{ kpis.active_customers?.toLocaleString() ?? '—' }}</p>
               <p class="text-xs mt-1" style="color: var(--fv-text-muted);">Unique clients in period</p>
               <div class="mt-3">
@@ -174,7 +174,7 @@
               style="background: var(--fv-bg-card); border: 1px solid var(--fv-border);">
               <div class="absolute top-0 right-0 w-24 h-24 rounded-full -translate-y-6 translate-x-6"
                 style="background: rgba(239,68,68,0.05);"></div>
-              <p class="text-xs font-semibold uppercase tracking-widest mb-3" style="color: #f87171;">Best Month</p>
+              <p class="text-xs font-semibold uppercase tracking-widest mb-3" style="color: var(--zv-red, #f87171);">Best Month</p>
               <p class="text-3xl font-bold" style="color: var(--fv-text-primary);">{{ kpis.best_month_label ?? '—' }}</p>
               <p class="text-xs mt-1" style="color: var(--fv-text-muted);">{{ fmt(kpis.best_month_value) }}</p>
               <div class="mt-3">
@@ -188,7 +188,7 @@
           <div class="mt-4 rounded-xl p-6"
             style="background: var(--fv-bg-card); border: 1px solid var(--fv-blue-border);">
             <div class="flex items-center justify-between mb-4">
-              <p class="text-xs font-semibold uppercase tracking-widest" style="color: #48C4D8;">
+              <p class="text-xs font-semibold uppercase tracking-widest" style="color: var(--zv-cyan, #48C4D8);">
                 Monthly Contract Value Trend
               </p>
               <div class="flex items-center gap-4 text-xs" style="color: var(--fv-text-muted);">
@@ -197,7 +197,7 @@
                   Contract Value
                 </span>
                 <span class="flex items-center gap-1.5">
-                  <span class="w-3 h-0.5 inline-block rounded" style="background: #10b981;"></span>
+                  <span class="w-3 h-0.5 inline-block rounded" style="background: var(--zv-green, #10b981);"></span>
                   MoM Growth %
                 </span>
               </div>
@@ -212,7 +212,7 @@
              SECTION 2 — CONTRACT BREAKDOWN
         ═══════════════════════════════════════════ -->
         <div v-if="breakdowns.length > 0">
-          <p class="text-xs font-semibold uppercase tracking-widest mb-4" style="color: #48C4D8;">
+          <p class="text-xs font-semibold uppercase tracking-widest mb-4" style="color: var(--zv-cyan, #48C4D8);">
             Contract Portfolio Breakdown
           </p>
           <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
@@ -228,7 +228,7 @@
                   <!-- Export -->
                   <button @click="exportBreakdown(bd)"
                     class="flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg transition-colors"
-                    style="background: rgba(16,185,129,0.10); color: #34d399; border: 1px solid rgba(16,185,129,0.25);"
+                    style="background: rgba(16,185,129,0.10); color: var(--zv-green, #34d399); border: 1px solid rgba(16,185,129,0.25);"
                     onmouseover="this.style.background='rgba(16,185,129,0.20)'"
                     onmouseout="this.style.background='rgba(16,185,129,0.10)'">
                     <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -275,10 +275,10 @@
                 <table class="w-full text-sm">
                   <thead>
                     <tr style="border-bottom: 1px solid var(--fv-border);">
-                      <th class="text-left text-xs font-semibold uppercase px-5 py-3" style="color: #48C4D8;">{{ bd.label }}</th>
-                      <th class="text-right text-xs font-semibold uppercase px-5 py-3" style="color: #48C4D8;">Contract Value</th>
-                      <th class="text-right text-xs font-semibold uppercase px-5 py-3" style="color: #48C4D8;">% Share</th>
-                      <th class="text-right text-xs font-semibold uppercase px-5 py-3" style="color: #48C4D8;">Accum %</th>
+                      <th class="text-left text-xs font-semibold uppercase px-5 py-3" style="color: var(--zv-cyan, #48C4D8);">{{ bd.label }}</th>
+                      <th class="text-right text-xs font-semibold uppercase px-5 py-3" style="color: var(--zv-cyan, #48C4D8);">Contract Value</th>
+                      <th class="text-right text-xs font-semibold uppercase px-5 py-3" style="color: var(--zv-cyan, #48C4D8);">% Share</th>
+                      <th class="text-right text-xs font-semibold uppercase px-5 py-3" style="color: var(--zv-cyan, #48C4D8);">Accum %</th>
                     </tr>
                   </thead>
                   <tbody>
@@ -288,7 +288,7 @@
                       onmouseover="this.style.background='var(--fv-bg-hover)'"
                       onmouseout="this.style.background='transparent'">
                       <td class="px-5 py-2.5 text-sm" style="color: var(--fv-text-primary);">{{ row.label }}</td>
-                      <td class="px-5 py-2.5 text-right font-semibold text-sm" style="color: #48C4D8;">{{ fmt(row.value) }}</td>
+                      <td class="px-5 py-2.5 text-right font-semibold text-sm" style="color: var(--zv-cyan, #48C4D8);">{{ fmt(row.value) }}</td>
                       <td class="px-5 py-2.5 text-right text-xs" style="color: var(--fv-text-muted);">{{ row.pct }}%</td>
                       <td class="px-5 py-2.5 text-right text-xs font-semibold" style="color: var(--fv-gold);">{{ row.accum }}%</td>
                     </tr>
@@ -311,7 +311,7 @@
              SECTION 3 — TOP PERFORMERS
         ═══════════════════════════════════════════ -->
         <div v-if="topAchievers.length > 0">
-          <p class="text-xs font-semibold uppercase tracking-widest mb-4" style="color: #48C4D8;">
+          <p class="text-xs font-semibold uppercase tracking-widest mb-4" style="color: var(--zv-cyan, #48C4D8);">
             Top Performers
           </p>
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -324,7 +324,7 @@
                 <p class="text-xs font-semibold uppercase tracking-widest" style="color: var(--fv-text-muted);">Top {{ achiever.label }}</p>
                 <button @click="openTakeaway(achiever)"
                   class="flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-lg transition-colors"
-                  style="background: var(--fv-blue-dim); color: #48C4D8; border: 1px solid var(--fv-blue-border);"
+                  style="background: var(--fv-blue-dim); color: var(--zv-cyan, #48C4D8); border: 1px solid var(--fv-blue-border);"
                   onmouseover="this.style.background='rgba(20,144,168,0.25)'"
                   onmouseout="this.style.background='var(--fv-blue-dim)'">
                   <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -334,10 +334,10 @@
                 </button>
               </div>
               <p class="text-lg font-bold truncate" style="color: var(--fv-text-primary);">{{ achiever.top_label }}</p>
-              <p class="text-2xl font-bold mt-1" style="color: #48C4D8;">{{ fmt(achiever.top_value) }}</p>
+              <p class="text-2xl font-bold mt-1" style="color: var(--zv-cyan, #48C4D8);">{{ fmt(achiever.top_value) }}</p>
               <div class="mt-3 w-full h-1.5 rounded-full overflow-hidden" style="background: var(--fv-blue-dim);">
                 <div class="h-full rounded-full"
-                  style="width:100%; background: linear-gradient(90deg, var(--fv-blue), #48C4D8);">
+                  style="width:100%; background: linear-gradient(90deg, var(--fv-blue), var(--zv-cyan, #48C4D8));">
                 </div>
               </div>
               <p class="text-xs mt-1.5" style="color: var(--fv-text-muted);">{{ achiever.total_items }} total {{ achiever.label.toLowerCase() }}s</p>
@@ -349,7 +349,7 @@
              SECTION 4 — CLIENT NATURE ANALYSIS
         ═══════════════════════════════════════════ -->
         <div v-if="customerNature">
-          <p class="text-xs font-semibold uppercase tracking-widest mb-4" style="color: #48C4D8;">
+          <p class="text-xs font-semibold uppercase tracking-widest mb-4" style="color: var(--zv-cyan, #48C4D8);">
             Client Nature Analysis
           </p>
           <div class="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-6 gap-3">
@@ -375,7 +375,7 @@
             </div>
             <div>
               <p class="text-xs uppercase tracking-widest" style="color: var(--fv-text-muted);">Churn (Dead)</p>
-              <p class="text-xl font-bold mt-0.5" style="color: #f87171;">{{ customerNature.categories?.dead?.count ?? 0 }}</p>
+              <p class="text-xl font-bold mt-0.5" style="color: var(--zv-red, #f87171);">{{ customerNature.categories?.dead?.count ?? 0 }}</p>
             </div>
             <div>
               <p class="text-xs uppercase tracking-widest" style="color: var(--fv-text-muted);">Reactivated</p>
@@ -383,7 +383,7 @@
             </div>
             <div>
               <p class="text-xs uppercase tracking-widest" style="color: var(--fv-text-muted);">New This Year</p>
-              <p class="text-xl font-bold mt-0.5" style="color: #48C4D8;">{{ customerNature.categories?.new?.count ?? 0 }}</p>
+              <p class="text-xl font-bold mt-0.5" style="color: var(--zv-cyan, #48C4D8);">{{ customerNature.categories?.new?.count ?? 0 }}</p>
             </div>
           </div>
         </div>
@@ -392,7 +392,7 @@
              SECTION 5 — AUTO INSIGHTS & ALERTS
         ═══════════════════════════════════════════ -->
         <div v-if="insights.length > 0">
-          <p class="text-xs font-semibold uppercase tracking-widest mb-4" style="color: #48C4D8;">
+          <p class="text-xs font-semibold uppercase tracking-widest mb-4" style="color: var(--zv-cyan, #48C4D8);">
             Auto Insights & Alerts
           </p>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
@@ -416,7 +416,7 @@
              SECTION 6 — ANALYST NOTES
         ═══════════════════════════════════════════ -->
         <div>
-          <p class="text-xs font-semibold uppercase tracking-widest mb-4" style="color: #48C4D8;">
+          <p class="text-xs font-semibold uppercase tracking-widest mb-4" style="color: var(--zv-cyan, #48C4D8);">
             Analyst Notes
             <span class="normal-case font-normal ml-2" style="color: var(--fv-text-muted);">
               Saved per date range — {{ dateFrom }} → {{ dateTo }}
@@ -427,7 +427,7 @@
             <!-- Note saved flash -->
             <div v-if="noteSaved"
               class="px-6 py-3 text-sm flex items-center gap-2"
-              style="background: rgba(16,185,129,0.08); border-bottom: 1px solid rgba(16,185,129,0.25); color: #34d399;">
+              style="background: rgba(16,185,129,0.08); border-bottom: 1px solid rgba(16,185,129,0.25); color: var(--zv-green, #34d399);">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
               </svg>
@@ -454,7 +454,7 @@
                   <div class="flex items-center gap-2">
                     <button @click="startEdit(n)"
                       class="flex items-center gap-1 text-xs px-3 py-1.5 rounded-lg transition-colors"
-                      style="color: #48C4D8; background: var(--fv-blue-dim); border: 1px solid var(--fv-blue-border);"
+                      style="color: var(--zv-cyan, #48C4D8); background: var(--fv-blue-dim); border: 1px solid var(--fv-blue-border);"
                       onmouseover="this.style.background='rgba(20,144,168,0.25)'"
                       onmouseout="this.style.background='var(--fv-blue-dim)'">
                       <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -464,7 +464,7 @@
                     </button>
                     <button @click="deleteNote(n.id)"
                       class="flex items-center gap-1 text-xs px-3 py-1.5 rounded-lg transition-colors"
-                      style="color: #f87171; background: rgba(239,68,68,0.08); border: 1px solid rgba(239,68,68,0.2);"
+                      style="color: var(--zv-red, #f87171); background: rgba(239,68,68,0.08); border: 1px solid rgba(239,68,68,0.2);"
                       onmouseover="this.style.background='rgba(239,68,68,0.18)'"
                       onmouseout="this.style.background='rgba(239,68,68,0.08)'">
                       <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -498,13 +498,13 @@
                 <!-- Text style -->
                 <div class="flex items-center gap-0.5 pr-2" style="border-right: 1px solid var(--fv-border);">
                   <button @click="editorCmd('bold')" title="Bold"
-                    :style="isActive('bold') ? 'background: var(--fv-blue); color: white;' : 'color: var(--fv-text-muted);'"
+                    :style="activeFormats.bold ? 'background: var(--fv-blue); color: white;' : 'color: var(--fv-text-muted);'"
                     class="w-7 h-7 rounded flex items-center justify-center text-sm font-bold transition-colors hover:opacity-80">B</button>
                   <button @click="editorCmd('italic')" title="Italic"
-                    :style="isActive('italic') ? 'background: var(--fv-blue); color: white;' : 'color: var(--fv-text-muted);'"
+                    :style="activeFormats.italic ? 'background: var(--fv-blue); color: white;' : 'color: var(--fv-text-muted);'"
                     class="w-7 h-7 rounded flex items-center justify-center text-sm italic transition-colors hover:opacity-80">I</button>
                   <button @click="editorCmd('underline')" title="Underline"
-                    :style="isActive('underline') ? 'background: var(--fv-blue); color: white;' : 'color: var(--fv-text-muted);'"
+                    :style="activeFormats.underline ? 'background: var(--fv-blue); color: white;' : 'color: var(--fv-text-muted);'"
                     class="w-7 h-7 rounded flex items-center justify-center text-sm underline transition-colors hover:opacity-80">U</button>
                   <button @click="editorCmd('strikethrough')" title="Strikethrough"
                     class="w-7 h-7 rounded flex items-center justify-center text-sm line-through transition-colors hover:opacity-80"
@@ -513,13 +513,13 @@
                 <!-- Headings -->
                 <div class="flex items-center gap-0.5 px-2" style="border-right: 1px solid var(--fv-border);">
                   <button @click="editorCmd('h1')"
-                    :style="isActive('h1') ? 'background: var(--fv-blue); color: white;' : 'color: var(--fv-text-muted);'"
+                    :style="activeFormats.h1 ? 'background: var(--fv-blue); color: white;' : 'color: var(--fv-text-muted);'"
                     class="px-2 h-7 rounded text-xs font-bold transition-colors hover:opacity-80">H1</button>
                   <button @click="editorCmd('h2')"
-                    :style="isActive('h2') ? 'background: var(--fv-blue); color: white;' : 'color: var(--fv-text-muted);'"
+                    :style="activeFormats.h2 ? 'background: var(--fv-blue); color: white;' : 'color: var(--fv-text-muted);'"
                     class="px-2 h-7 rounded text-xs font-bold transition-colors hover:opacity-80">H2</button>
                   <button @click="editorCmd('h3')"
-                    :style="isActive('h3') ? 'background: var(--fv-blue); color: white;' : 'color: var(--fv-text-muted);'"
+                    :style="activeFormats.h3 ? 'background: var(--fv-blue); color: white;' : 'color: var(--fv-text-muted);'"
                     class="px-2 h-7 rounded text-xs font-bold transition-colors hover:opacity-80">H3</button>
                 </div>
                 <!-- Lists -->
@@ -566,7 +566,7 @@
                     style="color: var(--fv-text-muted);">+Col</button>
                   <button @click="editorCmd('deleteTable')" title="Delete Table"
                     class="text-xs px-2 h-7 rounded transition-colors hover:opacity-80"
-                    style="color: #f87171;">Del</button>
+                    style="color: var(--zv-red, #f87171);">Del</button>
                 </div>
                 <!-- Undo/Redo -->
                 <div class="flex items-center gap-0.5 px-2">
@@ -638,7 +638,7 @@
               <p class="font-bold text-lg" style="color: var(--fv-text-primary);">
                 {{ takeawaySelected ? takeawaySelected : 'Top ' + takeawayPopup.label }}
               </p>
-              <p class="text-sm mt-0.5" style="color: #48C4D8;">
+              <p class="text-sm mt-0.5" style="color: var(--zv-cyan, #48C4D8);">
                 {{ takeawaySelected ? takeawayPopup.label + ' drill-down analysis' : takeawayPopup.top_label + ' — ' + fmt(takeawayPopup.top_value) }}
               </p>
             </div>
@@ -665,7 +665,7 @@
               <div v-if="takeawaySelected" class="flex items-center gap-2 mb-4">
                 <button @click="resetTakeaway"
                   class="flex items-center gap-1.5 text-xs transition-colors hover:opacity-80"
-                  style="color: #48C4D8;">
+                  style="color: var(--zv-cyan, #48C4D8);">
                   <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 19l-7-7 7-7"/>
                   </svg>
@@ -676,7 +676,7 @@
               </div>
 
               <!-- Stats grid -->
-              <p class="text-xs font-semibold uppercase tracking-widest mb-3" style="color: #48C4D8;">
+              <p class="text-xs font-semibold uppercase tracking-widest mb-3" style="color: var(--zv-cyan, #48C4D8);">
                 {{ takeawaySelected ? takeawaySelected + ' — Key Stats' : 'Top ' + takeawayPopup.label + ' — Key Stats' }}
               </p>
               <div class="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-6">
@@ -688,7 +688,7 @@
               </div>
 
               <!-- Ranking list -->
-              <p class="text-xs font-semibold uppercase tracking-widest mb-3" style="color: #48C4D8;">
+              <p class="text-xs font-semibold uppercase tracking-widest mb-3" style="color: var(--zv-cyan, #48C4D8);">
                 {{ takeawaySelected ? 'Back to full ranking ↓' : 'Click any row to drill down ↓' }}
               </p>
               <table class="w-full text-sm">
@@ -718,7 +718,7 @@
                       {{ row.label }}
                       <span style="color: var(--fv-border);" class="text-xs ml-1">→</span>
                     </td>
-                    <td class="px-3 py-2.5 text-right font-semibold" style="color: #48C4D8;">{{ fmt(row.value) }}</td>
+                    <td class="px-3 py-2.5 text-right font-semibold" style="color: var(--zv-cyan, #48C4D8);">{{ fmt(row.value) }}</td>
                     <td class="px-3 py-2.5 text-right text-xs" style="color: var(--fv-text-muted);">{{ row.pct }}%</td>
                   </tr>
                 </tbody>
@@ -760,10 +760,10 @@
             <table class="w-full text-sm">
               <thead class="sticky top-0" style="background: var(--fv-bg-modal);">
                 <tr style="border-bottom: 1px solid var(--fv-border);">
-                  <th class="text-left text-xs font-semibold uppercase px-6 py-3" style="color: #48C4D8;">#</th>
-                  <th class="text-left text-xs font-semibold uppercase px-6 py-3" style="color: #48C4D8;">Client Name</th>
-                  <th class="text-right text-xs font-semibold uppercase px-6 py-3" style="color: #48C4D8;">Contract Value</th>
-                  <th class="text-right text-xs font-semibold uppercase px-6 py-3" style="color: #48C4D8;">% of Total</th>
+                  <th class="text-left text-xs font-semibold uppercase px-6 py-3" style="color: var(--zv-cyan, #48C4D8);">#</th>
+                  <th class="text-left text-xs font-semibold uppercase px-6 py-3" style="color: var(--zv-cyan, #48C4D8);">Client Name</th>
+                  <th class="text-right text-xs font-semibold uppercase px-6 py-3" style="color: var(--zv-cyan, #48C4D8);">Contract Value</th>
+                  <th class="text-right text-xs font-semibold uppercase px-6 py-3" style="color: var(--zv-cyan, #48C4D8);">% of Total</th>
                 </tr>
               </thead>
               <tbody>
@@ -773,7 +773,7 @@
                   onmouseout="this.style.background='transparent'">
                   <td class="px-6 py-3 text-xs" style="color: var(--fv-text-muted);">{{ i + 1 }}</td>
                   <td class="px-6 py-3" style="color: var(--fv-text-primary);">{{ customer.name }}</td>
-                  <td class="px-6 py-3 text-right font-semibold" style="color: #48C4D8;">{{ fmt(customer.sales) }}</td>
+                  <td class="px-6 py-3 text-right font-semibold" style="color: var(--zv-cyan, #48C4D8);">{{ fmt(customer.sales) }}</td>
                   <td class="px-6 py-3 text-right text-xs" style="color: var(--fv-text-muted);">{{ customer.percentage }}%</td>
                 </tr>
               </tbody>
@@ -787,6 +787,7 @@
 </template>
 
 <script setup>
+import { zlLight } from '@/utils/chartTheme.js'
 import { ref, computed, onMounted, nextTick, watch } from 'vue'
 import { Head, Link } from '@inertiajs/vue3'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
@@ -1045,9 +1046,9 @@ function renderSingleBreakdownChart(bd, idx) {
         const cx = (chartArea.left + chartArea.right) / 2
         const cy = (chartArea.top + chartArea.bottom) / 2
         ctx.save()
-        ctx.font = 'bold 10px sans-serif'; ctx.fillStyle = '#94B8D0'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
+        ctx.font = 'bold 10px sans-serif'; ctx.fillStyle = zlLight('#94B8D0', '#556178'); ctx.textAlign = 'center'; ctx.textBaseline = 'middle'
         ctx.fillText('TOTAL', cx, cy - 9)
-        ctx.font = 'bold 13px sans-serif'; ctx.fillStyle = '#F1F5F9'
+        ctx.font = 'bold 13px sans-serif'; ctx.fillStyle = zlLight('#F1F5F9', '#101B2E')
         ctx.fillText(compactNum(total), cx, cy + 8)
         ctx.restore()
       }
@@ -1242,8 +1243,8 @@ function insertTable() {
     for (let c = 0; c < 3; c++) {
       const tag = r === 0 ? 'th' : 'td'
       const style = r === 0
-        ? 'border:1px solid #1490A8;padding:8px 12px;background:rgba(20,144,168,0.15);color:#48C4D8;font-weight:600;text-align:left'
-        : 'border:1px solid #1B3558;padding:8px 12px;background:#112240;color:#F1F5F9'
+        ? 'border:1px solid #1490A8;padding:8px 12px;background:rgba(20,144,168,0.15);color:var(--zv-cyan, #48C4D8);font-weight:600;text-align:left'
+        : 'border:1px solid var(--zv-line, #1B3558);padding:8px 12px;background:var(--zv-card, #112240);color:var(--zv-ink, #F1F5F9)'
       html += `<${tag} style="${style}">&nbsp;</${tag}>`
     }
     html += '</tr>'
@@ -1264,7 +1265,7 @@ function tableCmd(action) {
     const newRow = document.createElement('tr')
     for (let i = 0; i < row.cells.length; i++) {
       const td = document.createElement('td')
-      td.style.cssText = 'border:1px solid #1B3558;padding:8px 12px;background:#112240;color:#F1F5F9'
+      td.style.cssText = 'border:1px solid var(--zv-line, #1B3558);padding:8px 12px;background:var(--zv-card, #112240);color:var(--zv-ink, #F1F5F9)'
       td.innerHTML = '&nbsp;'; newRow.appendChild(td)
     }
     row.parentNode.insertBefore(newRow, row.nextSibling)
@@ -1274,8 +1275,8 @@ function tableCmd(action) {
       const cellIdx = Array.from(row.cells).indexOf(cell)
       const newCell = document.createElement(ri === 0 ? 'th' : 'td')
       newCell.style.cssText = ri === 0
-        ? 'border:1px solid #1490A8;padding:8px 12px;background:rgba(20,144,168,0.15);color:#48C4D8;font-weight:600'
-        : 'border:1px solid #1B3558;padding:8px 12px;background:#112240;color:#F1F5F9'
+        ? 'border:1px solid #1490A8;padding:8px 12px;background:rgba(20,144,168,0.15);color:var(--zv-cyan, #48C4D8);font-weight:600'
+        : 'border:1px solid var(--zv-line, #1B3558);padding:8px 12px;background:var(--zv-card, #112240);color:var(--zv-ink, #F1F5F9)'
       newCell.innerHTML = '&nbsp;'; r.insertBefore(newCell, r.cells[cellIdx])
     })
   }
@@ -1302,7 +1303,7 @@ onMounted(() => loadDashboard())
 }
 .prose-dark table, .editor-area table { border-collapse:collapse; width:100%; margin:8px 0; }
 .prose-dark td, .prose-dark th, .editor-area td, .editor-area th { border:1px solid var(--fv-border); padding:8px 12px; }
-.prose-dark th, .editor-area th { background:var(--fv-blue-dim); color:#48C4D8; font-weight:600; }
+.prose-dark th, .editor-area th { background:var(--fv-blue-dim); color:var(--zv-cyan, #48C4D8); font-weight:600; }
 .prose-dark td, .editor-area td { background:var(--fv-bg-card); color: var(--fv-text-label); }
 .editor-area:focus { outline: none; }
 </style>

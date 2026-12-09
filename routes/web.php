@@ -21,12 +21,14 @@ use App\Http\Controllers\LoanEngineController;
 use App\Http\Controllers\SalesAnalysisController;
 use App\Http\Controllers\SalesDashboardController;
 use App\Http\Controllers\CustomerCreditRatingController;
+use App\Http\Controllers\PricingCalculatorController;
 use App\Http\Controllers\AlertController;
 use App\Http\Controllers\OtherRevenuesController;
 use App\Http\Controllers\ManpowerController;
 use App\Http\Controllers\ExpensesProjectionController;
 use App\Http\Controllers\FixedAssetsController;
 use App\Http\Controllers\OpeningBalancePlanController;
+use App\Http\Controllers\PriorIncomeStatementController;
 use App\Http\Controllers\FinancialResultsController;
 use App\Http\Controllers\EnterActualsController;
 use App\Http\Controllers\VarianceReportController;
@@ -37,6 +39,7 @@ use App\Http\Controllers\ContractDataEditorController;
 use App\Http\Controllers\BusinessUnitPLController;
 use App\Http\Controllers\CompanySubscriptionStatusController;
 use App\Http\Controllers\PlanAllocationController;
+use App\Http\Controllers\PermissionsController;
 
 // ══════════════════════════════════════════════════════
 // PUBLIC — Welcome / Login redirect
@@ -75,6 +78,10 @@ Route::middleware(['auth', 'verified', 'subscription.active'])->group(function (
     // ── Theme Toggle ───────────────────────────────────
     Route::post('/theme', function () {
         $theme = request('theme', 'dark');
+        // Only the two real themes are accepted - anything else is refused and the saved theme is kept
+        if (! in_array($theme, ['dark', 'light'], true)) {
+            return response()->json(['message' => 'The theme must be dark or light.'], 422);
+        }
         auth()->user()->update(['theme' => $theme]);
         return response()->json(['theme' => $theme]);
     })->name('theme.toggle');
@@ -82,7 +89,7 @@ Route::middleware(['auth', 'verified', 'subscription.active'])->group(function (
     Route::get('/subscription/status', CompanySubscriptionStatusController::class)
         ->name('subscription.status');
 
-    Route::prefix('api/companies/{company}/plans')->name('api.company.plans.')->group(function () {
+    Route::prefix('api/companies/{company}/plans')->middleware(['company.access', 'module:financial_studies'])->name('api.company.plans.')->group(function () {
         Route::get('/{plan}/actuals/template/download', [EnterActualsController::class, 'downloadTemplate'])->name('actuals.template.download');
         Route::post('/{plan}/actuals/template/import',  [EnterActualsController::class, 'importTemplate'])  ->name('actuals.template.import');
         Route::get('/{plan}/allocations', [PlanAllocationController::class, 'overview'])->name('allocations.overview');
@@ -143,7 +150,7 @@ Route::middleware(['auth', 'verified', 'subscription.active'])->group(function (
     });
 
     // ── Loan Calculator (not company-scoped) ───────────
-    Route::prefix('loan-engine')->name('loan-engine.')->group(function () {
+    Route::prefix('loan-engine')->middleware(['company.access', 'module:loan_calculator'])->name('loan-engine.')->group(function () {
         Route::get('/',                              [LoanEngineController::class, 'index'])->name('index');
         Route::post('/calculate',                    [LoanEngineController::class, 'calculate'])->name('calculate');
         Route::post('/export',                       [LoanEngineController::class, 'export'])->name('export');
@@ -154,13 +161,20 @@ Route::middleware(['auth', 'verified', 'subscription.active'])->group(function (
     // prefix: /companies/{company}/...
     // name:    company.*
     // ══════════════════════════════════════════════════════
-    Route::prefix('companies/{company}')->name('company.')->group(function () {
+    Route::prefix('companies/{company}')->middleware('company.access')->name('company.')->group(function () {
 
         // ── Contract Analysis ──────────────────────────
         // Module: contract_analysis
         // URL:    /companies/{company}/contracts/...
         // Name:   company.contracts.*
-        Route::prefix('contracts')->name('contracts.')->group(function () {
+        // ── Roles & Permissions (Company Admin only) ──────
+        Route::prefix('permissions')->name('permissions.')->group(function () {
+            Route::get('/',            [PermissionsController::class, 'index'])->name('index');
+            Route::put('/{role}',      [PermissionsController::class, 'update'])->name('update');
+            Route::delete('/{role}',   [PermissionsController::class, 'reset'])->name('reset');
+        });
+
+        Route::prefix('contracts')->middleware('module:contract_analysis')->name('contracts.')->group(function () {
             Route::get('/',                          [ContractDashboardController::class, 'dashboardPage'])->name('index');
             Route::get('/data',                      [ContractDashboardController::class, 'dashboardData'])->name('data');
             Route::get('/takeaway',                  [ContractDashboardController::class, 'takeaway'])->name('takeaway');
@@ -185,7 +199,7 @@ Route::middleware(['auth', 'verified', 'subscription.active'])->group(function (
         // Module: sales_analysis
         // URL:    /companies/{company}/sales/...
         // Name:   company.sales.*
-        Route::prefix('sales')->name('sales.')->group(function () {
+        Route::prefix('sales')->middleware('module:sales_analysis')->name('sales.')->group(function () {
             Route::get('/',                          [SalesDashboardController::class, 'dashboardPage'])->name('index');
             Route::get('/data',                      [SalesDashboardController::class, 'dashboardData'])->name('data');
             Route::get('/takeaway',                  [SalesDashboardController::class, 'takeaway'])->name('takeaway');
@@ -210,7 +224,7 @@ Route::middleware(['auth', 'verified', 'subscription.active'])->group(function (
         // Module: expenses_analysis
         // URL:    /companies/{company}/expenses/...
         // Name:   company.expenses.*
-        Route::prefix('expenses')->name('expenses.')->group(function () {
+        Route::prefix('expenses')->middleware('module:expenses_analysis')->name('expenses.')->group(function () {
             Route::get('/',                          [ExpenseAnalysisController::class, 'uploadPage'])->name('index');
             Route::get('/dashboard',                 [ExpenseAnalysisController::class, 'dashboardPage'])->name('dashboard');
             Route::get('/reports',                   [ExpenseAnalysisController::class, 'reportsPage'])->name('reports');
@@ -226,17 +240,19 @@ Route::middleware(['auth', 'verified', 'subscription.active'])->group(function (
             Route::delete('/notes/{noteId}',         [ExpenseAnalysisController::class, 'deleteNote'])->name('destroy-note');
             Route::get('/insights',                  [ExpenseAnalysisController::class, 'insights'])->name('insights');
             Route::post('/reports/run',              [ExpenseAnalysisController::class, 'runReport'])->name('reports.run');
+            Route::get('/export-report',             [ExpenseAnalysisController::class, 'exportReport'])->name('export-report');
             Route::get('/edit-data',                 [ExpenseDataEditorController::class, 'index'])->name('edit-data');
             Route::patch('/edit-data/{row}',         [ExpenseDataEditorController::class, 'update'])->name('edit-data.update');
         });
 
         // ── Profitability ──────────────────────────────
         // Module: profitability
-        Route::prefix('profitability')->name('profitability.')->group(function () {
+        Route::prefix('profitability')->middleware('module:profitability')->name('profitability.')->group(function () {
             Route::get('/',                          [ProfitabilityController::class, 'dashboardPage'])->name('index');
             Route::get('/mapping',                   [ProfitabilityController::class, 'mappingPage'])->name('mapping');
             Route::post('/mapping',                  [ProfitabilityController::class, 'saveMappings'])->name('save-mappings');
             Route::get('/data',                      [ProfitabilityController::class, 'dashboardData'])->name('data');
+            Route::post('/manual-input',             [ProfitabilityController::class, 'saveManualInput'])->name('manual-input');
             Route::get('/insights',                  [ProfitabilityController::class, 'insights'])->name('insights');
             Route::post('/notes',                    [ProfitabilityController::class, 'saveNote'])->name('store-note');
             Route::get('/notes',                     [ProfitabilityController::class, 'getNotes'])->name('get-notes');
@@ -249,7 +265,7 @@ Route::middleware(['auth', 'verified', 'subscription.active'])->group(function (
         // Module: financial_annual_plan
         // URL:    /companies/{company}/plans/...
         // Name:   company.plans.*
-        Route::prefix('plans')->name('plans.')->group(function () {
+        Route::prefix('plans')->middleware('module:financial_studies')->name('plans.')->group(function () {
 
             // ── Plan Index / Create / Store ───────────────────────
             // Full name: company.plans.index / .create / .store
@@ -335,6 +351,11 @@ Route::middleware(['auth', 'verified', 'subscription.active'])->group(function (
 
             // ── Opening Balances ──────────────────────────────────
             // Full name: company.plans.opening-balance / .opening-balance.save
+            // Last 12 months income statement (optional) — Full name: company.plans.prior-income-statement / .save / .delete
+            Route::get(   '/{plan}/prior-income-statement', [PriorIncomeStatementController::class, 'index'])  ->name('prior-income-statement');
+            Route::post(  '/{plan}/prior-income-statement', [PriorIncomeStatementController::class, 'store'])  ->name('prior-income-statement.save');
+            Route::delete('/{plan}/prior-income-statement', [PriorIncomeStatementController::class, 'destroy'])->name('prior-income-statement.delete');
+
             Route::get( '/{plan}/opening-balance', [OpeningBalancePlanController::class, 'index'])->name('opening-balance');
             Route::post('/{plan}/opening-balance', [OpeningBalancePlanController::class, 'store'])->name('opening-balance.save');
 
@@ -372,7 +393,7 @@ Route::middleware(['auth', 'verified', 'subscription.active'])->group(function (
 
         // ── Projects & Tasks ───────────────────────────
         // Module: projects_tasks
-        Route::prefix('projects')->name('projects.')->group(function () {
+        Route::prefix('projects')->middleware('module:projects_tasks')->name('projects.')->group(function () {
             Route::get('/',                              [ProjectController::class, 'index'])->name('index');
             Route::post('/',                             [ProjectController::class, 'store'])->name('store');
             Route::post('/cost-rates',                   [ProjectController::class, 'saveCostRates'])->name('cost-rates');
@@ -392,7 +413,7 @@ Route::middleware(['auth', 'verified', 'subscription.active'])->group(function (
 
         // ── Statistica ─────────────────────────────────
         // Module: statistica
-        Route::prefix('statistica')->name('statistica.')->group(function () {
+        Route::prefix('statistica')->middleware('module:statistica')->name('statistica.')->group(function () {
             Route::get('/',                              [StatisticaController::class, 'index'])->name('index');
             Route::post('/',                             [StatisticaController::class, 'store'])->name('store');
             Route::get('/compare',                       [StatisticaController::class, 'compare'])->name('compare');
@@ -409,13 +430,31 @@ Route::middleware(['auth', 'verified', 'subscription.active'])->group(function (
 
         // ── Customer Credit Rating ─────────────────────
         // Module: customer_rating
-        Route::prefix('tools/customer-credit')->name('customer-credit.')->group(function () {
+        Route::prefix('tools/customer-credit')->middleware('module:customer_rating')->name('customer-credit.')->group(function () {
             Route::get('/',                              [CustomerCreditRatingController::class, 'index'])->name('index');
-            Route::post('/calculate',                    [CustomerCreditRatingController::class, 'calculateAction'])->name('calculate');
             Route::post('/save',                         [CustomerCreditRatingController::class, 'save'])->name('save');
             Route::get('/{sessionId}',                   [CustomerCreditRatingController::class, 'loadSession'])->name('load');
             Route::delete('/{sessionId}',                [CustomerCreditRatingController::class, 'destroy'])->name('destroy');
             Route::get('/{sessionId}/export',            [CustomerCreditRatingController::class, 'export'])->name('export');
+        });
+
+        // ── Price Calculator ───────────────────────────
+        // Module: price_calculator
+        // URL:  /companies/{company}/tools/price-calculator/...
+        // Name: company.price-calc.*
+        Route::prefix('tools/price-calculator')->middleware('module:price_calculator')->name('price-calc.')->group(function () {
+            Route::get('/',                      [PricingCalculatorController::class, 'index'])->name('index');
+            Route::post('/plans',                [PricingCalculatorController::class, 'storePlan'])->name('plans.store');
+            Route::put('/plans/{planId}',        [PricingCalculatorController::class, 'updatePlan'])->whereNumber('planId')->name('plans.update');
+            Route::delete('/plans/{planId}',     [PricingCalculatorController::class, 'destroyPlan'])->whereNumber('planId')->name('plans.destroy');
+            Route::get('/create',                [PricingCalculatorController::class, 'create'])->name('create');
+            Route::post('/calculate',            [PricingCalculatorController::class, 'calculate'])->name('calculate');
+            Route::post('/export',               [PricingCalculatorController::class, 'exportDraft'])->name('export-draft');
+            Route::post('/',                     [PricingCalculatorController::class, 'store'])->name('store');
+            Route::get('/{calculatorId}/export', [PricingCalculatorController::class, 'export'])->whereNumber('calculatorId')->name('export');
+            Route::get('/{calculatorId}/edit',   [PricingCalculatorController::class, 'edit'])->whereNumber('calculatorId')->name('edit');
+            Route::put('/{calculatorId}',        [PricingCalculatorController::class, 'update'])->whereNumber('calculatorId')->name('update');
+            Route::delete('/{calculatorId}',     [PricingCalculatorController::class, 'destroy'])->whereNumber('calculatorId')->name('destroy');
         });
 
         // ── Company Settings ───────────────────────────

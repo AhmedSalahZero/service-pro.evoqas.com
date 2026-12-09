@@ -312,12 +312,16 @@ class CustomerCreditCriteriaSetting extends Model
     // ── Helpers ──────────────────────────────────────────────────────────────
 
     /**
-     * Seed the 8 default criteria for a company if none exist yet.
+     * Make sure the company has every default criterion.
+     *
+     * Only criteria the company is MISSING are created. A criterion that
+     * already exists is never touched, so weights, options and on/off
+     * switches the company changed in Settings are kept (ZSP-026).
      */
     public static function seedDefaults(int $companyId): void
     {
         foreach (self::DEFAULTS as $def) {
-            static::updateOrCreate(
+            static::firstOrCreate(
                 [
                     'company_id'    => $companyId,
                     'criterion_key' => $def['criterion_key'],
@@ -326,6 +330,7 @@ class CustomerCreditCriteriaSetting extends Model
             );
         }
     }
+
     /**
      * Calculate the weighted score for a given set of answers.
      * $answers = ['sector_player' => 'Yes', 'payment_behavior' => 'Minor Delays', ...]

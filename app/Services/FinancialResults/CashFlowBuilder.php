@@ -191,6 +191,9 @@ class CashFlowBuilder
         $npPaid        = $this->resolveSchedule($obNP['settlement_schedule'] ?? $obNP);
         $obLoansPaid   = $this->resolveMultiSchedule($obLoans);
         $obOtherLTPaid = $this->resolveMultiSchedule($obOtherLT);
+        // OB Other LT Assets settlements are cash coming IN (the asset is converted to cash)
+        $obOtherLtAssets    = $ob === null ? [] : $this->decodeJson($ob->other_lt_assets ?? null, []);
+        $obOtherLtAssetsIn  = $this->resolveMultiSchedule($obOtherLtAssets);
 
         $otherDebtorRows   = $this->resolveNamedRows($obOtherD, 'name');
         $otherCreditorRows = $this->resolveNamedRows($obOtherC, 'name');
@@ -256,6 +259,7 @@ class CashFlowBuilder
                 + ($this->otherRevCash[$m]         ?? 0)
                 + ($ltDividendMonthly[$m]          ?? 0)   // NEW — dividends received
                 + ($ltSettlementMonthly[$m]        ?? 0)   // NEW — settlement proceeds
+                + ($obOtherLtAssetsIn[$m]          ?? 0)   // OB Other LT Assets settled
                 + ($this->faLoanDrawn[$m]          ?? 0)
                 + ($this->odaDrawdown[$m]          ?? 0)
                 + ($this->extraInjection[$m]       ?? 0),
@@ -354,6 +358,7 @@ class CashFlowBuilder
             'other_creditor_rows'           => $otherCreditorRows,
             'ob_loans_paid'                 => $obLoansPaid,
             'ob_other_lt_paid'              => $obOtherLTPaid,
+            'ob_other_lt_assets_collected'  => $obOtherLtAssetsIn,
             'total_outflow'                 => $totalOutflow,
 
             // Annual totals
@@ -389,6 +394,7 @@ class CashFlowBuilder
                 'lease_rent_paid'                => round(array_sum($leaseRentMonthly), 2),
                 'ob_loans_paid'                  => round(array_sum($obLoansPaid), 2),
                 'ob_other_lt_paid'               => round(array_sum($obOtherLTPaid), 2),
+                'ob_other_lt_assets_collected'   => round(array_sum($obOtherLtAssetsIn), 2),
                 // Cash Policy annuals
                 'net_cash_before_policy'         => $this->netCashBeforePolicy[11]  ?? 0,
                 'min_cash_required'              => round(array_sum($this->minCashRequired), 2),

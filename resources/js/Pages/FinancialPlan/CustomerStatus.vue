@@ -43,12 +43,12 @@
 
               <div class="text-right">
                 <div class="text-xs fv-text-muted mb-0.5">Pairs Planned</div>
-                <div class="text-xl font-bold" style="color:#48C4D8;">{{ plannedCount }} / {{ totalCount }}</div>
+                <div class="text-xl font-bold" style="color:var(--zv-cyan, #48C4D8);">{{ plannedCount }} / {{ totalCount }}</div>
               </div>
               <div class="w-32">
                 <div class="flex items-center justify-between mb-1">
                   <span class="text-xs fv-text-muted">Progress</span>
-                  <span class="text-xs font-semibold" style="color:#48C4D8;">{{ progressPct }}%</span>
+                  <span class="text-xs font-semibold" style="color:var(--zv-cyan, #48C4D8);">{{ progressPct }}%</span>
                 </div>
                 <div class="h-2 rounded-full overflow-hidden" style="background:var(--fv-bg);">
                   <div class="h-full rounded-full transition-all duration-500"
@@ -125,7 +125,7 @@
                 <div class="hidden sm:flex items-center gap-1">
                   <span v-for="sItem in customer.service_items" :key="sItem.service_item_id"
                     class="w-2 h-2 rounded-full"
-                    :style="sItem.has_projection ? 'background:#34d399;' : 'background:#f87171;'"
+                    :style="sItem.has_projection ? 'background:var(--zv-green, #34d399);' : 'background:var(--zv-red, #f87171);'"
                     :title="sItem.service_item_name + (sItem.has_projection ? ' — Planned' : ' — Not Yet')">
                   </span>
                 </div>
@@ -134,19 +134,19 @@
                 <Link
                   :href="`/companies/${company.id}/plans/${plan.id}/projection/customer/${customer.customer_id}`"
                  class="inline-flex items-center gap-1.5 text-xs font-semibold px-4 py-2 rounded-full transition-all hover:opacity-80"
-                  style="background:var(--fv-blue-dim); border:1px solid var(--fv-blue-border); color:#48C4D8;">
+                  style="background:var(--fv-blue-dim); border:1px solid var(--fv-blue-border); color:var(--zv-cyan, #48C4D8);">
                   {{ customer.all_planned ? 'Edit Projection' : 'Start Planning' }}
                 </Link>
 
                 <!-- Status badge -->
                 <span v-if="customer.all_planned"
                   class="text-xs font-semibold px-3 py-1 rounded-full"
-                  style="background:rgba(16,185,129,0.10); color:#34d399; border:1px solid rgba(16,185,129,0.25);">
+                  style="background:rgba(16,185,129,0.10); color:var(--zv-green, #34d399); border:1px solid rgba(16,185,129,0.25);">
                   ✓ All Planned
                 </span>
                 <span v-else
                   class="text-xs font-semibold px-3 py-1 rounded-full"
-                  style="background:rgba(248,113,113,0.08); color:#f87171; border:1px solid rgba(248,113,113,0.20);">
+                  style="background:rgba(248,113,113,0.08); color:var(--zv-red, #f87171); border:1px solid rgba(248,113,113,0.20);">
                   {{ customerPlannedCount(customer) }} / {{ customer.service_items.length }} Done
                 </span>
               </div>
@@ -169,10 +169,10 @@
                   <span v-for="sItem in customer.service_items" :key="sItem.service_item_id"
                     class="inline-flex items-center gap-1.5 text-xs px-3 py-1 rounded-full"
                     :style="sItem.has_projection
-                      ? 'background:rgba(16,185,129,0.08); color:#34d399; border:1px solid rgba(16,185,129,0.20);'
+                      ? 'background:rgba(16,185,129,0.08); color:var(--zv-green, #34d399); border:1px solid rgba(16,185,129,0.20);'
                       : 'background:rgba(255,255,255,0.04); color:var(--fv-text-primary); border:1px solid var(--fv-border);'">
                     <span class="w-1.5 h-1.5 rounded-full flex-shrink-0"
-                      :style="sItem.has_projection ? 'background:#34d399;' : 'background:#64748b;'"></span>
+                      :style="sItem.has_projection ? 'background:var(--zv-green, #34d399);' : 'background:#64748b;'"></span>
                     {{ sItem.service_item_name }}
                   </span>
                 </div>
@@ -188,7 +188,7 @@
               <!-- Spacer to align with customer rows (no expand arrow) -->
               <div class="w-5"></div>
               <div>
-                <div class="font-semibold text-sm" style="color:#FAC775;">{{ slot.label }}</div>
+                <div class="font-semibold text-sm" style="color:var(--zv-amber, #FAC775);">{{ slot.label }}</div>
                 <div class="text-xs fv-text-muted mt-0.5">
                   Projected new customer · Slot {{ slot.slot }} of {{ plan.new_customer_count }}
                 </div>
@@ -198,17 +198,17 @@
               <Link
                 :href="`/companies/${company.id}/plans/${plan.id}/projection/new-customer/${slot.slot}`"
                 class="inline-flex items-center gap-1.5 text-xs font-semibold px-4 py-2 rounded-full transition-all hover:opacity-80"
-                style="background:var(--fv-gold-dim); border:1px solid var(--fv-gold-border); color:#FAC775;">
+                style="background:var(--fv-gold-dim); border:1px solid var(--fv-gold-border); color:var(--zv-amber, #FAC775);">
                 {{ slot.has_projection ? 'Edit Projection' : 'Start Planning' }}
               </Link>
               <span v-if="slot.has_projection"
                 class="text-xs font-semibold px-3 py-1 rounded-full"
-                style="background:rgba(16,185,129,0.10); color:#34d399; border:1px solid rgba(16,185,129,0.25);">
+                style="background:rgba(16,185,129,0.10); color:var(--zv-green, #34d399); border:1px solid rgba(16,185,129,0.25);">
                 ✓ Planned
               </span>
               <span v-else
                 class="text-xs font-semibold px-3 py-1 rounded-full"
-                style="background:rgba(248,113,113,0.08); color:#f87171; border:1px solid rgba(248,113,113,0.20);">
+                style="background:rgba(248,113,113,0.08); color:var(--zv-red, #f87171); border:1px solid rgba(248,113,113,0.20);">
                 Not Yet
               </span>
             </div>
@@ -223,10 +223,10 @@
         </div>
 
         <!-- ── Summary footer ──────────────────────────────────────── -->
-        <div class="mt-4 flex items-center justify-between flex-wrap gap-3">
+        <div v-if="totalCount > 0" class="mt-4 flex items-center justify-between flex-wrap gap-3">
           <p class="text-xs fv-text-muted">
             {{ plannedCount }} of {{ totalCount }} pairs have projections entered.
-            <span v-if="plannedCount === totalCount" style="color:#34d399;" class="font-semibold ml-1">
+            <span v-if="plannedCount === totalCount" style="color:var(--zv-green, #34d399);" class="font-semibold ml-1">
               ✓ All projections complete!
             </span>
           </p>
@@ -246,7 +246,7 @@
               v-if="plannedCount === totalCount"
               :href="route('company.plans.index', company.id)"
               class="inline-flex items-center gap-1.5 text-xs font-semibold px-5 py-2 rounded-full transition-all hover:opacity-80"
-              style="background:rgba(16,185,129,0.12); border:1px solid rgba(16,185,129,0.30); color:#34d399;">
+              style="background:rgba(16,185,129,0.12); border:1px solid rgba(16,185,129,0.30); color:var(--zv-green, #34d399);">
               ✓ All Done — Back to Plans
             </Link>
           </div>

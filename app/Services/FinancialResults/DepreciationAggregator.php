@@ -115,6 +115,8 @@ class DepreciationAggregator
             'ob_dep'              => array_map(fn($v) => round($v, 2), $obDep),
             'annual_depreciation' => round(array_sum($depreciation), 2),
             'loan_interest'       => $newAssets['loan_interest'],
+            'loan_interest_paid'  => $newAssets['loan_interest_paid'],     // cash
+            'fa_interest_payable' => $newAssets['fa_interest_payable'],    // accrued, not yet paid (balance sheet)
             'annual_loan_interest'=> round(array_sum($newAssets['loan_interest']), 2),
 
             // Cash Flow
@@ -124,6 +126,7 @@ class DepreciationAggregator
             'loan_principal'      => $newAssets['loan_principal'],
 
             // Balance Sheet
+            'fa_payable'          => $newAssets['fa_payable'],   // unpaid asset instalments owed to suppliers
             'gross_fa'            => array_map(fn($v) => round($v, 2), $grossFA),
             'accum_dep'           => array_map(fn($v) => round($v, 2), $accumDep),
             'net_fa'              => array_map(fn($v) => round($v, 2), $netFA),
@@ -153,7 +156,8 @@ class DepreciationAggregator
                 'r.asset_type',
                 'r.depreciation_years',
                 'r.start_date',
-                'r.debt_pct'
+                'r.debt_pct',
+                'r.equity_pct'
             )
             ->get();
 
@@ -163,7 +167,9 @@ class DepreciationAggregator
         $faLoanDrawn       = array_fill(0, 12, 0.0);
         $capexAdditions    = array_fill(0, 12, 0.0);
         $loanPrincipal     = array_fill(0, 12, 0.0);
-        $loanInterest      = array_fill(0, 12, 0.0);
+        $loanInterest      = array_fill(0, 12, 0.0);   // interest EXPENSE (P&L)
+        $loanInterestPaid  = array_fill(0, 12, 0.0);   // interest PAID (cash)
+        $faPayable         = array_fill(0, 12, 0.0);   // owed to the supplier (ZSP-017)
         $totalCapex        = 0.0;
         $assetRows         = [];
 
@@ -172,6 +178,8 @@ class DepreciationAggregator
             $debtPct    = (float) ($row->debt_pct ?? 0);
             $totalCapex += $totalCost;
             $assetDep   = array_fill(0, 12, 0.0);
+            // Interest expense per month; older rows (no accrual stored) expensed what they paid.
+            $accrued = is_string($row->loan_interest_accrued ?? null) ? json_decode($row->loan_interest_accrued, true) : null;
 
             $loanDrawAmount = round($totalCost * $debtPct / 100, 4);
             $startIdx = array_search($row->start_date, $this->planMonths);
@@ -190,7 +198,8 @@ class DepreciationAggregator
                 $depreciation[$mi]  += $dep;
                 $capexPayments[$mi] += $pay;
                 $loanPrincipal[$mi] += $prin;
-                $loanInterest[$mi]  += $int;
+                $loanInterestPaid[$mi] += $int;
+                $loanInterest[$mi]     += is_array($accrued) ? (float) ($accrued[$mi] ?? 0) : $int;
                 $assetDep[$mi]       = $dep;
 
                 $loanDrawThisMonth = ($mi === $startIdx) ? $loanDrawAmount : 0.0;
@@ -199,6 +208,23 @@ class DepreciationAggregator
 
             if ($startIdx !== false) {
                 $capexAdditions[$startIdx] += $totalCost;
+
+                // ── Unpaid part owed to the supplier (ZSP-017) ────────
+                // The asset is booked at full cost in its start month. The bank pays
+                // its share through the loan; the company pays its equity share
+                // according to the payment term (instalments, tranches...).
+                // What has not been paid yet is a liability, so the balance sheet
+                // still balances while instalments are running.
+                $equityDue = $totalCost * (float) ($row->equity_pct ?? 0) / 100;
+                $cumPaid   = 0.0;
+                for ($mi = 0; $mi < 12; $mi++) {
+                    $cumPaid += (float) ($row->{'pay_m' . ($mi + 1)} ?? 0);
+                    if ($mi < $startIdx) continue;
+                    $owed = round($equityDue - $cumPaid, 2);
+                    if ($owed > 0.005) {
+                        $faPayable[$mi] += $owed;
+                    }
+                }
             }
 
             $assetRows[] = [
@@ -218,8 +244,15 @@ class DepreciationAggregator
                 'fa_supplier_payment' => array_map(fn($v) => round($v, 2), $faSupplierPayment),
                 'fa_loan_drawn'       => array_map(fn($v) => round($v, 2), $faLoanDrawn),
                 'capex_additions'     => $capexAdditions,
+                'fa_payable'          => array_map(fn($v) => round($v, 2), $faPayable),
                 'loan_principal'      => array_map(fn($v) => round($v, 2), $loanPrincipal),
                 'loan_interest'       => array_map(fn($v) => round($v, 2), $loanInterest),
+                'loan_interest_paid'  => array_map(fn($v) => round($v, 2), $loanInterestPaid),
+                'fa_interest_payable' => (function () use ($loanInterest, $loanInterestPaid) {
+                    $cum = 0.0; $out = [];
+                    for ($i = 0; $i < 12; $i++) { $cum += $loanInterest[$i] - $loanInterestPaid[$i]; $out[$i] = round($cum, 2); }
+                    return $out;
+                })(),
                 'total_capex'         => round($totalCapex, 2),
                 'has_data'            => $calcs->isNotEmpty(),
             ],
@@ -248,8 +281,10 @@ class DepreciationAggregator
         $obGrossFA = 0.0;
         $obAccumDep = 0.0;
 
+        // F17: read the MASTER plan's opening balance. A Modified plan has none
+        // of its own, so existing fixed assets lost their depreciation there.
         $ob = DB::table('plan_opening_balances')
-            ->where('plan_id', $this->plan->id)
+            ->where('plan_id', $this->masterPlanId())
             ->first();
 
         if (! $ob) return [$dep, 0.0, 0.0];
@@ -334,5 +369,22 @@ class DepreciationAggregator
             return is_array($decoded) ? $decoded : $default;
         }
         return $default;
+    }
+
+    /**
+     * The Opening Balance is saved on the MASTER plan only. A Modified plan
+     * must read the master's, so walk up parent_plan_id to the root.
+     */
+    private function masterPlanId(): int
+    {
+        $current = $this->plan;
+        while ($current->parent_plan_id !== null) {
+            $parent = \App\Models\FinancialAnnualPlan::find($current->parent_plan_id);
+            if (! $parent) {
+                break;
+            }
+            $current = $parent;
+        }
+        return (int) $current->id;
     }
 }

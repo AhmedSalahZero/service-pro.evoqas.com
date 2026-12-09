@@ -173,7 +173,7 @@
                     <div class="flex items-center gap-2">
                       <span v-if="row.type === 'deduct'" class="text-xs" style="color: var(--fv-text-muted);">−</span>
                       <span v-else-if="row.type === 'subtotal'" class="text-xs" style="color: var(--fv-blue);">▶</span>
-                      <span v-else-if="row.type === 'net'" class="text-xs" style="color: #10b981;">★</span>
+                      <span v-else-if="row.type === 'net'" class="text-xs" style="color: var(--zv-green, #10b981);">★</span>
                       <span :class="{
                         'font-semibold': row.type === 'subtotal' || row.type === 'net' || row.type === 'revenue',
                         'text-xs pl-2': row.type === 'deduct',
@@ -329,8 +329,8 @@
           <div class="px-6 py-4 border-t flex justify-end" style="border-color: var(--fv-border);">
             <button @click="saveAllManuals" :disabled="savingAll"
               class="flex items-center gap-2 text-sm font-semibold px-6 py-2.5 rounded-xl transition-all"
-              style="background: #10b981; color: #fff;"
-              onmouseover="this.style.background='#0f9c6f'" onmouseout="this.style.background='#10b981'">
+              style="background: var(--zv-green, #10b981); color: #fff;"
+              onmouseover="this.style.background='#0f9c6f'" onmouseout="this.style.background='var(--zv-green, #10b981)'">
               <svg v-if="savingAll" class="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
                 <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
                 <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
@@ -386,7 +386,7 @@
                       Edit
                     </button>
                     <button @click="deleteProfNote(n.id)" class="flex items-center gap-1 text-xs px-4 py-2 rounded-2xl transition-colors"
-                      style="color: #f87171; background: rgba(239,68,68,0.1);">
+                      style="color: var(--zv-red, #f87171); background: rgba(239,68,68,0.1);">
                       <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/></svg>
                       Delete
                     </button>
@@ -449,11 +449,11 @@
               <div class="flex items-center justify-between mt-4">
                 <p class="text-xs" style="color: var(--fv-text-muted);">Rich text — bold, lists, highlights</p>
                 <div class="flex items-center gap-3">
-                  <span v-if="noteSaved" class="text-xs font-semibold" style="color: #10b981;">✓ Note saved</span>
+                  <span v-if="noteSaved" class="text-xs font-semibold" style="color: var(--zv-green, #10b981);">✓ Note saved</span>
                   <button @click="saveProfNote" :disabled="savingNote"
                     class="flex items-center gap-2 text-sm font-semibold px-6 py-2.5 rounded-2xl transition-all"
-                    style="background: #10b981; color: #fff;"
-                    onmouseover="this.style.background='#0f9c6f'" onmouseout="this.style.background='#10b981'">
+                    style="background: var(--zv-green, #10b981); color: #fff;"
+                    onmouseover="this.style.background='#0f9c6f'" onmouseout="this.style.background='var(--zv-green, #10b981)'">
                     <svg v-if="savingNote" class="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
                       <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
                       <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
@@ -471,10 +471,10 @@
       <!-- ── ERROR STATE ─────────────────────────────────────────── -->
       <div v-else-if="errorMsg" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
         <div class="rounded-2xl p-8 text-center fv-card">
-          <svg class="w-12 h-12 mx-auto mb-4" style="color: #f87171;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+          <svg class="w-12 h-12 mx-auto mb-4" style="color: var(--zv-red, #f87171);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
           </svg>
-          <p class="font-semibold mb-1" style="color: #f87171;">Could not load data</p>
+          <p class="font-semibold mb-1" style="color: var(--zv-red, #f87171);">Could not load data</p>
           <p class="text-sm" style="color: var(--fv-text-muted);">{{ errorMsg }}</p>
           <button @click="loadData" class="mt-6 px-6 py-3 rounded-2xl text-sm font-semibold"
             style="background: var(--fv-blue); color: #fff;">

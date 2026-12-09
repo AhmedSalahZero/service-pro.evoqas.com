@@ -5,6 +5,19 @@
     <!-- ── PLAN NAV ─────────────────────────────────────────────── -->
     <PlanNav v-bind="planNav" />
 
+    <!-- ── MODIFIED PLAN: closed months ─────────────────────────── -->
+    <div v-if="lockedMonths.length" class="px-4 sm:px-6 lg:px-8 pt-3">
+      <div class="rounded-lg px-4 py-2.5 text-xs flex items-center gap-2"
+        style="background:rgba(148,163,184,0.10); border:1px solid var(--fv-border); color:var(--fv-text-muted);">
+        <span>🔒</span>
+        <span>
+          This is a Modified plan. The first {{ lockedMonths.length }} months are closed as actuals and are not shown here.
+          You work on the remaining months only, and the totals below cover those months.
+        </span>
+      </div>
+    </div>
+
+
     <!-- ── PAGE HEADER ──────────────────────────────────────────── -->
     <div style="background:var(--fv-bg-header); border-bottom:1px solid var(--fv-border);">
       <div class="w-full px-4 sm:px-6 lg:px-8 py-5">
@@ -22,7 +35,7 @@
           <div>
             <div class="flex items-center gap-2 mb-1">
               <span class="fv-tag">FIXED ASSETS</span>
-              <span class="fv-tag" style="background:rgba(72,196,216,0.08); color:#48C4D8; border-color:rgba(72,196,216,0.2);">
+              <span class="fv-tag" style="background:rgba(72,196,216,0.08); color:var(--zv-cyan, #48C4D8); border-color:rgba(72,196,216,0.2);">
                 PER EMPLOYEE
               </span>
               <span v-if="calcRows.length > 0" class="fv-tag-gold">CALCULATED</span>
@@ -75,7 +88,7 @@
             <!-- Save & Next -->
             <button @click="saveAndNext" :disabled="saving || calculating"
               class="flex items-center gap-2 text-sm font-semibold px-5 py-2 rounded-lg text-white disabled:opacity-50"
-              style="background:linear-gradient(135deg,#0C447C,#1490A8);">
+              style="background:linear-gradient(135deg,#0C447C,var(--zv-teal, #1490A8));">
               <template v-if="!saving">
                 Save &amp; Next
                 <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -100,8 +113,8 @@
       <div v-if="flashMsg"
         class="mx-4 sm:mx-6 lg:mx-8 mt-4 px-4 py-3 rounded-lg text-sm font-medium flex items-center gap-2"
         :style="flashMsg.type === 'success'
-          ? 'background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.3); color:#34d399;'
-          : 'background:rgba(239,68,68,0.08); border:1px solid rgba(239,68,68,0.3); color:#f87171;'">
+          ? 'background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.3); color:var(--zv-green, #34d399);'
+          : 'background:rgba(239,68,68,0.08); border:1px solid rgba(239,68,68,0.3); color:var(--zv-red, #f87171);'">
         {{ flashMsg.text }}
       </div>
     </transition>
@@ -235,7 +248,7 @@
                     type="number" min="0" step="0.01"
                     @input="recalcTotal(row)"
                     class="fv-input rounded-lg px-2 py-1.5 text-sm text-right w-full"
-                    style="color:#48C4D8; font-weight:600;"
+                    style="color:var(--zv-cyan, #48C4D8); font-weight:600;"
                     placeholder="0.00" />
                 </td>
 
@@ -245,7 +258,7 @@
                     type="number" min="1" step="1"
                     @input="recalcTotal(row)"
                     class="fv-input rounded-lg px-2 py-1.5 text-sm text-center w-20 mx-auto block"
-                    style="color:#48C4D8; font-weight:600;" />
+                    style="color:var(--zv-cyan, #48C4D8); font-weight:600;" />
                 </td>
 
                 <!-- Total Cost (read-only computed) -->
@@ -260,7 +273,7 @@
                   <input v-model.number="row.depreciation_years"
                     type="number" min="1" max="50" step="1"
                     class="fv-input rounded-lg px-2 py-1.5 text-sm text-center w-20 mx-auto block"
-                    style="color:#48C4D8; font-weight:600;"
+                    style="color:var(--zv-cyan, #48C4D8); font-weight:600;"
                     placeholder="3" />
                 </td>
 
@@ -312,11 +325,11 @@
             <thead>
               <tr style="background:var(--fv-bg); border-bottom:1px solid var(--fv-border);">
                 <th class="text-left px-4 py-2 font-semibold" style="color:var(--fv-text-muted); min-width:180px;">Asset / Title</th>
-                <th v-for="m in monthLabels" :key="m"
+                <th v-for="mi in openIdx" :key="mi"
                   class="text-right px-2 py-2 font-semibold" style="color:var(--fv-text-muted); min-width:72px;">
-                  {{ m }}
+                    {{ monthLabels[mi] }}
                 </th>
-                <th class="text-right px-4 py-2 font-semibold" style="color:var(--fv-gold); min-width:90px;">Annual</th>
+                <th class="text-right px-4 py-2 font-semibold" style="color:var(--fv-gold); min-width:90px;">{{ lockedMonths.length ? 'Remaining' : 'Annual' }}</th>
               </tr>
             </thead>
             <tbody>
@@ -329,24 +342,24 @@
                   </div>
                   <div class="text-xs" style="color:var(--fv-blue);">Depreciation</div>
                 </td>
-                <td v-for="(v, mi) in c.dep" :key="mi"
+                <td v-for="mi in openIdx" :key="mi"
                   class="px-2 py-2 text-right" style="color:var(--fv-text-primary);">
-                  {{ v > 0 ? fmt(v) : '—' }}
+                  {{ c.dep[mi] > 0 ? fmt(c.dep[mi]) : '—' }}
                 </td>
                 <td class="px-4 py-2 text-right font-semibold" style="color:var(--fv-gold);">
-                  {{ fmt(c.total_depreciation) }}
+                  {{ fmt(sumOpen(c.dep)) }}
                 </td>
               </tr>
 
               <!-- Grand total depreciation -->
               <tr style="background:var(--fv-bg-modal); border-top:2px solid var(--fv-gold-border);">
                 <td class="px-4 py-3 text-xs font-bold" style="color:var(--fv-gold);">TOTAL DEPRECIATION</td>
-                <td v-for="(v, mi) in totalDepByMonth" :key="mi"
+                <td v-for="mi in openIdx" :key="mi"
                   class="px-2 py-3 text-right text-xs font-semibold" style="color:var(--fv-gold);">
-                  {{ v > 0 ? fmt(v) : '—' }}
+                  {{ totalDepByMonth[mi] > 0 ? fmt(totalDepByMonth[mi]) : '—' }}
                 </td>
                 <td class="px-4 py-3 text-right text-xs font-bold" style="color:var(--fv-gold);">
-                  {{ fmt(grandTotalDep) }}
+                  {{ fmt(sumOpen(totalDepByMonth)) }}
                 </td>
               </tr>
             </tbody>
@@ -360,12 +373,13 @@
 </template>
 
 <script setup>
-import { ref, computed } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { Head, Link, router } from '@inertiajs/vue3'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
 import PlanNav from '@/Components/Study/PlanNav.vue'
 
 const props = defineProps({
+  lockedMonths:  { type: Array,  default: () => [] },
   company:       { type: Object, required: true },
   plan:          { type: Object, required: true },
   assetSettings: { type: Array,  default: () => [] },
@@ -402,6 +416,8 @@ function hydrateRow(r = {}) {
 
 const rows     = ref(props.savedRows.map(hydrateRow))
 const calcRows = ref([...props.calcRows])
+// After Calculate the page reloads calcRows from the server - keep the table in step with it
+watch(() => props.calcRows, (v) => { calcRows.value = [...(v || [])] })
 
 // ── Department / Title filtering ──────────────────────────────
 function titlesForDept(deptId) {
@@ -452,6 +468,11 @@ const totalDepByMonth = computed(() => {
   return totals
 })
 const grandTotalDep = computed(() => totalDepByMonth.value.reduce((s, v) => s + v, 0))
+
+// Closed months of a Modified plan are not shown: only the open months get a column,
+// and the totals add up the open months only.
+const openIdx = computed(() => monthLabels.map((_, i) => i).filter(i => !props.lockedMonths.includes(i)))
+const sumOpen = (arr) => (arr || []).reduce((s, v, i) => (props.lockedMonths.includes(i) ? s : s + (Number(v) || 0)), 0)
 
 // ── Formatting ────────────────────────────────────────────────
 function fmt(v) {
@@ -552,3 +573,7 @@ async function saveAndNext() {
   finally { saving.value = false }
 }
 </script>
+
+<style scoped>
+.fv-locked-col { opacity: 0.45; background: rgba(148,163,184,0.08); }
+</style>

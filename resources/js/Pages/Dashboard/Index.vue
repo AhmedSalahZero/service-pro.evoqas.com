@@ -1,7 +1,7 @@
 <template>
   <Head title="Dashboard — ZAVERO Service Pro" />
   <AuthenticatedLayout>
-    <div class="fv-bg min-h-screen">
+    <div class="fv-bg zd-page min-h-screen">
 
       <!-- ══ PAGE HEADER ══════════════════════════════════════════════════════ -->
       <div class="fv-header-bg border-b fv-border sticky top-0 z-40">
@@ -439,6 +439,7 @@ const months = [
 
 function applyPicker() {
   router.get(route('dashboard'), {
+    ...(props.currentCompany?.id ? { company_id: props.currentCompany.id } : {}),
     year:  pickerYear.value,
     month: pickerMonth.value,
   }, {
@@ -763,4 +764,87 @@ function barH(val, monthly, abs = false) {
 
 .mt-4 { margin-top: 1rem; }
 .text-right { text-align: right; }
+
+/* ═══════════════════════════════════════════════════════════════════
+   LIGHT THEME — FinVero look (page content only).
+   The dark theme above is untouched. Top bar and left menu stay dark blue.
+═══════════════════════════════════════════════════════════════════ */
+[data-theme="light"] .zd-page {
+  --fv-bg:#F3F5F9; --fv-bg-header:#FFFFFF; --fv-bg-card:#FFFFFF; --fv-bg-hover:#F7F9FC;
+  --fv-border:#E3E8F0; --fv-border-focus:#2158D6;
+  --fv-text-primary:#101B2E; --fv-text-muted:#556178;
+  --fv-blue:#2158D6; --fv-blue-dim:rgba(33,88,214,0.08); --fv-blue-border:rgba(33,88,214,0.22);
+  --fv-gold:#B7791F; --fv-gold-dim:rgba(235,162,26,0.12); --fv-gold-border:rgba(235,162,26,0.35);
+  background-color:#F3F5F9;
+}
+[data-theme="light"] .zd-page .fv-header-bg { box-shadow:0 1px 0 #E3E8F0, 0 2px 10px rgba(16,40,100,.05); }
+[data-theme="light"] .zd-page .fv-breadcrumb { color:#B7791F; }
+[data-theme="light"] .zd-page .fv-picker-select option { background:#fff; color:#101B2E; }
+[data-theme="light"] .zd-page .fv-picker-select { box-shadow:0 1px 2px rgba(16,40,100,.06); }
+[data-theme="light"] .zd-page .fv-period-dot { background:#168A4A; box-shadow:0 0 6px rgba(22,138,74,.5); }
+[data-theme="light"] .zd-page .fv-tab-active { color:#2158D6 !important; border-bottom-color:#2158D6 !important; }
+[data-theme="light"] .zd-page .fv-action-link:hover { color:#2158D6; background:rgba(33,88,214,.14); }
+
+/* KPI cards — white, 4px coloured top bar, soft shadow */
+[data-theme="light"] .zd-page .fv-perf-card {
+  border:1px solid rgba(16,40,100,.10); border-radius:16px;
+  box-shadow:0 2px 10px rgba(16,40,100,.06);
+}
+[data-theme="light"] .zd-page .fv-perf-card:hover { border-color:rgba(33,88,214,.35); }
+[data-theme="light"] .zd-page .fv-perf-card::before { height:4px; }
+[data-theme="light"] .zd-page .fv-perf-teal { background:linear-gradient(180deg, rgba(37,99,235,.07), #fff 55%); }
+[data-theme="light"] .zd-page .fv-perf-cyan { background:linear-gradient(180deg, rgba(8,145,178,.07), #fff 55%); }
+[data-theme="light"] .zd-page .fv-perf-gold { background:linear-gradient(180deg, rgba(245,158,11,.09), #fff 55%); }
+[data-theme="light"] .zd-page .fv-perf-navy { background:linear-gradient(180deg, rgba(124,58,237,.07), #fff 55%); }
+[data-theme="light"] .zd-page .fv-perf-teal::before { background:#2563EB; }
+[data-theme="light"] .zd-page .fv-perf-cyan::before { background:#0891B2; }
+[data-theme="light"] .zd-page .fv-perf-gold::before { background:#F59E0B; }
+[data-theme="light"] .zd-page .fv-perf-navy::before { background:#7C3AED; }
+[data-theme="light"] .zd-page .fv-perf-icon-teal { background:rgba(37,99,235,.10);  border-color:rgba(37,99,235,.25); }
+[data-theme="light"] .zd-page .fv-perf-icon-cyan { background:rgba(8,145,178,.10);  border-color:rgba(8,145,178,.25); }
+[data-theme="light"] .zd-page .fv-perf-icon-gold { background:rgba(245,158,11,.14); border-color:rgba(245,158,11,.35); }
+[data-theme="light"] .zd-page .fv-perf-icon-navy { background:rgba(124,58,237,.10); border-color:rgba(124,58,237,.25); }
+[data-theme="light"] .zd-page .fv-no-data { color:#8A94A8; }
+
+/* Numbers and badges — darker accent text so they read on white */
+[data-theme="light"] .zd-page .fv-val-teal  { color:#2158D6; }
+[data-theme="light"] .zd-page .fv-val-cyan  { color:#0891B2; }
+[data-theme="light"] .zd-page .fv-val-gold  { color:#B7791F; }
+[data-theme="light"] .zd-page .fv-val-green { color:#168A4A; }
+[data-theme="light"] .zd-page .fv-val-red   { color:#D6383F; }
+[data-theme="light"] .zd-page .fv-mom-pos   { background:rgba(22,138,74,.12); color:#168A4A; }
+[data-theme="light"] .zd-page .fv-mom-neg   { background:rgba(214,56,63,.12); color:#D6383F; }
+[data-theme="light"] .zd-page .fv-mom-neutral { background:#EEF2F7; color:#556178; }
+[data-theme="light"] .zd-page .fv-bar-teal  { background:rgba(37,99,235,.60); }
+[data-theme="light"] .zd-page .fv-bar-cyan  { background:rgba(8,145,178,.60); }
+[data-theme="light"] .zd-page .fv-bar-gold  { background:rgba(245,158,11,.70); }
+[data-theme="light"] .zd-page .fv-bar-green { background:rgba(22,138,74,.65); }
+[data-theme="light"] .zd-page .fv-bar-red   { background:rgba(214,56,63,.65); }
+
+/* Annual plan tab */
+[data-theme="light"] .zd-page .fv-plan-section-head { border-radius:16px; box-shadow:0 2px 10px rgba(16,40,100,.06); border-top:4px solid #2158D6; }
+[data-theme="light"] .zd-page .fv-var-table-wrap { border-radius:16px; box-shadow:0 2px 10px rgba(16,40,100,.06); border-color:#E3E8F0; }
+[data-theme="light"] .zd-page .fv-var-colheads { background-color:#F7F9FC; border-bottom:1px solid #CED6E2; }
+[data-theme="light"] .zd-page .fv-var-row { border-bottom:1px solid #EEF2F7; }
+[data-theme="light"] .zd-page .fv-var-row-bold { border-left-color:#2158D6; background-color:#F7F9FC; }
+[data-theme="light"] .zd-page .fv-study-dot { background:#168A4A; box-shadow:0 0 6px rgba(22,138,74,.5); }
+[data-theme="light"] .zd-page .fv-tag { color:#2158D6; }
+[data-theme="light"] .zd-page .fv-tag-gold { color:#B7791F; }
+[data-theme="light"] .zd-page .fv-text-warn { color:#D6383F; }
+[data-theme="light"] .zd-page .fv-dot-teal { background:#2563EB; }
+[data-theme="light"] .zd-page .fv-dot-cyan { background:#0891B2; }
+[data-theme="light"] .zd-page .fv-dot-navy { background:#7C3AED; }
+[data-theme="light"] .zd-page .fv-dot-gold { background:#F59E0B; }
+[data-theme="light"] .zd-page .fv-num-budget { color:#2158D6; }
+[data-theme="light"] .zd-page .fv-pill-pos { background:rgba(22,138,74,.10); color:#168A4A; border-color:rgba(22,138,74,.30); }
+[data-theme="light"] .zd-page .fv-pill-neg { background:rgba(214,56,63,.10); color:#D6383F; border-color:rgba(214,56,63,.30); }
+[data-theme="light"] .zd-page .fv-chip-ontrack { background:rgba(22,138,74,.10); color:#168A4A; }
+[data-theme="light"] .zd-page .fv-chip-behind  { background:rgba(214,56,63,.10); color:#D6383F; }
+[data-theme="light"] .zd-page .fv-chip-nodata  { background:#EEF2F7; color:#556178; }
+[data-theme="light"] .zd-page .fv-btn-secondary { box-shadow:0 1px 2px rgba(16,40,100,.06); }
+[data-theme="light"] .zd-page .fv-btn-secondary:hover { color:#2158D6; }
+[data-theme="light"] .zd-page .fv-btn-primary { color:#fff; background-color:#2158D6; border-color:#2158D6; }
+[data-theme="light"] .zd-page .fv-btn-primary:hover { background-color:#0E2350; border-color:#0E2350; }
+[data-theme="light"] .zd-page .fv-empty-panel { border-color:#CED6E2; border-radius:16px; }
+[data-theme="light"] .zd-page .fv-empty-panel-sub { color:#556178; }
 </style>

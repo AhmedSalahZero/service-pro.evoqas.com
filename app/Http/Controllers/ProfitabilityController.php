@@ -157,7 +157,7 @@ class ProfitabilityController extends Controller
 
         // ── 4. Manual inputs for this date range ──
         // We aggregate all manual inputs whose periods fall within the date range
-        $manuals = $this->aggregateManualInputs($cid, $from, $to);
+        $manuals = $this->aggregateManualInputs($cid, $from, $to, $periodType);
 
         // D&A / Interest / Tax: use mapped expense data + manual inputs
         $da       = $byLine['da']       + $manuals['da'];
@@ -340,19 +340,24 @@ class ProfitabilityController extends Controller
     // PRIVATE: Aggregate manual inputs within a date range
     // ─────────────────────────────────────────────────────────────────────────
 
-    private function aggregateManualInputs($cid, $from, $to): array
+    private function aggregateManualInputs($cid, $from, $to, string $periodType = 'month'): array
     {
-        // Get all manual inputs for this company and sum them
-        // We use 'month' period type to match against the date range
+        // Manual D&A / Interest / Tax typed on the dashboard for the chosen period type.
+        // A period counts when it overlaps the selected date range (the same periods the trend table shows).
+        // Labels look like "2026-Jan", "2026-Q1", "2026-H1" or "2026" (see getPeriodExpressions).
         $result = ['da' => 0, 'interest' => 0, 'tax' => 0];
 
         $rows = ProfitabilityManualInput::where('company_id', $cid)
-            ->where('period_type', 'month')->get();
+            ->where('period_type', $periodType)->get();
+
+        $rangeFrom = \Carbon\Carbon::parse($from)->startOfDay();
+        $rangeTo   = \Carbon\Carbon::parse($to)->endOfDay();
 
         foreach ($rows as $row) {
-            // Convert YYYY-MM label to a date for range comparison
-            $periodDate = $row->period_label . '-01';
-            if ($periodDate >= $from && $periodDate <= $to) {
+            $bounds = $this->periodBounds($periodType, (string) $row->period_label);
+            if ($bounds === null) continue;
+            [$start, $end] = $bounds;
+            if ($start->lte($rangeTo) && $end->gte($rangeFrom)) {
                 $result['da']       += (float) $row->da_amount;
                 $result['interest'] += (float) $row->interest_amount;
                 $result['tax']      += (float) $row->tax_amount;
@@ -360,6 +365,35 @@ class ProfitabilityController extends Controller
         }
 
         return $result;
+    }
+
+    /** First and last day of a period label, or null when the label is not understood. */
+    private function periodBounds(string $type, string $label): ?array
+    {
+        try {
+            switch ($type) {
+                case 'month':
+                    $start = preg_match('/^\d{4}-\d{2}$/', $label)
+                        ? \Carbon\Carbon::createFromFormat('!Y-m', $label)
+                        : \Carbon\Carbon::createFromFormat('!Y-M', $label);
+                    return [$start->copy()->startOfMonth(), $start->copy()->endOfMonth()];
+                case 'quarter':
+                    if (!preg_match('/^(\d{4})-Q([1-4])$/', $label, $m)) return null;
+                    $start = \Carbon\Carbon::create((int) $m[1], ((int) $m[2] - 1) * 3 + 1, 1)->startOfDay();
+                    return [$start, $start->copy()->addMonthsNoOverflow(2)->endOfMonth()];
+                case 'semi':
+                    if (!preg_match('/^(\d{4})-H([12])$/', $label, $m)) return null;
+                    $start = \Carbon\Carbon::create((int) $m[1], $m[2] === '1' ? 1 : 7, 1)->startOfDay();
+                    return [$start, $start->copy()->addMonthsNoOverflow(5)->endOfMonth()];
+                case 'year':
+                    if (!preg_match('/^\d{4}$/', $label)) return null;
+                    $start = \Carbon\Carbon::create((int) $label, 1, 1)->startOfDay();
+                    return [$start, $start->copy()->endOfYear()];
+            }
+        } catch (\Throwable $e) {
+            return null;
+        }
+        return null;
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -545,7 +579,7 @@ class ProfitabilityController extends Controller
             'company_id' => $company->id,
             'date_from'            => $request->date_from,
             'date_to'              => $request->date_to,
-            'note'                 => $request->note,
+            'note'                 => \App\Support\HtmlSanitizer::clean($request->note),
             'created_by'           => Auth::id(),
             'created_at'           => now(),
             'updated_at'           => now(),
@@ -580,7 +614,7 @@ class ProfitabilityController extends Controller
         $request->validate(['note' => ['required', 'string', 'max:50000']]);
         DB::table('profitability_dashboard_notes')
             ->where('id', $noteId)->where('company_id', $company->id)->where('created_by', Auth::id())
-            ->update(['note' => $request->note, 'updated_at' => now()]);
+            ->update(['note' => \App\Support\HtmlSanitizer::clean($request->note), 'updated_at' => now()]);
         return response()->json(['success' => true]);
     }
 

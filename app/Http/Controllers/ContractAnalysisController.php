@@ -196,6 +196,8 @@ class ContractAnalysisController extends Controller
                 'date_format'      => $u->date_format,
                 'row_count'        => $u->row_count,
                 'status'           => $u->status,
+                'note'             => $u->status === 'done' ? $u->error_message : null,   // e.g. rows skipped
+                'error_message'    => $u->status === 'failed' ? $u->error_message : null,
                 'uploaded_by'      => $u->uploadedBy?->name,
                 'created_at'       => $u->created_at?->format('Y-m-d H:i'),
             ]);
@@ -215,7 +217,33 @@ class ContractAnalysisController extends Controller
             'period_from' => ['required', 'date'],
             'period_to'   => ['required', 'date', 'after_or_equal:period_from'],
             'date_format' => ['required', 'in:DD/MM/YYYY,MM/DD/YYYY,YYYY/MM/DD,DD-MM-YYYY,MM-DD-YYYY,YYYY-MM-DD'],
+            'confirm_replace' => ['nullable', 'boolean'],
         ]);
+
+        // A new upload replaces earlier uploads whose period overlaps it, so re-sending a period
+        // (a retry or a correction) never doubles the contracts. Same rule as Sales and Expenses.
+        $overlapRows = ContractUpload::where('company_id', $companyId)
+            ->where('period_from', '<=', $request->period_to)
+            ->where('period_to',   '>=', $request->period_from)
+            ->get();
+        $overlapping = $overlapRows->pluck('id');
+
+        // Replacing real data is never silent: ask first. (A failed upload has no data, so no question.)
+        $real = $overlapRows->where('status', '!=', 'failed');
+        if ($real->isNotEmpty() && !$request->boolean('confirm_replace')) {
+            return back()->with('replace_warning', $real->map(fn($u) => [
+                'id'          => $u->id,
+                'period_from' => $u->period_from?->format('Y-m-d'),
+                'period_to'   => $u->period_to?->format('Y-m-d'),
+                'row_count'   => (int) $u->row_count,
+                'created_at'  => $u->created_at?->format('Y-m-d H:i'),
+            ])->values()->all());
+        }
+
+        if ($overlapping->isNotEmpty()) {
+            ContractData::where('company_id', $companyId)->whereIn('upload_id', $overlapping)->delete();
+            ContractUpload::whereIn('id', $overlapping)->delete();
+        }
 
         $file     = $request->file('file');
         $stored   = $file->store('contract-uploads', 'local');
@@ -303,9 +331,9 @@ class ContractAnalysisController extends Controller
             'date_from'   => ['required', 'date'],
             'date_to'     => ['required', 'date'],
             'period'      => ['nullable', 'in:monthly,quarterly,semi_annually,annually'],
-            'dimension1'  => ['nullable', 'string'],
-            'dimension2'  => ['nullable', 'string'],
-            'metric'      => ['nullable', 'string'],
+            'dimension1'  => ['nullable', 'string', 'in:' . implode(',', array_keys(self::FIELDS))],
+            'dimension2'  => ['nullable', 'string', 'in:' . implode(',', array_keys(self::FIELDS))],
+            'metric'      => ['nullable', 'string', 'in:' . implode(',', array_keys(self::FIELDS))],
             'top_n'       => ['nullable', 'integer', 'min:1', 'max:500'],
         ]);
 
@@ -332,13 +360,13 @@ class ContractAnalysisController extends Controller
     public function exportReport(Request $request, $companyId)
     {
         $request->validate([
-            'report_type' => ['required', 'string'],
+            'report_type' => ['required', 'string', 'in:single_dimension,matrix,ranking,customer_nature,period_comparison,trend,two_factors_trend'],
             'date_from'   => ['required', 'date'],
             'date_to'     => ['required', 'date'],
             'period'      => ['nullable', 'in:monthly,quarterly,semi_annually,annually'],
-            'dimension1'  => ['nullable', 'string'],
-            'dimension2'  => ['nullable', 'string'],
-            'metric'      => ['nullable', 'string'],
+            'dimension1'  => ['nullable', 'string', 'in:' . implode(',', array_keys(self::FIELDS))],
+            'dimension2'  => ['nullable', 'string', 'in:' . implode(',', array_keys(self::FIELDS))],
+            'metric'      => ['nullable', 'string', 'in:' . implode(',', array_keys(self::FIELDS))],
             'top_n'       => ['nullable', 'integer', 'min:1', 'max:500'],
         ]);
 

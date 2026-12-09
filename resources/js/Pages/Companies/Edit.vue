@@ -5,7 +5,7 @@
 
       <!-- ══ PAGE HEADER ══════════════════════════════════════════════════════ -->
       <div class="fv-header-bg border-b fv-border">
-        <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
+        <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
           <div class="flex items-center gap-4">
 
             <Link :href="route('companies.show', company.id)" class="fv-back-btn">
@@ -26,7 +26,7 @@
       </div>
 
       <!-- ══ FORM ══════════════════════════════════════════════════════════════ -->
-      <div class="max-w-3xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+      <div class="max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
         <CompanyForm
           :form="form"
           :errors="form.errors"
@@ -69,7 +69,8 @@ const form = useForm({
   tax_type:            props.company.tax_type           ?? '',
   // Financial
   currency:            props.company.currency           ?? 'EGP',
-  fiscal_year_start:   props.company.fiscal_year_start  ?? null,
+  // the database keeps '01'..'12' as text; the month list uses numbers 1..12
+  fiscal_year_start:   props.company.fiscal_year_start ? Number(props.company.fiscal_year_start) : null,
   registration_number: props.company.registration_number ?? '',
   tax_id:              props.company.tax_id             ?? '',
   // Modules
@@ -107,6 +108,6 @@ function submit() {
 }
 .fv-back-btn:hover {
   border-color: var(--fv-border-focus, #1490A8);
-  color: #48C4D8;
+  color: var(--zv-cyan, #48C4D8);
 }
 </style>

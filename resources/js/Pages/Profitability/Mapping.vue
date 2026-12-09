@@ -41,9 +41,9 @@
               <!-- Save -->
               <button @click="saveAll" :disabled="saving"
                 class="flex items-center gap-2 text-sm font-semibold px-6 py-2.5 rounded-xl transition-all disabled:opacity-50"
-                style="background: #10b981; color: #fff;"
+                style="background: var(--zv-green, #10b981); color: #fff;"
                 onmouseover="this.style.background='#0f9c6f'"
-                onmouseout="this.style.background='#10b981'">
+                onmouseout="this.style.background='var(--zv-green, #10b981)'">
                 <svg v-if="saving" class="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
                   <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
                   <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
@@ -86,7 +86,7 @@
           </div>
           <div class="mt-5 text-xs leading-relaxed" style="color: var(--fv-text-muted);">
             <strong style="color: var(--fv-text-primary);">Formula:</strong>
-            Revenue − COGS = <span style="color: #10b981;">Gross Profit</span> →
+            Revenue − COGS = <span style="color: var(--zv-green, #10b981);">Gross Profit</span> →
             − OpEx − Other = <span style="color: var(--fv-blue);">EBITDA</span> →
             − D&amp;A = <span style="color: #8b5cf6;">EBIT</span> →
             − Interest = <span style="color: #f59e0b;">EBT</span> →
@@ -147,9 +147,9 @@
         <div class="flex justify-end pt-2">
           <button @click="saveAll" :disabled="saving"
             class="flex items-center gap-2 text-sm font-semibold px-8 py-3 rounded-2xl transition-all disabled:opacity-50"
-            style="background: #10b981; color: #fff;"
+            style="background: var(--zv-green, #10b981); color: #fff;"
             onmouseover="this.style.background='#0f9c6f'"
-            onmouseout="this.style.background='#10b981'">
+            onmouseout="this.style.background='var(--zv-green, #10b981)'">
             <svg v-if="saving" class="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
               <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/>
               <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8z"/>
@@ -201,7 +201,7 @@ const LINE_COLORS = {
 const LINE_SHORT = {
   cogs:     'COGS',
   opex:     'OpEx',
-  da:       'D&amp;A',
+  da:       'D&A',
   interest: 'Interest',
   tax:      'Tax',
   other:    'Other',

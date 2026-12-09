@@ -303,7 +303,7 @@ function doDelete() {
 .fv-breadcrumb { color: var(--fv-gold, #BA7517); }
 
 /* Accent */
-.fv-accent-teal { color: #48C4D8; }
+.fv-accent-teal { color: var(--zv-cyan, #48C4D8); }
 
 /* New Company button */
 .fv-btn-primary-link {
@@ -324,12 +324,12 @@ function doDelete() {
 .fv-flash-success {
   background: rgba(16,185,129,0.08);
   border: 1px solid rgba(16,185,129,0.25);
-  color: #34d399;
+  color: var(--zv-green, #34d399);
 }
 .fv-flash-error {
   background: rgba(239,68,68,0.08);
   border: 1px solid rgba(239,68,68,0.25);
-  color: #f87171;
+  color: var(--zv-red, #f87171);
 }
 
 /* Input extras */
@@ -347,7 +347,7 @@ function doDelete() {
   border: 1px solid var(--fv-blue-border);
   border-radius: 1rem;
   display: flex; align-items: center; justify-content: center;
-  color: #48C4D8;
+  color: var(--zv-cyan, #48C4D8);
 }
 
 /* Module mini progress bar */
@@ -357,7 +357,7 @@ function doDelete() {
 }
 .fv-module-mini-fill {
   height: 100%;
-  background: linear-gradient(90deg, var(--fv-blue, #1490A8), #48C4D8);
+  background: linear-gradient(90deg, var(--fv-blue, #1490A8), var(--zv-cyan, #48C4D8));
   border-radius: 9999px; transition: width 0.3s ease;
 }
 
@@ -365,7 +365,7 @@ function doDelete() {
 .fv-btn-danger {
   background-color: rgba(239,68,68,0.12);
   border: 1px solid rgba(239,68,68,0.3);
-  color: #f87171; font-weight: 600; cursor: pointer;
+  color: var(--zv-red, #f87171); font-weight: 600; cursor: pointer;
   transition: all 0.15s ease;
 }
 .fv-btn-danger:hover { background-color: rgba(239,68,68,0.2); }

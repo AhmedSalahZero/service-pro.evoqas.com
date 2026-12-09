@@ -60,8 +60,10 @@ class ProcessContractUpload implements ShouldQueue
             Excel::import($importer, storage_path('app/private/' . $upload->stored_filename));
 
             $upload->update([
-                'row_count' => $importer->getRowCount(),
-                'status'    => 'done',
+                'row_count'     => $importer->getRowCount(),
+                'status'        => 'done',
+                // A finished upload may still carry a note about rows that were left out.
+                'error_message' => $importer->skippedSummary(),
             ]);
 
         } catch (\Exception $e) {

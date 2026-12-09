@@ -167,11 +167,11 @@ class ContractDashboardController extends Controller
 
         // Last 3 months
         $last3To   = $to->copy()->endOfMonth();
-        $last3From = $to->copy()->subMonths(2)->startOfMonth();
+        $last3From = $to->copy()->subMonthsNoOverflow(2)->startOfMonth();
         if ($last3From->lt($from)) $last3From = $from->copy();
 
         $prior3To   = $last3From->copy()->subDay()->endOfMonth();
-        $prior3From = $prior3To->copy()->subMonths(2)->startOfMonth();
+        $prior3From = $prior3To->copy()->subMonthsNoOverflow(2)->startOfMonth();
         if ($prior3From->lt($from)) $prior3From = $from->copy();
 
         $last3Value  = ContractData::where('company_id', $companyId)
@@ -193,7 +193,7 @@ class ContractDashboardController extends Controller
         $ytd       = ContractData::where('company_id', $companyId)
             ->whereBetween('contract_start_date', [$ytdFrom, $ytdTo])
             ->sum('value_main_currency');
-        $ytdMonths  = max(1, Carbon::parse($ytdFrom)->diffInMonths(Carbon::parse($ytdTo)) + 1);
+        $ytdMonths  = max(1, (int) Carbon::parse($ytdFrom)->startOfMonth()->diffInMonths(Carbon::parse($ytdTo)->startOfMonth(), true) + 1);
         $avgMonthly = $ytd / $ytdMonths;
 
         // Active customers in period
@@ -407,7 +407,7 @@ class ContractDashboardController extends Controller
     public function takeaway(Request $request, $companyId)
     {
         $request->validate([
-            'field'          => ['required', 'string'],
+            'field'          => ['required', 'string', 'in:' . implode(',', array_keys(self::FIELDS))],
             'date_from'      => ['required', 'date'],
             'date_to'        => ['required', 'date'],
             'selected_value' => ['nullable', 'string'],
@@ -608,7 +608,7 @@ class ContractDashboardController extends Controller
                 'created_by' => Auth::id(),
             ],
             [
-                'note'       => $request->note,
+                'note'       => \App\Support\HtmlSanitizer::clean($request->note),
                 'updated_at' => now(),
                 'created_at' => now(),
             ]
@@ -656,7 +656,7 @@ class ContractDashboardController extends Controller
             ->where('id', $noteId)
             ->where('company_id', $companyId)
             ->where('created_by', Auth::id())
-            ->update(['note' => $request->note, 'updated_at' => now()]);
+            ->update(['note' => \App\Support\HtmlSanitizer::clean($request->note), 'updated_at' => now()]);
 
         return response()->json(['success' => true]);
     }

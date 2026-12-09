@@ -44,7 +44,7 @@
             </label>
             <input type="date" v-model="filterFrom"
               class="fv-input rounded-lg px-3 py-2 text-sm"
-              style="color: #48C4D8; font-weight: 600; min-width: 160px;" />
+              style="color: var(--zv-cyan, #48C4D8); font-weight: 600; min-width: 160px;" />
           </div>
 
           <div class="flex flex-col gap-1">
@@ -53,7 +53,7 @@
             </label>
             <input type="date" v-model="filterTo"
               class="fv-input rounded-lg px-3 py-2 text-sm"
-              style="color: #48C4D8; font-weight: 600; min-width: 160px;" />
+              style="color: var(--zv-cyan, #48C4D8); font-weight: 600; min-width: 160px;" />
           </div>
 
           <button @click="applyFilters"
@@ -67,11 +67,11 @@
           <div class="ml-auto flex items-center gap-2 flex-wrap">
             <span v-if="pendingCount > 0"
               class="text-xs font-semibold px-3 py-1.5 rounded-full"
-              style="background: rgba(251,191,36,0.12); color: #FBBF24; border: 1px solid rgba(251,191,36,0.25);">
+              style="background: rgba(251,191,36,0.12); color: var(--zv-amber, #FBBF24); border: 1px solid rgba(251,191,36,0.25);">
               {{ pendingCount }} unsaved change{{ pendingCount !== 1 ? 's' : '' }}
             </span>
             <span class="text-xs font-semibold px-3 py-1.5 rounded-full"
-              style="background: var(--fv-blue-dim); color: #48C4D8; border: 1px solid var(--fv-blue-border);">
+              style="background: var(--fv-blue-dim); color: var(--zv-cyan, #48C4D8); border: 1px solid var(--fv-blue-border);">
               {{ totalCount.toLocaleString() }} contracts in period
             </span>
           </div>
@@ -83,7 +83,7 @@
         <Transition name="fade">
           <div v-if="savedMsg"
             class="px-4 py-2.5 rounded-lg text-sm flex items-center gap-2"
-            style="background: rgba(16,185,129,0.08); border: 1px solid rgba(16,185,129,0.25); color: #34d399;">
+            style="background: rgba(16,185,129,0.08); border: 1px solid rgba(16,185,129,0.25); color: var(--zv-green, #34d399);">
             <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
             </svg>
@@ -93,7 +93,7 @@
         <Transition name="fade">
           <div v-if="errorMsg"
             class="px-4 py-2.5 rounded-lg text-sm flex items-center gap-2"
-            style="background: rgba(239,68,68,0.08); border: 1px solid rgba(239,68,68,0.25); color: #f87171;">
+            style="background: rgba(239,68,68,0.08); border: 1px solid rgba(239,68,68,0.25); color: var(--zv-red, #f87171);">
             <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                 d="M12 9v2m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
@@ -189,7 +189,7 @@
                       @click="saveRow(row.id)"
                       :disabled="saving[row.id]"
                       class="px-2.5 py-1 rounded text-xs font-semibold transition-all"
-                      style="background: rgba(16,185,129,0.15); color: #34d399; border: 1px solid rgba(16,185,129,0.3);"
+                      style="background: rgba(16,185,129,0.15); color: var(--zv-green, #34d399); border: 1px solid rgba(16,185,129,0.3);"
                       onmouseover="this.style.background='rgba(16,185,129,0.25)'"
                       onmouseout="this.style.background='rgba(16,185,129,0.15)'">
                       {{ saving[row.id] ? '...' : 'Save' }}

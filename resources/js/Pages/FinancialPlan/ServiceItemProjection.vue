@@ -77,8 +77,8 @@
       <div v-if="flashMsg" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-4">
         <div class="px-4 py-3 rounded-xl text-sm font-medium flex items-center gap-2"
           :style="flashMsg.type === 'success'
-            ? 'background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.25); color:#34d399;'
-            : 'background:rgba(248,113,113,0.08); border:1px solid rgba(248,113,113,0.25); color:#f87171;'">
+            ? 'background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.25); color:var(--zv-green, #34d399);'
+            : 'background:rgba(248,113,113,0.08); border:1px solid rgba(248,113,113,0.25); color:var(--zv-red, #f87171);'">
           <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path v-if="flashMsg.type==='success'" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
             <path v-else stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -170,7 +170,7 @@
                 <div>
                   <label class="fv-label">Total Annual Revenue</label>
                   <div class="rounded-xl px-3 py-2 text-sm font-bold text-center"
-                    style="background:rgba(20,144,168,0.08); border:1px solid rgba(20,144,168,0.2); color:#48C4D8;">
+                    style="background:rgba(20,144,168,0.08); border:1px solid rgba(20,144,168,0.2); color:var(--zv-cyan, #48C4D8);">
                     {{ fmt(annualRevenue) }}
                   </div>
                 </div>
@@ -184,7 +184,7 @@
                   </p>
                   <button @click="resetDeliveryGrid"
                     class="text-xs px-3 py-1 rounded-lg transition-colors"
-                    style="background:var(--fv-blue-dim); border:1px solid var(--fv-blue-border); color:#48C4D8;">
+                    style="background:var(--fv-blue-dim); border:1px solid var(--fv-blue-border); color:var(--zv-cyan, #48C4D8);">
                     ↺ Reset Grid
                   </button>
                 </div>
@@ -241,15 +241,15 @@
 
                       <!-- Revenue row -->
                       <tr style="background:rgba(20,144,168,0.08); border-top:1px solid rgba(20,144,168,0.2);">
-                        <td class="grid-td text-xs font-bold" style="color:#48C4D8;">
+                        <td class="grid-td text-xs font-bold" style="color:var(--zv-cyan, #48C4D8);">
                           Revenue
                           <span class="text-xs font-normal fv-text-muted ml-1">(Qty × Price)</span>
                         </td>
                         <td v-for="(lbl, mi) in monthLabels" :key="mi"
-                          class="grid-td text-center font-bold" style="color:#48C4D8;">
+                          class="grid-td text-center font-bold" style="color:var(--zv-cyan, #48C4D8);">
                           {{ fmt(form.monthly_revenue[mi]) }}
                         </td>
-                        <td class="grid-td text-right font-bold" style="color:#48C4D8;">
+                        <td class="grid-td text-right font-bold" style="color:var(--zv-cyan, #48C4D8);">
                           {{ fmt(annualRevenue) }}
                         </td>
                       </tr>
@@ -258,10 +258,10 @@
                       <tr v-if="form.vat_pct > 0" style="background:rgba(17,34,64,0.3);">
                         <td class="grid-td text-xs fv-text-muted">VAT {{ form.vat_pct }}%</td>
                         <td v-for="(lbl, mi) in monthLabels" :key="mi"
-                          class="grid-td text-center text-xs font-semibold" style="color:#48C4D8;">
+                          class="grid-td text-center text-xs font-semibold" style="color:var(--zv-cyan, #48C4D8);">
                           {{ fmt(form.monthly_revenue[mi] * form.vat_pct / 100) }}
                         </td>
-                        <td class="grid-td text-right text-xs font-bold" style="color:#48C4D8;">
+                        <td class="grid-td text-right text-xs font-bold" style="color:var(--zv-cyan, #48C4D8);">
                           {{ fmt(annualRevenue * form.vat_pct / 100) }}
                         </td>
                       </tr>
@@ -270,10 +270,10 @@
                       <tr v-if="form.withholding_pct > 0" style="background:rgba(17,34,64,0.3);">
                         <td class="grid-td text-xs fv-text-muted">WHT {{ form.withholding_pct }}%</td>
                         <td v-for="(lbl, mi) in monthLabels" :key="mi"
-                          class="grid-td text-center text-xs font-semibold" style="color:#86efac;">
+                          class="grid-td text-center text-xs font-semibold" style="color:var(--zv-pct, #86efac);">
                           {{ fmt(form.monthly_revenue[mi] * form.withholding_pct / 100) }}
                         </td>
-                        <td class="grid-td text-right text-xs font-bold" style="color:#86efac;">
+                        <td class="grid-td text-right text-xs font-bold" style="color:var(--zv-pct, #86efac);">
                           {{ fmt(annualRevenue * form.withholding_pct / 100) }}
                         </td>
                       </tr>
@@ -293,7 +293,7 @@
                     <p class="text-xs fv-text-muted mt-0.5">How revenue from this service is collected</p>
                   </div>
                   <span class="text-xs font-semibold px-3 py-1 rounded-full"
-                    style="background:var(--fv-blue-dim); border:1px solid var(--fv-blue-border); color:#48C4D8;">
+                    style="background:var(--fv-blue-dim); border:1px solid var(--fv-blue-border); color:var(--zv-cyan, #48C4D8);">
                     {{ collectionTermLabel(form.collection_terms) }}
                   </span>
                 </div>
@@ -333,7 +333,7 @@
                       <button v-if="form.collection_terms.tranches.length > 1"
                         @click="form.collection_terms.tranches.splice(ti, 1)"
                         class="p-2 fv-text-muted transition-colors"
-                        @mouseenter="e=>e.currentTarget.style.color='#f87171'"
+                        @mouseenter="e=>e.currentTarget.style.color='var(--zv-red, #f87171)'"
                         @mouseleave="e=>e.currentTarget.style.color='var(--fv-text-muted)'">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                           <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
@@ -343,14 +343,14 @@
                   </div>
                   <div class="flex items-center justify-between">
                     <span class="text-xs font-medium"
-                      :style="deliveryTrancheSumValid ? 'color:#34d399;' : 'color:#f97316;'">
+                      :style="deliveryTrancheSumValid ? 'color:var(--zv-green, #34d399);' : 'color:var(--zv-orange, #f97316);'">
                       Sum: {{ deliveryTrancheSum }}%
                       {{ deliveryTrancheSumValid ? '✓' : '— must equal 100%' }}
                     </span>
                     <button v-if="form.collection_terms.tranches.length < 5"
                       @click="form.collection_terms.tranches.push({ pct: 0, days: 30 })"
                       class="text-xs px-3 py-1 rounded-lg transition-colors"
-                      style="background:var(--fv-blue-dim); border:1px solid var(--fv-blue-border); color:#48C4D8;">
+                      style="background:var(--fv-blue-dim); border:1px solid var(--fv-blue-border); color:var(--zv-cyan, #48C4D8);">
                       + Add Tranche
                     </button>
                   </div>
@@ -396,7 +396,7 @@
                 <div>
                   <label class="fv-label">Total Annual Revenue</label>
                   <div class="rounded-xl px-3 py-2 text-sm font-bold text-center"
-                    style="background:rgba(20,144,168,0.08); border:1px solid rgba(20,144,168,0.2); color:#48C4D8;">
+                    style="background:rgba(20,144,168,0.08); border:1px solid rgba(20,144,168,0.2); color:var(--zv-cyan, #48C4D8);">
                     {{ fmt(annualContractRevenue) }}
                   </div>
                 </div>
@@ -410,7 +410,7 @@
                   </p>
                   <button @click="resetContractGrid"
                     class="text-xs px-3 py-1 rounded-lg transition-colors"
-                    style="background:var(--fv-blue-dim); border:1px solid var(--fv-blue-border); color:#48C4D8;">
+                    style="background:var(--fv-blue-dim); border:1px solid var(--fv-blue-border); color:var(--zv-cyan, #48C4D8);">
                     ↺ Reset Grid
                   </button>
                 </div>
@@ -492,8 +492,8 @@
                                 </span>
                                 <span class="text-xs px-2 py-0.5 rounded-full font-semibold"
                                   :style="execRateSumValid(mi)
-                                    ? 'background:rgba(16,185,129,0.1); border:1px solid rgba(16,185,129,0.3); color:#34d399;'
-                                    : 'background:rgba(249,115,22,0.1); border:1px solid rgba(249,115,22,0.3); color:#f97316;'">
+                                    ? 'background:rgba(16,185,129,0.1); border:1px solid rgba(16,185,129,0.3); color:var(--zv-green, #34d399);'
+                                    : 'background:rgba(249,115,22,0.1); border:1px solid rgba(249,115,22,0.3); color:var(--zv-orange, #f97316);'">
                                   Execution rates: {{ execRateSum(mi) }}%
                                   {{ execRateSumValid(mi) ? '✓' : '— must = 100%' }}
                                 </span>
@@ -533,7 +533,7 @@
                               </td>
 
                               <!-- Execution Amount -->
-                              <td class="grid-td text-right font-bold" style="color:#48C4D8;">
+                              <td class="grid-td text-right font-bold" style="color:var(--zv-cyan, #48C4D8);">
                                 {{ fmt(getExecAmount(mi, d - 1)) }}
                               </td>
                             </tr>
@@ -541,14 +541,14 @@
 
                           <!-- Execution Amount label row (read-only summary per signing month) -->
                           <tr style="background:rgba(20,144,168,0.06);">
-                            <td class="grid-td pl-6 text-xs font-semibold" style="color:#48C4D8;">
+                            <td class="grid-td pl-6 text-xs font-semibold" style="color:var(--zv-cyan, #48C4D8);">
                               Execution Amount
                             </td>
                             <td v-for="(lbl2, ci) in monthLabels" :key="ci"
-                              class="grid-td text-center text-xs font-semibold" style="color:#48C4D8;">
+                              class="grid-td text-center text-xs font-semibold" style="color:var(--zv-cyan, #48C4D8);">
                               {{ getExecAmountForCalendarMonth(mi, ci) > 0 ? fmt(getExecAmountForCalendarMonth(mi, ci)) : '—' }}
                             </td>
-                            <td class="grid-td text-right text-xs font-bold" style="color:#48C4D8;">
+                            <td class="grid-td text-right text-xs font-bold" style="color:var(--zv-cyan, #48C4D8);">
                               {{ fmt(totalExecAmountForSigningMonth(mi)) }}
                             </td>
                           </tr>
@@ -558,15 +558,15 @@
 
                       <!-- ── Contracts Revenue summary row ─────── -->
                       <tr style="background:rgba(20,144,168,0.12); border-top:2px solid rgba(20,144,168,0.3);">
-                        <td class="grid-td text-xs font-bold" style="color:#48C4D8;">
+                        <td class="grid-td text-xs font-bold" style="color:var(--zv-cyan, #48C4D8);">
                           Contracts Revenue
                           <span class="text-xs font-normal fv-text-muted ml-1">(all executions)</span>
                         </td>
                         <td v-for="(lbl, mi) in monthLabels" :key="mi"
-                          class="grid-td text-center font-bold" style="color:#48C4D8;">
+                          class="grid-td text-center font-bold" style="color:var(--zv-cyan, #48C4D8);">
                           {{ form.monthly_revenue[mi] > 0 ? fmt(form.monthly_revenue[mi]) : '—' }}
                         </td>
-                        <td class="grid-td text-right font-bold" style="color:#48C4D8;">
+                        <td class="grid-td text-right font-bold" style="color:var(--zv-cyan, #48C4D8);">
                           {{ fmt(annualContractRevenue) }}
                         </td>
                       </tr>
@@ -575,10 +575,10 @@
                       <tr v-if="form.vat_pct > 0" style="background:rgba(17,34,64,0.3);">
                         <td class="grid-td text-xs fv-text-muted">VAT {{ form.vat_pct }}%</td>
                         <td v-for="(lbl, mi) in monthLabels" :key="mi"
-                          class="grid-td text-center text-xs font-semibold" style="color:#48C4D8;">
+                          class="grid-td text-center text-xs font-semibold" style="color:var(--zv-cyan, #48C4D8);">
                           {{ form.monthly_revenue[mi] > 0 ? fmt(form.monthly_revenue[mi] * form.vat_pct / 100) : '—' }}
                         </td>
-                        <td class="grid-td text-right text-xs font-bold" style="color:#48C4D8;">
+                        <td class="grid-td text-right text-xs font-bold" style="color:var(--zv-cyan, #48C4D8);">
                           {{ fmt(annualContractRevenue * form.vat_pct / 100) }}
                         </td>
                       </tr>
@@ -587,10 +587,10 @@
                       <tr v-if="form.withholding_pct > 0" style="background:rgba(17,34,64,0.3);">
                         <td class="grid-td text-xs fv-text-muted">WHT {{ form.withholding_pct }}%</td>
                         <td v-for="(lbl, mi) in monthLabels" :key="mi"
-                          class="grid-td text-center text-xs font-semibold" style="color:#86efac;">
+                          class="grid-td text-center text-xs font-semibold" style="color:var(--zv-pct, #86efac);">
                           {{ form.monthly_revenue[mi] > 0 ? fmt(form.monthly_revenue[mi] * form.withholding_pct / 100) : '—' }}
                         </td>
-                        <td class="grid-td text-right text-xs font-bold" style="color:#86efac;">
+                        <td class="grid-td text-right text-xs font-bold" style="color:var(--zv-pct, #86efac);">
                           {{ fmt(annualContractRevenue * form.withholding_pct / 100) }}
                         </td>
                       </tr>
@@ -612,7 +612,7 @@
                     </p>
                   </div>
                   <span class="text-xs font-semibold px-3 py-1 rounded-full"
-                    style="background:var(--fv-blue-dim); border:1px solid var(--fv-blue-border); color:#48C4D8;">
+                    style="background:var(--fv-blue-dim); border:1px solid var(--fv-blue-border); color:var(--zv-cyan, #48C4D8);">
                     {{ collectionTermLabel(form.collection_terms) }}
                   </span>
                 </div>
@@ -681,7 +681,7 @@
                         <button v-if="form.collection_terms.tranches.length > 1"
                           @click="form.collection_terms.tranches.splice(ti, 1)"
                           class="p-2 fv-text-muted transition-colors"
-                          @mouseenter="e=>e.currentTarget.style.color='#f87171'"
+                          @mouseenter="e=>e.currentTarget.style.color='var(--zv-red, #f87171)'"
                           @mouseleave="e=>e.currentTarget.style.color='var(--fv-text-muted)'">
                           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
@@ -691,7 +691,7 @@
                     </div>
                     <div class="flex items-center justify-between">
                       <span class="text-xs font-medium"
-                        :style="contractTrancheSumValid ? 'color:#34d399;' : 'color:#f97316;'">
+                        :style="contractTrancheSumValid ? 'color:var(--zv-green, #34d399);' : 'color:var(--zv-orange, #f97316);'">
                         Sum: {{ contractTrancheSum }}%
                         {{ contractTrancheSumValid
                           ? '✓'
@@ -700,7 +700,7 @@
                       <button v-if="form.collection_terms.tranches.length < 5"
                         @click="form.collection_terms.tranches.push({ pct: 0, days: 30 })"
                         class="text-xs px-3 py-1 rounded-lg transition-colors"
-                        style="background:var(--fv-blue-dim); border:1px solid var(--fv-blue-border); color:#48C4D8;">
+                        style="background:var(--fv-blue-dim); border:1px solid var(--fv-blue-border); color:var(--zv-cyan, #48C4D8);">
                         + Add Tranche
                       </button>
                     </div>
@@ -1131,7 +1131,7 @@ function fmt(n) {
   border: 1px solid var(--fv-border);
   border-radius: 10px;
   padding: 8px 12px;
-  color: #48C4D8;
+  color: var(--zv-cyan, #48C4D8);
   font-weight: 700;
   font-size: 0.875rem;
   outline: none;
@@ -1146,7 +1146,7 @@ function fmt(n) {
   border: 1px solid var(--fv-border);
   border-radius: 10px;
   padding: 8px 28px 8px 12px;
-  color: #86efac;
+  color: var(--zv-pct, #86efac);
   font-weight: 700;
   font-size: 0.875rem;
   outline: none;
@@ -1161,7 +1161,7 @@ function fmt(n) {
   border: 1px solid var(--fv-border);
   border-radius: 10px;
   padding: 8px 12px;
-  color: #f1f5f9;
+  color: var(--zv-ink, #f1f5f9);
   font-size: 0.875rem;
   outline: none;
   transition: border-color 0.15s;
@@ -1175,7 +1175,7 @@ function fmt(n) {
   top: 50%;
   transform: translateY(-50%);
   font-size: 0.75rem;
-  color: #86efac;
+  color: var(--zv-pct, #86efac);
   pointer-events: none;
 }
 
@@ -1185,7 +1185,7 @@ function fmt(n) {
   top: 50%;
   transform: translateY(-50%);
   font-size: 0.65rem;
-  color: #86efac;
+  color: var(--zv-pct, #86efac);
   pointer-events: none;
 }
 
@@ -1215,7 +1215,7 @@ function fmt(n) {
   padding: 5px 4px;
   background: var(--fv-bg-input);
   border: 1px solid var(--fv-border);
-  color: #48C4D8;
+  color: var(--zv-cyan, #48C4D8);
   outline: none;
   transition: border-color 0.15s;
 }
@@ -1248,11 +1248,11 @@ function fmt(n) {
   padding: 5px 18px 5px 4px;
   background: var(--fv-bg-input);
   border: 1px solid rgba(134,239,172,0.3);
-  color: #86efac;
+  color: var(--zv-pct, #86efac);
   outline: none;
   transition: border-color 0.15s;
 }
-.grid-cell-input-pct:focus { border-color: #86efac; }
+.grid-cell-input-pct:focus { border-color: var(--zv-pct, #86efac); }
 .grid-cell-input-pct::placeholder { color: #475569; font-weight: 400; }
 
 .copy-right-btn {
@@ -1264,7 +1264,7 @@ function fmt(n) {
   font-size: 0.6rem;
   font-weight: 900;
   letter-spacing: 1px;
-  color: #48C4D8;
+  color: var(--zv-cyan, #48C4D8);
   background: var(--fv-bg-card);
   border: 1px solid var(--fv-blue-border);
   border-radius: 4px;

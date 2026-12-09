@@ -8,6 +8,8 @@ use App\Models\CustomerCreditCriteriaSetting;
 use App\Models\CustomerCreditSession;
 use App\Models\CustomerCreditCriterionScore;
 use Illuminate\Http\Request;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 
 class CustomerCreditRatingController extends Controller
@@ -61,17 +63,20 @@ class CustomerCreditRatingController extends Controller
 
         $data = $request->validate([
             'session_name'                    => 'required|string|max:255',
-            'customer_id'                     => 'nullable|exists:customers,id',
+            // ZSP-025: only this company's own customers can be chosen
+            'customer_id'                     => ['nullable', Rule::exists('customers', 'id')->where('company_id', $company->id)],
             'answers'                         => 'required|array',
             'answers.*.criterion_key'         => 'required|string|max:80',
             'answers.*.selected_option_label' => 'nullable|string|max:150',
-            'answers.*.score'                 => 'required|numeric|min:0|max:100',
-            'answers.*.earned'                => 'required|numeric|min:0',
+            // The browser still sends its own points, but the server never relies on them (ZSP-024).
+            'answers.*.score'                 => 'nullable|numeric|min:0|max:100',
+            'answers.*.earned'                => 'nullable|numeric|min:0',
         ]);
 
-        // Compute overall score = sum of earned values
-        $overallScore = collect($data['answers'])->sum('earned');
-        $overallScore = round(min(100, $overallScore), 2);
+        // ZSP-024: score every answer from the COMPANY'S OWN criteria, ignoring the points
+        // claimed by the browser. Overall score = sum of earned points, capped at 100.
+        $scored        = $this->scoreAnswers($company, $data['answers']);
+        $overallScore  = round(min(100, collect($scored)->sum('earned')), 2);
         $overallRating = CustomerCreditSession::resolveRating($overallScore);
 
         $session = CustomerCreditSession::create([
@@ -83,11 +88,11 @@ class CustomerCreditRatingController extends Controller
             'overall_rating' => $overallRating,
         ]);
 
-        foreach ($data['answers'] as $answer) {
+        foreach ($scored as $answer) {
             CustomerCreditCriterionScore::create([
                 'session_id'            => $session->id,
                 'criterion_key'         => $answer['criterion_key'],
-                'selected_option_label' => $answer['selected_option_label'] ?? null,
+                'selected_option_label' => $answer['selected_option_label'],
                 'score'                 => $answer['score'],
                 'earned'                => $answer['earned'],
             ]);
@@ -145,6 +150,73 @@ class CustomerCreditRatingController extends Controller
     // ═══════════════════════════════════════════════════════════════════
     // PRIVATE HELPERS
     // ═══════════════════════════════════════════════════════════════════
+
+    /**
+     * Score the answers from the company's active criteria (ZSP-024).
+     *
+     *  - the criterion must be one of the company's active criteria, once only
+     *  - qualitative: the label must be one of that criterion's options
+     *      (no label = unanswered = 0 points); points = option score x weight
+     *  - quantitative: the number at the start of the label is compared with
+     *      the threshold; passing = 100, failing = 0
+     *
+     * @throws ValidationException when an answer does not match the criteria
+     */
+    private function scoreAnswers(Company $company, array $answers): array
+    {
+        $criteria = CustomerCreditCriteriaSetting::where('company_id', $company->id)
+            ->where('is_active', true)
+            ->get()
+            ->keyBy('criterion_key');
+
+        $scored = [];
+        $seen   = [];
+
+        foreach ($answers as $i => $answer) {
+            $key   = $answer['criterion_key'];
+            $label = $answer['selected_option_label'] ?? null;
+            $field = "answers.$i";
+
+            $criterion = $criteria->get($key);
+            if (! $criterion) {
+                throw ValidationException::withMessages([$field . '.criterion_key' => "Unknown or inactive criterion: $key"]);
+            }
+            if (isset($seen[$key])) {
+                throw ValidationException::withMessages([$field . '.criterion_key' => "Criterion answered twice: $key"]);
+            }
+            $seen[$key] = true;
+
+            $score = 0.0;
+
+            if ($label === null || trim((string) $label) === '') {
+                $label = null; // unanswered
+            } elseif ($criterion->criterion_type === CustomerCreditCriteriaSetting::TYPE_QUANTITATIVE) {
+                if (! preg_match('/^\s*(-?\d+(?:[.,]\d+)?)/', (string) $label, $m)) {
+                    throw ValidationException::withMessages([$field . '.selected_option_label' => "A number is needed for: $key"]);
+                }
+                $num    = (float) str_replace(',', '.', $m[1]);
+                $passes = $criterion->threshold_operator === 'gte'
+                    ? $num >= (float) $criterion->threshold_value
+                    : $num <= (float) $criterion->threshold_value;
+                $score  = $passes ? 100.0 : 0.0;
+            } else {
+                $option = collect($criterion->options ?? [])->firstWhere('label', $label);
+                if (! $option) {
+                    throw ValidationException::withMessages([$field . '.selected_option_label' => "Not an option of $key: $label"]);
+                }
+                $score = (float) $option['score'];
+            }
+
+            $scored[] = [
+                'criterion_key'         => $key,
+                'selected_option_label' => $label,
+                'score'                 => $score,
+                'earned'                => round(($score / 100) * (float) $criterion->weight, 4),
+            ];
+        }
+
+        return $scored;
+    }
 
     private function formatSession(CustomerCreditSession $session): array
     {

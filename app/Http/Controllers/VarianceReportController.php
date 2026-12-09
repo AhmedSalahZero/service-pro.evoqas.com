@@ -107,12 +107,20 @@ class VarianceReportController extends Controller
                 $ek = "rev_si_{$a->service_item_id}";
             }
             $revActuals[$ek][$a->month - 1] = (float) $a->value;
+            if ($a->is_new_customer) {
+                // Per-customer total across all services (feeds the "New Customers" group)
+                $ck = "rev_newc_{$a->new_customer_slot}";
+                $revActuals[$ck] = $revActuals[$ck] ?? array_fill(0, 12, 0.0);
+                $revActuals[$ck][$a->month - 1] += (float) $a->value;
+            }
         }
 
         $sectionActuals = [];
         foreach ($actuals->filter(fn($a) => $a->customer_id === null && $a->service_item_id === null && !$a->is_new_customer) as $a) {
             $sectionActuals[$a->new_customer_name][$a->month - 1] = (float) $a->value;
         }
+        // Modified plan: actuals are saved under the master's row ids - make this plan's rows find them.
+        $sectionActuals = \App\Services\FinancialResults\ModifiedPlanActualsAlias::alias($plan, $actualsPlanId, $sectionActuals);
 
         // ── 5. Build actualData ───────────────────────────────────────
         $actualData = $this->buildActualData(
@@ -247,14 +255,23 @@ class VarianceReportController extends Controller
         if ($basis === 'by_customer') {
             foreach ($tree as $svc) {
                 foreach ($svc['customers'] ?? [] as $cust) {
-                    $isNew = !empty($cust['is_new']) || ($cust['id'] ?? 0) === 0;
+                    // The revenue tree has no id for a new customer — its slot number is
+                    // the number in its label ("New Customer 3"). Without this every new
+                    // customer was filed under slot 0 and never matched its actuals.
+                    $isNew = !empty($cust['is_new']) || empty($cust['id']);
+                    $monthly = array_map(fn($v) => (float) round($v, 2), $cust['monthly'] ?? $z);
                     if ($isNew) {
-                        $slot = $cust['slot'] ?? $cust['new_customer_slot'] ?? 0;
+                        $slot = $cust['slot'] ?? $cust['new_customer_slot']
+                            ?? (preg_match('/(\d+)\s*$/', (string) ($cust['name'] ?? ''), $mm) ? (int) $mm[1] : 0);
                         $ek   = "rev_new_{$slot}_s_{$svc['id']}";
+                        // Per-customer total across all services (feeds the "New Customers" group)
+                        $ck = "rev_newc_{$slot}";
+                        $out[$ck] = $out[$ck] ?? $z;
+                        foreach ($monthly as $mi => $v) $out[$ck][$mi] = round($out[$ck][$mi] + $v, 2);
                     } else {
                         $ek = "rev_c_{$cust['id']}_s_{$svc['id']}";
                     }
-                    $out[$ek] = array_map(fn($v) => (float) round($v, 2), $cust['monthly'] ?? $z);
+                    $out[$ek] = $monthly;
                 }
             }
         } else {
@@ -374,6 +391,13 @@ class VarianceReportController extends Controller
 
         $out['cash_ob_ar_collected']        = $arr($cf, 'ob_ar_collected');
         $out['cash_nr_collected']           = $arr($cf, 'nr_collected');
+
+        // Other debtors collected (opening balance) — sum of the named rows
+        $debtorTotal = $z;
+        foreach ($cf['other_debtor_rows'] ?? [] as $dr) {
+            for ($m = 0; $m < 12; $m++) $debtorTotal[$m] += (float) ($dr['monthly'][$m] ?? 0);
+        }
+        $out['cash_other_debtors_collected'] = array_map(fn($v) => round($v, 2), $debtorTotal);
         $out['cash_other_rev_cash']         = $arr($cf, 'other_rev_cash');
         $out['cash_lt_dividends_received']  = $arr($cf, 'lt_dividends_received');
         $out['cash_lt_settlement_received'] = $arr($cf, 'lt_settlement_received');
@@ -566,6 +590,13 @@ class VarianceReportController extends Controller
             $out[$ek] = $vals;
         }
 
+        // Total per new customer (all services) - the parent/sub-rows of "New Customers"
+        foreach ($revActuals as $k => $v) {
+            if (str_starts_with($k, 'rev_newc_')) {
+                $out[$k] = array_values(array_replace($z, $v));
+            }
+        }
+
         // Manpower, expenses, other rev, cash, BS per row
         foreach ($manpowerRows as $r)     { $out[$r['entity_key']] = $sec($r['entity_key']); }
         foreach ($expenseRows as $r)      { $out[$r['entity_key']] = $sec($r['entity_key']); }
@@ -613,30 +644,11 @@ class VarianceReportController extends Controller
         $totalAdmin   = array_map(fn($a, $b) => $a + $b, $adminMp, $adminExp);
         $totalOpex    = array_map(fn($a, $b) => $a + $b, $totalSales, $totalAdmin);
 
-        // Employee bonus — engine-computed from plan_expense_results row_breakdown.
-        // NOTE: row_breakdown stores 'row_id' (not 'entity_key') + 'tab_type' + 'amount'.
-        // We filter for rows whose row_id is a bonus row in this plan.
+        // Employee bonus - what was actually entered for the bonus rows in Enter Actuals.
+        // (It used to repeat the PLAN bonus, so the actual column ignored real bonuses.)
         $bonusMonthly = $z;
-        $bonusRowIds  = array_map(
-            fn($r) => (int) str_replace('exp_', '', $r['entity_key']),
-            array_filter($expenseRows, fn($r) => ($r['tab_type'] ?? '') === 'employee_bonus')
-        );
-        if (!empty($bonusRowIds)) {
-            $bonusResults = DB::table('plan_expense_results')
-                ->where('plan_id', $plan->id)
-                ->orderBy('month_index')
-                ->get()
-                ->keyBy('month_index');
-            for ($m = 1; $m <= 12; $m++) {
-                if (!isset($bonusResults[$m])) continue;
-                $bd = json_decode($bonusResults[$m]->row_breakdown ?? '[]', true) ?: [];
-                foreach ($bd as $item) {
-                    $itemRowId = (int) ($item['row_id'] ?? 0);
-                    if (in_array($itemRowId, $bonusRowIds, true)) {
-                        $bonusMonthly[$m - 1] += (float) ($item['amount'] ?? 0);
-                    }
-                }
-            }
+        foreach (app(EnterActualsController::class)->buildBonusRowsPublic($plan) as $r) {
+            $bonusMonthly = array_map(fn($a, $b) => $a + $b, $bonusMonthly, $sec($r['entity_key']));
         }
 
         $ebitda = array_map(fn($a, $b, $c) => $a - $b - $c, $gp, $totalOpex, $bonusMonthly);
@@ -645,17 +657,23 @@ class VarianceReportController extends Controller
         DB::table('plan_fixed_asset_calculations as c')->join('plan_fixed_asset_rows as r', 'r.id', '=', 'c.asset_row_id')->where('r.plan_id', $plan->id)->get()
             ->each(function ($row) use (&$dep) { for ($m = 1; $m <= 12; $m++) $dep[$m - 1] += (float) ($row->{"dep_m{$m}"} ?? 0); });
 
-        $ebit   = array_map(fn($a, $b) => $a - $b, $ebitda, $dep);
-        $faInt  = $sec('cash_fa_loan_interest');
-        $odaInt = $sec('cash_oda_interest');
-        $totInt = array_map(fn($a, $b) => $a + $b, $faInt, $odaInt);
-        $ebt    = array_map(fn($a, $b) => $a - $b, $ebit, $totInt);
+        // Same structure as the plan (FinancialResultsAggregator):
+        //   EBIT = EBITDA − depreciation − ROU amortization
+        //   EBT  = EBIT + LT dividends/(loss) − (FA loan interest + ODA interest + lease interest)
+        $rouAmort  = $sec('exp_rou_amortization');
+        $ltDiv     = $sec('cash_lt_dividends');
+        $faInt     = $sec('cash_fa_loan_interest');
+        $odaInt    = $sec('cash_oda_interest');
+        $leaseInt  = $sec('cash_lease_interest');
+
+        $ebit   = array_map(fn($a, $b, $c) => $a - $b - $c, $ebitda, $dep, $rouAmort);
+        $ebt    = array_map(fn($e, $d, $f, $o, $l) => $e + $d - $f - $o - $l, $ebit, $ltDiv, $faInt, $odaInt, $leaseInt);
         $tax    = $sec('income_tax');
         $ni     = array_map(fn($a, $b) => $a - $b, $ebt, $tax);
 
         // CF totals
-        $inKeys  = ['cash_cash_collections','cash_ob_ar_collected','cash_nr_collected','cash_other_rev_cash','cash_fa_loan_drawn','cash_oda_drawdown','cash_extra_equity'];
-        $outKeys = ['cash_net_salary_paid','cash_expenses_paid','cash_other_rev_cost_paid','cash_salary_tax_paid','cash_social_ins_paid','cash_vat_paid','cash_corp_tax_paid','cash_fa_payment','cash_fa_loan_principal','cash_fa_loan_interest','cash_oda_settlement','cash_oda_interest','cash_ap_paid','cash_np_paid','cash_lease_rent_paid','cash_other_creditors_paid','cash_ob_loans_paid','cash_ob_other_lt_paid'];
+        $inKeys  = ['cash_cash_collections','cash_ob_ar_collected','cash_nr_collected','cash_other_debtors_collected','cash_other_rev_cash','cash_fa_loan_drawn','cash_lt_dividends_received','cash_lt_settlement_received','cash_oda_drawdown','cash_extra_equity'];
+        $outKeys = ['cash_net_salary_paid','cash_bonus_paid','cash_expenses_paid','cash_other_rev_cost_paid','cash_salary_tax_paid','cash_social_ins_paid','cash_vat_paid','cash_corp_tax_paid','cash_fa_payment','cash_fa_loan_principal','cash_fa_loan_interest','cash_oda_settlement','cash_oda_interest','cash_ap_paid','cash_np_paid','cash_lease_rent_paid','cash_other_creditors_paid','cash_ob_loans_paid','cash_ob_other_lt_paid'];
         $totalInflow = array_reduce($inKeys,  fn($c, $k) => array_map(fn($a, $b) => $a + $b, $c, $out[$k] ?? $z), $z);
         $totalOutflow= array_reduce($outKeys, fn($c, $k) => array_map(fn($a, $b) => $a + $b, $c, $out[$k] ?? $z), $z);
 
@@ -676,8 +694,11 @@ class VarianceReportController extends Controller
         $out['ebitda']            = $ebitda;
         $out['depreciation']      = $dep;
         $out['ebit']              = $ebit;
+        $out['rou_amortization']  = $rouAmort;
+        $out['lt_dividends']      = $ltDiv;
         $out['fa_loan_interest']  = $faInt;
-        $out['total_interest']    = $totInt;
+        $out['total_interest']    = $odaInt;     // ODA interest only — FA loan interest has its own row
+        $out['lease_interest']    = $leaseInt;
         $out['ebt']               = $ebt;
         $out['income_tax']        = $tax;
         $out['net_income']        = $ni;

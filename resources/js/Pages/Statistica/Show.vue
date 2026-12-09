@@ -1,10 +1,10 @@
 <template>
   <Head :title="`${series.name} — Statistica`" />
   <AuthenticatedLayout>
-    <div class="min-h-screen bg-[#0C1829] text-white">
+    <div class="min-h-screen bg-[#0C1829] text-[color:var(--zgt-white,#ffffff)]">
 
       <!-- PAGE HEADER -->
-      <div class="bg-[#112240] border-b border-[#1490A833]">
+      <div class="bg-[var(--zv-card, #112240)] border-b border-[#1490A833]">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
           <div class="flex items-center justify-between gap-4">
             <div class="flex-1 min-w-0">
@@ -13,7 +13,7 @@
               </Link>
               <div class="flex items-center gap-3 mt-1">
                 <div class="w-3 h-3 rounded-full flex-shrink-0" :style="{ background: series.color }"></div>
-                <h1 class="text-2xl font-bold text-white truncate">{{ series.name }}</h1>
+                <h1 class="text-2xl font-bold text-[color:var(--zgt-white,#ffffff)] truncate">{{ series.name }}</h1>
                 <span class="text-xs font-semibold uppercase tracking-widest px-2 py-0.5 rounded-full flex-shrink-0"
                   :style="{ background: series.color + '22', color: series.color }">
                   {{ series.category.replace('_', ' ') }}
@@ -71,29 +71,29 @@
 
         <!-- KPI CARDS ROW -->
         <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-          <div class="bg-[#112240] border border-[#1490A833] rounded-xl p-4">
+          <div class="bg-[var(--zv-card, #112240)] border border-[#1490A833] rounded-xl p-4">
             <p class="text-xs font-semibold text-blue-400 uppercase tracking-wider mb-1">Latest Value</p>
-            <p class="text-2xl font-bold text-white tabular-nums">
+            <p class="text-2xl font-bold text-[color:var(--zgt-white,#ffffff)] tabular-nums">
               {{ latestEntry ? formatValue(latestEntry.value) : '—' }}
               <span class="text-sm font-normal text-gray-400 ml-1">{{ series.unit }}</span>
             </p>
             <p class="text-gray-500 text-xs mt-0.5">{{ latestEntry ? formatDate(latestEntry.entry_date) : 'No data' }}</p>
           </div>
-          <div class="bg-[#112240] border border-[#1490A833] rounded-xl p-4">
+          <div class="bg-[var(--zv-card, #112240)] border border-[#1490A833] rounded-xl p-4">
             <p class="text-xs font-semibold text-blue-400 uppercase tracking-wider mb-1">Period Change</p>
             <p class="text-2xl font-bold tabular-nums" :class="popChange >= 0 ? 'text-green-400' : 'text-red-400'">
               {{ popChange !== null ? (popChange >= 0 ? '+' : '') + popChange.toFixed(4) : '—' }}
             </p>
             <p class="text-gray-500 text-xs mt-0.5">{{ popChangePct !== null ? (popChangePct >= 0 ? '+' : '') + popChangePct.toFixed(2) + '%' : '' }}</p>
           </div>
-          <div class="bg-[#112240] border border-[#1490A833] rounded-xl p-4">
+          <div class="bg-[var(--zv-card, #112240)] border border-[#1490A833] rounded-xl p-4">
             <p class="text-xs font-semibold text-blue-400 uppercase tracking-wider mb-1">Data Points</p>
-            <p class="text-2xl font-bold text-white">{{ entries.length }}</p>
+            <p class="text-2xl font-bold text-[color:var(--zgt-white,#ffffff)]">{{ entries.length }}</p>
             <p class="text-gray-500 text-xs mt-0.5">
               {{ entries.length > 0 ? formatDate(entries[0].entry_date) + ' → ' + formatDate(entries[entries.length-1].entry_date) : 'No range' }}
             </p>
           </div>
-          <div class="bg-[#112240] border border-[#1490A833] rounded-xl p-4">
+          <div class="bg-[var(--zv-card, #112240)] border border-[#1490A833] rounded-xl p-4">
             <p class="text-xs font-semibold text-blue-400 uppercase tracking-wider mb-1">YoY Change</p>
             <p v-if="lastYoy" class="text-2xl font-bold tabular-nums" :class="lastYoy >= 0 ? 'text-green-400' : 'text-red-400'">
               {{ (lastYoy >= 0 ? '+' : '') + lastYoy.toFixed(1) }}%
@@ -104,9 +104,9 @@
         </div>
 
         <!-- CHART + FORECAST PANEL -->
-        <div class="bg-[#112240] border border-[#1490A833] rounded-xl p-5 mb-6">
+        <div class="bg-[var(--zv-card, #112240)] border border-[#1490A833] rounded-xl p-5 mb-6">
           <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
-            <h2 class="text-white font-semibold">Historical Chart</h2>
+            <h2 class="text-[color:var(--zgt-white,#ffffff)] font-semibold">Historical Chart</h2>
             <div class="flex flex-wrap items-center gap-3">
 
               <!-- Quick-range presets -->
@@ -124,10 +124,10 @@
               <!-- Custom date range -->
               <div class="flex items-center gap-1.5">
                 <input v-model="customStart" type="date"
-                  class="bg-[#112240] border border-gray-700 rounded-lg px-2 py-1 text-gray-200 text-xs focus:outline-none focus:border-blue-500" />
+                  class="bg-[var(--zv-card, #112240)] border border-gray-700 rounded-lg px-2 py-1 text-gray-200 text-xs focus:outline-none focus:border-blue-500" />
                 <span class="text-gray-500 text-xs">→</span>
                 <input v-model="customEnd" type="date"
-                  class="bg-[#112240] border border-gray-700 rounded-lg px-2 py-1 text-gray-200 text-xs focus:outline-none focus:border-blue-500" />
+                  class="bg-[var(--zv-card, #112240)] border border-gray-700 rounded-lg px-2 py-1 text-gray-200 text-xs focus:outline-none focus:border-blue-500" />
                 <button @click="applyCustomRange"
                   class="px-2.5 py-1 text-xs font-medium rounded-lg bg-indigo-700 hover:bg-indigo-600 text-white transition-colors">
                   Apply
@@ -228,10 +228,10 @@
               <div v-if="tooltip.visible && chartSvgRef"
                 class="fixed z-50 pointer-events-none"
                 :style="tooltipStyle">
-                <div class="bg-[#112240] border border-gray-600 rounded-xl shadow-2xl px-3.5 py-2.5 min-w-[140px]">
+                <div class="bg-[var(--zv-card, #112240)] border border-gray-600 rounded-xl shadow-2xl px-3.5 py-2.5 min-w-[140px]">
                   <p class="text-gray-400 text-xs mb-1 font-mono">{{ formatDate(tooltip.date) }}</p>
                   <div class="flex items-baseline gap-1.5">
-                    <span class="text-white font-bold text-base tabular-nums">{{ formatValue(tooltip.value) }}</span>
+                    <span class="text-[color:var(--zgt-white,#ffffff)] font-bold text-base tabular-nums">{{ formatValue(tooltip.value) }}</span>
                     <span class="text-gray-400 text-xs">{{ series.unit }}</span>
                   </div>
                   <p v-if="tooltip.isForecast" class="text-indigo-400 text-xs mt-1 font-medium">✨ Forecast</p>
@@ -274,9 +274,9 @@
         <!-- DATA TABLE + FORECAST TABLE GRID -->
         <div class="grid grid-cols-1 xl:grid-cols-3 gap-6">
           <!-- ENTRIES TABLE -->
-          <div class="xl:col-span-2 bg-[#112240] border border-[#1490A833] rounded-xl overflow-hidden">
+          <div class="xl:col-span-2 bg-[var(--zv-card, #112240)] border border-[#1490A833] rounded-xl overflow-hidden">
             <div class="px-5 py-4 border-b border-[#1490A833] flex items-center justify-between gap-3">
-              <h2 class="text-white font-semibold">Historical Data</h2>
+              <h2 class="text-[color:var(--zgt-white,#ffffff)] font-semibold">Historical Data</h2>
               <div class="flex items-center gap-3">
                 <!-- Bulk delete toolbar — visible when rows are selected -->
                 <transition enter-active-class="transition-all duration-150" enter-from-class="opacity-0 scale-95" enter-to-class="opacity-100 scale-100"
@@ -329,7 +329,7 @@
                           class="w-3.5 h-3.5 rounded border-gray-600 bg-gray-800 accent-blue-500 cursor-pointer" />
                       </td>
                       <td class="px-5 py-3 text-gray-300 font-mono text-xs">{{ formatDate(entry.entry_date) }}</td>
-                      <td class="px-5 py-3 text-right font-semibold text-white tabular-nums">
+                      <td class="px-5 py-3 text-right font-semibold text-[color:var(--zgt-white,#ffffff)] tabular-nums">
                         {{ formatValue(entry.value) }}
                         <span class="text-gray-500 text-xs ml-0.5">{{ series.unit }}</span>
                       </td>
@@ -343,7 +343,7 @@
                       <td class="px-5 py-3">
                         <div v-if="canEdit" class="flex items-center justify-center gap-1">
                           <button @click="openEntryModal(entry)"
-                            class="w-6 h-6 flex items-center justify-center rounded bg-gray-800 hover:bg-gray-700 text-gray-400 hover:text-white transition-colors">
+                            class="w-6 h-6 flex items-center justify-center rounded bg-gray-800 hover:bg-gray-700 text-gray-400 hover:text-[color:var(--zgt-white,#ffffff)] transition-colors">
                             <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15.232 5.232l3.536 3.536m-2.036-5.036a2.5 2.5 0 113.536 3.536L6.5 21.036H3v-3.572L16.732 3.732z" />
                             </svg>
@@ -364,9 +364,9 @@
           </div>
 
           <!-- FORECAST TABLE -->
-          <div class="bg-[#112240] border border-[#1490A833] rounded-xl overflow-hidden">
+          <div class="bg-[var(--zv-card, #112240)] border border-[#1490A833] rounded-xl overflow-hidden">
             <div class="px-5 py-4 border-b border-[#1490A833]">
-              <h2 class="text-white font-semibold flex items-center gap-2">
+              <h2 class="text-[color:var(--zgt-white,#ffffff)] font-semibold flex items-center gap-2">
                 <span class="text-indigo-400">✨</span>
                 AI Forecast
               </h2>
@@ -408,8 +408,8 @@
       <div v-if="entryModal.show" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
         <div class="bg-gray-900 border border-gray-700 rounded-2xl w-full max-w-md shadow-2xl">
           <div class="px-6 py-5 border-b border-[#1490A833] flex items-center justify-between">
-            <h2 class="text-white font-bold text-lg">{{ entryModal.editing ? 'Edit Entry' : 'Add Entry' }}</h2>
-            <button @click="entryModal.show = false" class="text-gray-400 hover:text-white transition-colors">
+            <h2 class="text-[color:var(--zgt-white,#ffffff)] font-bold text-lg">{{ entryModal.editing ? 'Edit Entry' : 'Add Entry' }}</h2>
+            <button @click="entryModal.show = false" class="text-gray-400 hover:text-[color:var(--zgt-white,#ffffff)] transition-colors">
               <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
               </svg>
@@ -419,19 +419,19 @@
             <div>
               <label class="block text-xs font-semibold text-blue-400 uppercase tracking-wider mb-1.5">Date *</label>
               <input v-model="entryForm.entry_date" type="date"
-                class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2.5 text-white text-sm focus:outline-none focus:border-blue-500" />
+                class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2.5 text-[color:var(--zgt-white,#ffffff)] text-sm focus:outline-none focus:border-blue-500" />
             </div>
             <div>
               <label class="block text-xs font-semibold text-blue-400 uppercase tracking-wider mb-1.5">
                 Value <span class="text-gray-500 normal-case">({{ series.unit || 'number' }})</span>
               </label>
               <input v-model="entryForm.value" type="number" step="any" placeholder="e.g. 30.55"
-                class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2.5 text-white text-sm focus:outline-none focus:border-blue-500" />
+                class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2.5 text-[color:var(--zgt-white,#ffffff)] text-sm focus:outline-none focus:border-blue-500" />
             </div>
             <div>
               <label class="block text-xs font-semibold text-blue-400 uppercase tracking-wider mb-1.5">Notes (optional)</label>
               <input v-model="entryForm.notes" type="text" placeholder="Optional note..."
-                class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2.5 text-white text-sm focus:outline-none focus:border-blue-500" />
+                class="w-full bg-gray-800 border border-gray-700 rounded-lg px-3 py-2.5 text-[color:var(--zgt-white,#ffffff)] text-sm focus:outline-none focus:border-blue-500" />
             </div>
           </div>
           <div class="px-6 pb-6 flex gap-3 justify-end">
@@ -451,8 +451,8 @@
     <Teleport to="body">
       <div v-if="deleteEntryModal.show" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
         <div class="bg-gray-900 border border-red-800/60 rounded-2xl w-full max-w-sm shadow-2xl p-6">
-          <h2 class="text-white font-bold text-lg mb-2">Delete Entry</h2>
-          <p class="text-gray-400 text-sm mb-5">Remove the entry for <span class="text-white font-medium">{{ deleteEntryModal.entry ? formatDate(deleteEntryModal.entry.entry_date) : '' }}</span>?</p>
+          <h2 class="text-[color:var(--zgt-white,#ffffff)] font-bold text-lg mb-2">Delete Entry</h2>
+          <p class="text-gray-400 text-sm mb-5">Remove the entry for <span class="text-[color:var(--zgt-white,#ffffff)] font-medium">{{ deleteEntryModal.entry ? formatDate(deleteEntryModal.entry.entry_date) : '' }}</span>?</p>
           <div class="flex gap-3 justify-end">
             <button @click="deleteEntryModal.show = false"
               class="px-4 py-2 bg-gray-800 hover:bg-gray-700 text-gray-300 text-sm rounded-lg transition-colors">Cancel</button>
@@ -468,8 +468,8 @@
       <div v-if="importModal.show" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
         <div class="bg-gray-900 border border-gray-700 rounded-2xl w-full max-w-md shadow-2xl">
           <div class="px-6 py-5 border-b border-[#1490A833] flex items-center justify-between">
-            <h2 class="text-white font-bold text-lg">Import CSV / Excel</h2>
-            <button @click="importModal.show = false; importError = ''" class="text-gray-400 hover:text-white">
+            <h2 class="text-[color:var(--zgt-white,#ffffff)] font-bold text-lg">Import CSV / Excel</h2>
+            <button @click="importModal.show = false; importError = ''" class="text-gray-400 hover:text-[color:var(--zgt-white,#ffffff)]">
               <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
               </svg>
@@ -515,8 +515,8 @@
     <Teleport to="body">
       <div v-if="bulkDeleteModal.show" class="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/70 backdrop-blur-sm">
         <div class="bg-gray-900 border border-red-800/60 rounded-2xl w-full max-w-sm shadow-2xl p-6">
-          <h2 class="text-white font-bold text-lg mb-2">Delete {{ selectedIds.size }} {{ selectedIds.size === 1 ? 'Entry' : 'Entries' }}</h2>
-          <p class="text-gray-400 text-sm mb-5">This will permanently delete <span class="text-white font-medium">{{ selectedIds.size }} {{ selectedIds.size === 1 ? 'entry' : 'entries' }}</span>. This cannot be undone.</p>
+          <h2 class="text-[color:var(--zgt-white,#ffffff)] font-bold text-lg mb-2">Delete {{ selectedIds.size }} {{ selectedIds.size === 1 ? 'Entry' : 'Entries' }}</h2>
+          <p class="text-gray-400 text-sm mb-5">This will permanently delete <span class="text-[color:var(--zgt-white,#ffffff)] font-medium">{{ selectedIds.size }} {{ selectedIds.size === 1 ? 'entry' : 'entries' }}</span>. This cannot be undone.</p>
           <div class="flex gap-3 justify-end">
             <button @click="bulkDeleteModal.show = false"
               class="px-4 py-2 bg-gray-800 hover:bg-gray-700 text-gray-300 text-sm rounded-lg transition-colors">Cancel</button>
@@ -668,18 +668,31 @@ const applyCustomRange = () => {
 // filteredEntries is now just the server-returned entries (already filtered)
 const filteredEntries = computed(() => props.entries)
 
+// One shared scale for the history line, the forecast line and its band, so they join up.
+// (With the forecast shown, history + forecast share the x axis and the y range includes the band.)
+const chartScale = computed(() => {
+  const hist = filteredEntries.value
+  const fc   = showForecast.value ? props.forecast : []
+  const vals = [
+    ...hist.map(p => p.value),
+    ...fc.map(f => f.value), ...fc.map(f => f.upper), ...fc.map(f => f.lower),
+  ]
+  const minVal = vals.length ? Math.min(...vals) : 0
+  const maxVal = vals.length ? Math.max(...vals) : 0
+  const range  = maxVal - minVal || 1
+  const n      = hist.length + fc.length
+  const pad    = chartPad
+  const toX = (i) => pad.l + (i / Math.max(n - 1, 1)) * (chartW - pad.l - pad.r)
+  const toY = (v) => pad.t + ((maxVal - v) / range) * (chartH - pad.t - pad.b)
+  return { minVal, maxVal, range, toX, toY }
+})
+
 const chartData = computed(() => {
   const pts = filteredEntries.value
   if (pts.length < 2) return { points: [], linePath: '', areaPath: '', yTicks: [], xTicks: [] }
 
-  const vals   = pts.map(p => p.value)
-  const minVal = Math.min(...vals)
-  const maxVal = Math.max(...vals)
-  const range  = maxVal - minVal || 1
+  const { minVal, range, toX, toY } = chartScale.value
   const pad    = chartPad
-
-  const toX = (i) => pad.l + (i / (pts.length - 1)) * (chartW - pad.l - pad.r)
-  const toY = (v) => pad.t + ((maxVal - v) / range) * (chartH - pad.t - pad.b)
 
   const points = pts.map((p, i) => ({ x: toX(i), y: toY(p.value), value: p.value, date: p.entry_date }))
   const linePath = 'M' + points.map(p => `${p.x},${p.y}`).join(' L')
@@ -703,23 +716,12 @@ const chartData = computed(() => {
   return { points, linePath, areaPath, yTicks, xTicks }
 })
 
-// Forecast chart paths (extend the same coordinate space)
+// Forecast chart paths (same coordinate space as the history line)
 const forecastLinePath = computed(() => {
   if (!showForecast.value || !props.forecast.length || !filteredEntries.value.length) return ''
   const hist = filteredEntries.value
-  const all  = [...hist, ...props.forecast]
-  const vals   = all.map(p => p.value)
-  const minVal = Math.min(...vals)
-  const maxVal = Math.max(...vals)
-  const range  = maxVal - minVal || 1
-  const pad    = chartPad
-  const n      = all.length
-
-  const toX = (i) => pad.l + (i / (n - 1)) * (chartW - pad.l - pad.r)
-  const toY = (v) => pad.t + ((maxVal - v) / range) * (chartH - pad.t - pad.b)
-
-  // Forecast starts at hist.length - 1
-  const fPts = props.forecast.map((f, i) => `${toX(hist.length - 1 + i + 1)},${toY(f.value)}`)
+  const { toX, toY } = chartScale.value
+  const fPts = props.forecast.map((f, i) => `${toX(hist.length + i)},${toY(f.value)}`)
   const startPt = `${toX(hist.length - 1)},${toY(hist[hist.length-1].value)}`
   return `M${startPt} L` + fPts.join(' L')
 })
@@ -727,17 +729,7 @@ const forecastLinePath = computed(() => {
 const forecastBandPath = computed(() => {
   if (!showForecast.value || !props.forecast.length || !filteredEntries.value.length) return ''
   const hist = filteredEntries.value
-  const all  = [...hist, ...props.forecast]
-  const allVals  = [...all.map(p => p.value), ...props.forecast.map(f => f.upper), ...props.forecast.map(f => f.lower)]
-  const minVal = Math.min(...allVals)
-  const maxVal = Math.max(...allVals)
-  const range  = maxVal - minVal || 1
-  const pad    = chartPad
-  const n      = all.length
-
-  const toX = (i) => pad.l + (i / (n - 1)) * (chartW - pad.l - pad.r)
-  const toY = (v) => pad.t + ((maxVal - v) / range) * (chartH - pad.t - pad.b)
-
+  const { toX, toY } = chartScale.value
   const upper = props.forecast.map((f, i) => `${toX(hist.length + i)},${toY(f.upper)}`)
   const lower = props.forecast.map((f, i) => `${toX(hist.length + i)},${toY(f.lower)}`).reverse()
   return `M${upper.join(' L')} L${lower.join(' L')} Z`
@@ -746,30 +738,14 @@ const forecastBandPath = computed(() => {
 const forecastUpperPath = computed(() => {
   if (!showForecast.value || !props.forecast.length || !filteredEntries.value.length) return ''
   const hist = filteredEntries.value
-  const all  = [...hist, ...props.forecast]
-  const allVals = [...all.map(p => p.value), ...props.forecast.map(f => f.upper)]
-  const minVal = Math.min(...allVals)
-  const maxVal = Math.max(...allVals)
-  const range  = maxVal - minVal || 1
-  const pad    = chartPad
-  const n      = all.length
-  const toX = (i) => pad.l + (i / (n - 1)) * (chartW - pad.l - pad.r)
-  const toY = (v) => pad.t + ((maxVal - v) / range) * (chartH - pad.t - pad.b)
+  const { toX, toY } = chartScale.value
   return 'M' + props.forecast.map((f, i) => `${toX(hist.length + i)},${toY(f.upper)}`).join(' L')
 })
 
 const forecastLowerPath = computed(() => {
   if (!showForecast.value || !props.forecast.length || !filteredEntries.value.length) return ''
   const hist = filteredEntries.value
-  const all  = [...hist, ...props.forecast]
-  const allVals = [...all.map(p => p.value), ...props.forecast.map(f => f.lower)]
-  const minVal = Math.min(...allVals)
-  const maxVal = Math.max(...allVals)
-  const range  = maxVal - minVal || 1
-  const pad    = chartPad
-  const n      = all.length
-  const toX = (i) => pad.l + (i / (n - 1)) * (chartW - pad.l - pad.r)
-  const toY = (v) => pad.t + ((maxVal - v) / range) * (chartH - pad.t - pad.b)
+  const { toX, toY } = chartScale.value
   return 'M' + props.forecast.map((f, i) => `${toX(hist.length + i)},${toY(f.lower)}`).join(' L')
 })
 

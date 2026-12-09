@@ -33,6 +33,8 @@ class PlanAllocationController extends Controller
         $this->authorizePlan($company, $plan);
         abort_unless((int) $row->plan_id === (int) $plan->id, 404);
 
+        $request->validate(['month' => 'required|date']);
+
         $month = Carbon::parse($request->query('month'))->startOfMonth();
         $businessUnits = $service->businessUnitsForCompany($company);
         $actualValue = $service->actualValue($plan, $row->id, $month);
@@ -77,6 +79,23 @@ class PlanAllocationController extends Controller
             'allocations.*.percentage' => 'required|numeric|min:0|max:100',
             'allocations.*.is_auto_calculated' => 'nullable|boolean',
         ]);
+
+        // Only this company's own Business Units, each named once. Before, a
+        // unit of another company was silently skipped and the screen still
+        // said "saved", leaving the cell only partly allocated.
+        $ownIds = $service->businessUnitsForCompany($company)->pluck('id')->map(fn ($id) => (int) $id)->all();
+        $sentIds = collect($validated['allocations'])->pluck('business_unit_id')->map(fn ($id) => (int) $id);
+
+        if ($sentIds->contains(fn ($id) => ! in_array($id, $ownIds, true))) {
+            return response()->json([
+                'message' => 'One of the Business Units does not belong to this company.',
+            ], 422);
+        }
+        if ($sentIds->count() !== $sentIds->unique()->count()) {
+            return response()->json([
+                'message' => 'A Business Unit can appear only once in an allocation.',
+            ], 422);
+        }
 
         $sum = collect($validated['allocations'])->sum(fn($allocation) => (float) $allocation['percentage']);
         if (abs($sum - 100) > 0.01) {

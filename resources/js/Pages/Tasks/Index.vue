@@ -415,6 +415,7 @@ const statusFilters = [
   { label: '🔵 In Progress', value: 'in_progress' },
   { label: '✅ Completed',   value: 'completed' },
   { label: '🔴 Overdue',     value: 'overdue' },
+  { label: '⏰ Due Today',   value: 'due_today' },
 ]
 const priorityFilters = [
   { label: 'All Priority', value: 'all' },
@@ -426,7 +427,8 @@ const priorityFilters = [
 const filteredTasks = computed(() => {
   return tasks.value.filter(t => {
     if (filterStatus.value === 'overdue' && !t.is_overdue) return false
-    if (filterStatus.value !== 'all' && filterStatus.value !== 'overdue' && t.status !== filterStatus.value) return false
+    if (filterStatus.value === 'due_today' && !t.is_due_today) return false
+    if (filterStatus.value !== 'all' && filterStatus.value !== 'overdue' && filterStatus.value !== 'due_today' && t.status !== filterStatus.value) return false
     if (filterPriority.value !== 'all' && t.priority !== filterPriority.value) return false
     if (search.value) {
       const q = search.value.toLowerCase()
@@ -443,7 +445,7 @@ const kpiCards = computed(() => [
   { label: 'In Progress', value: counts.value.in_progress, color: 'text-blue-400', filter: 'in_progress' },
   { label: 'Completed',   value: counts.value.completed,   color: 'text-green-400', filter: 'completed' },
   { label: 'Overdue',     value: counts.value.overdue,     color: 'text-red-400',  filter: 'overdue' },
-  { label: 'Due Today',   value: counts.value.due_today,   color: 'text-amber-400', filter: 'overdue' },
+  { label: 'Due Today',   value: counts.value.due_today,   color: 'text-amber-400', filter: 'due_today' },
 ])
 
 // ── Helpers ──────────────────────────────────────────────────────────────────

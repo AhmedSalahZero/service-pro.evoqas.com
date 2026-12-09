@@ -52,6 +52,10 @@ class BalanceSheetBuilder
     private array $ltInvData;
     private array $rouData;
     private array $leaseData;
+    // ZSP-017 / ZSP-020
+    private array $faPayable;          // unpaid new-asset instalments (liability)
+    private array $otherRevReceivable; // other revenue billed, not yet collected (asset / deferred)
+    private array $faInterestPayable;  // asset-loan interest expensed but not yet paid (quarterly / semi-annual loans)
 
     public function __construct(
         FinancialAnnualPlan $plan,
@@ -73,7 +77,10 @@ class BalanceSheetBuilder
         array               $accrualLines         = [],
         array               $ltInvData            = [],   // NEW
         array               $rouData              = [],   // NEW
-        array               $leaseData            = []    // NEW
+        array               $leaseData            = [],   // NEW
+        array               $faPayable            = [],   // ZSP-017
+        array               $otherRevReceivable   = [],   // ZSP-020
+        array               $faInterestPayable    = []    // asset loans paid quarterly / semi-annually
     ) {
         $this->plan                 = $plan;
         $this->ob                   = $ob;
@@ -95,6 +102,9 @@ class BalanceSheetBuilder
         $this->ltInvData            = $ltInvData;
         $this->rouData              = $rouData;
         $this->leaseData            = $leaseData;
+        $this->faPayable            = $faPayable          ?: array_fill(0, 12, 0.0);
+        $this->otherRevReceivable   = $otherRevReceivable ?: array_fill(0, 12, 0.0);
+        $this->faInterestPayable    = $faInterestPayable  ?: array_fill(0, 12, 0.0);
     }
 
     public function build(): array
@@ -148,6 +158,17 @@ class BalanceSheetBuilder
                 if ($mi >= 0 && $mi < 12) $obOtherLtAssetSettled[$mi] += (float) ($entry['amount'] ?? 0);
             }
         }
+        // OB Other LT Liabilities: balance falls as each settlement is paid
+        $obOtherLtLiabPaid = array_fill(0, 12, 0.0);
+        foreach ($this->decodeJson($ob->other_lt_liabilities ?? null, []) as $item) {
+            foreach (($item['settlement_schedule'] ?? []) as $entry) {
+                $mi = $this->resolveMonthIndex($entry);
+                if ($mi >= 0 && $mi < 12) $obOtherLtLiabPaid[$mi] += (float) ($entry['amount'] ?? 0);
+            }
+        }
+        $obOtherLtLiabCum = array_fill(0, 12, 0.0);
+        $cumOtherLtLiab = 0.0;
+        for ($i = 0; $i < 12; $i++) { $cumOtherLtLiab += $obOtherLtLiabPaid[$i]; $obOtherLtLiabCum[$i] = $cumOtherLtLiab; }
         $obOtherLtAssetCum = array_fill(0, 12, 0.0);
         $cumOtherLt = 0.0;
         for ($i = 0; $i < 12; $i++) { $cumOtherLt += $obOtherLtAssetSettled[$i]; $obOtherLtAssetCum[$i] = $cumOtherLt; }
@@ -283,6 +304,15 @@ class BalanceSheetBuilder
             $arBalance       = $arRaw >= 0 ? $arRaw  : 0.0;
             $deferredRevenue = $arRaw  < 0 ? abs($arRaw) : 0.0;
 
+            // Other revenue billed but not yet collected is a receivable; collected
+            // before it is earned is deferred revenue (ZSP-020).
+            $orRaw = (float) ($this->otherRevReceivable[$m] ?? 0);
+            if ($orRaw >= 0) {
+                $arBalance += $orRaw;
+            } else {
+                $deferredRevenue += abs($orRaw);
+            }
+
             // ── Notes Receivable balance ──────────────────────────────
             $nrBalance = max(0.0, round($obNR - $obNRCumCollected[$m], 2));
 
@@ -346,6 +376,24 @@ class BalanceSheetBuilder
                     ];
                 }
             }
+            // New assets bought on instalments: the part not yet paid is owed to the supplier (ZSP-017)
+            $faOwed = (float) ($this->faPayable[$m] ?? 0);
+            if ($faOwed > 0) {
+                $otherCreditorRows[] = [
+                    'label'   => 'Fixed Asset Suppliers (unpaid instalments)',
+                    'balance' => round($faOwed, 2),
+                    'source'  => 'fa_supplier',
+                ];
+            }
+            // Interest on asset loans that is expensed every month but paid quarterly / semi-annually
+            $faIntOwed = (float) ($this->faInterestPayable[$m] ?? 0);
+            if ($faIntOwed > 0.005) {
+                $otherCreditorRows[] = [
+                    'label'   => 'Accrued Interest on Asset Loans',
+                    'balance' => round($faIntOwed, 2),
+                    'source'  => 'fa_loan_interest',
+                ];
+            }
             $otherCreditorsTotal = round(array_sum(array_column($otherCreditorRows, 'balance')), 2);
 
             // ── Totals ────────────────────────────────────────────────
@@ -367,7 +415,7 @@ class BalanceSheetBuilder
                 + $odaBalance
                 + $apBalance
                 + $npBalance              // Notes Payable
-                + $obOtherLT
+                + max(0.0, round($obOtherLT - $obOtherLtLiabCum[$m], 2))
                 + $runningLeaseLiability  // Lease Liability IFRS 16
                 + $runningVATPayable
                 + $corpTaxLiability
@@ -409,7 +457,7 @@ class BalanceSheetBuilder
                 // Liabilities — Non-Current
                 'fa_loan_balance'          => round($runningFALoan, 2),
                 'lease_liability'          => round($runningLeaseLiability, 2),
-                'other_lt_liabilities'     => round($obOtherLT, 2),
+                'other_lt_liabilities'     => max(0.0, round($obOtherLT - $obOtherLtLiabCum[$m], 2)),
                 // Liabilities — Current
                 'oda_balance'              => round($odaBalance, 2),
                 'deferred_revenue'         => round($deferredRevenue, 2),

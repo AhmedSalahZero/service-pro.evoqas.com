@@ -44,12 +44,12 @@
                   <span class="font-bold" style="color:var(--fv-text-primary);">{{ fmt(totalAssets) }}</span>
                 </span>
                 <span style="color:var(--fv-text-muted);">L + E:
-                  <span class="font-bold" :style="isBalanced ? 'color:#34d399;' : 'color:#f87171;'">{{ fmt(totalLiabilitiesPlusEquity) }}</span>
+                  <span class="font-bold" :style="isBalanced ? 'color:var(--zv-green, #34d399);' : 'color:var(--zv-red, #f87171);'">{{ fmt(totalLiabilitiesPlusEquity) }}</span>
                 </span>
               </div>
 
               <!-- Save -->
-              <button @click="save" :disabled="saving"
+              <button @click="save" :disabled="saving || savingAndNext"
                 class="flex items-center gap-2 text-sm font-medium px-4 py-2 rounded-lg disabled:opacity-50 transition-colors"
                 style="background:var(--fv-bg-card); border:1px solid var(--fv-border); color:var(--fv-text-muted);">
                 <svg v-if="saving" class="animate-spin w-4 h-4" fill="none" viewBox="0 0 24 24">
@@ -86,8 +86,8 @@
         <!-- Flash -->
         <div v-if="flash" class="flex items-center gap-3 rounded-lg px-4 py-3 text-sm transition-all"
           :style="flash.type === 'success'
-            ? 'background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.25); color:#34d399;'
-            : 'background:rgba(239,68,68,0.08); border:1px solid rgba(239,68,68,0.25); color:#f87171;'">
+            ? 'background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.25); color:var(--zv-green, #34d399);'
+            : 'background:rgba(239,68,68,0.08); border:1px solid rgba(239,68,68,0.25); color:var(--zv-red, #f87171);'">
           {{ flash.message }}
         </div>
 
@@ -100,7 +100,7 @@
           <div class="flex items-center justify-between px-6 py-3"
             style="background:var(--fv-bg); border-bottom:1px solid var(--fv-border); border-radius:0.75rem 0.75rem 0 0;">
             <span class="text-sm font-bold" style="color:var(--fv-text-primary);">📦 ASSETS</span>
-            <span class="text-sm font-bold" style="color:#ffffff;">{{ fmt(totalAssets) }}</span>
+            <span class="text-sm font-bold" style="color:var(--zv-white, #ffffff);">{{ fmt(totalAssets) }}</span>
           </div>
 
           <!-- ─── NON-CURRENT ASSETS LABEL ─── -->
@@ -150,25 +150,25 @@
                     <label class="block text-xs mb-1" style="color:var(--fv-text-primary);">Gross Fixed Assets</label>
                     <input v-model.number="fa.gross_amount" type="number" min="0" placeholder="0"
                       class="w-full rounded-lg px-3 py-2 text-sm text-right focus:outline-none transition-colors"
-                      style="background:var(--fv-bg-input); border:1px solid var(--fv-border); color:#48C4D8; font-weight:600;"/>
+                      style="background:var(--fv-bg-input); border:1px solid var(--fv-border); color:var(--zv-cyan, #48C4D8); font-weight:600;"/>
                   </div>
                   <div>
                     <label class="block text-xs mb-1" style="color:var(--fv-text-primary);">Accumulated Dep.</label>
                     <input v-model.number="fa.accum_dep" type="number" min="0" placeholder="0"
                       class="w-full rounded-lg px-3 py-2 text-sm text-right focus:outline-none transition-colors"
-                      style="background:var(--fv-bg-input); border:1px solid var(--fv-border); color:#48C4D8; font-weight:600;"/>
+                      style="background:var(--fv-bg-input); border:1px solid var(--fv-border); color:var(--zv-cyan, #48C4D8); font-weight:600;"/>
                   </div>
                   <div>
                     <label class="block text-xs mb-1" style="color:var(--fv-text-primary);">Monthly Dep. Amount</label>
                     <input v-model.number="fa.monthly_dep" type="number" min="0" placeholder="0"
                       class="w-full rounded-lg px-3 py-2 text-sm text-right focus:outline-none transition-colors"
-                      style="background:var(--fv-bg-input); border:1px solid var(--fv-border); color:#48C4D8; font-weight:600;"/>
+                      style="background:var(--fv-bg-input); border:1px solid var(--fv-border); color:var(--zv-cyan, #48C4D8); font-weight:600;"/>
                   </div>
                   <div>
                     <label class="block text-xs mb-1" style="color:var(--fv-text-primary);">Remaining Dep. Months</label>
                     <input v-model.number="fa.dep_months_remaining" type="number" min="0" placeholder="0"
                       class="w-full rounded-lg px-3 py-2 text-sm text-right focus:outline-none transition-colors"
-                      style="background:var(--fv-bg-input); border:1px solid var(--fv-border); color:#48C4D8; font-weight:600;"/>
+                      style="background:var(--fv-bg-input); border:1px solid var(--fv-border); color:var(--zv-cyan, #48C4D8); font-weight:600;"/>
                   </div>
                 </div>
                 <div class="mt-2 flex justify-end">
@@ -190,15 +190,15 @@
           <div style="border-bottom:1px solid var(--fv-border);">
             <div class="flex items-center justify-between px-6 py-3">
               <div class="flex items-center gap-2">
-                <span class="text-xs font-semibold uppercase tracking-wide" style="color:#ffffff;">Long-Term Investments</span>
+                <span class="text-xs font-semibold uppercase tracking-wide" style="color:var(--zv-white, #ffffff);">Long-Term Investments</span>
                 <span class="text-xs rounded-full px-2 py-0.5"
-                  style="background:rgba(139,92,246,0.1); color:#a78bfa; border:1px solid rgba(139,92,246,0.3);">Dividends → P&amp;L · Settlement → CF</span>
+                  style="background:rgba(139,92,246,0.1); color:var(--zv-violet, #a78bfa); border:1px solid rgba(139,92,246,0.3);">Dividends → P&amp;L · Settlement → CF</span>
               </div>
               <div class="flex items-center gap-2">
                 <span class="text-xs" style="color:var(--fv-text-muted);">{{ fmt(sectionTotal(ltInvestments)) }}</span>
                 <button @click="addLtInvestment"
                   class="text-xs px-2.5 py-1 rounded-lg transition-colors"
-                  style="background:rgba(139,92,246,0.1); border:1px solid rgba(139,92,246,0.3); color:#a78bfa;">+ Add</button>
+                  style="background:rgba(139,92,246,0.1); border:1px solid rgba(139,92,246,0.3); color:var(--zv-violet, #a78bfa);">+ Add</button>
               </div>
             </div>
             <div class="px-6 pb-4">
@@ -211,7 +211,7 @@
                     style="background:var(--fv-bg-input); border:1px solid var(--fv-border); color:var(--fv-text-primary);"/>
                   <input v-model.number="row.amount" type="number" min="0" placeholder="0"
                     class="w-36 rounded-lg px-3 py-2 text-sm text-right focus:outline-none"
-                    style="background:var(--fv-bg-input); border:1px solid var(--fv-border); color:#48C4D8; font-weight:600;"/>
+                    style="background:var(--fv-bg-input); border:1px solid var(--fv-border); color:var(--zv-cyan, #48C4D8); font-weight:600;"/>
                   <button @click="ltInvestments.splice(idx, 1)"
                     class="w-8 h-8 flex items-center justify-center rounded-lg flex-shrink-0 transition-colors"
                     style="background:var(--fv-bg-card); border:1px solid var(--fv-border); color:var(--fv-text-muted);"
@@ -235,7 +235,7 @@
                   <!-- Button 2 — Settlement (→ CF inflow + reduces BS balance) -->
                   <button @click="openModal('settlement', 'lt_investments', idx)"
                     :style="row.settlement_schedule?.length
-                      ? 'background:rgba(139,92,246,0.1); border-color:#7c3aed; color:#a78bfa;'
+                      ? 'background:rgba(139,92,246,0.1); border-color:#7c3aed; color:var(--zv-violet, #a78bfa);'
                       : 'background:transparent; border-color:var(--fv-border); color:var(--fv-text-muted);'"
                     class="text-xs px-3 py-1.5 rounded-lg border transition-colors">
                     📅 Settlement Schedule
@@ -268,7 +268,7 @@
                   style="background:var(--fv-bg-input); border:1px solid var(--fv-border); color:var(--fv-text-primary);"/>
                 <input v-model.number="row.amount" type="number" min="0" placeholder="0"
                   class="w-36 rounded-lg px-3 py-2 text-sm text-right focus:outline-none"
-                  style="background:var(--fv-bg-input); border:1px solid var(--fv-border); color:#48C4D8; font-weight:600;"/>
+                  style="background:var(--fv-bg-input); border:1px solid var(--fv-border); color:var(--zv-cyan, #48C4D8); font-weight:600;"/>
                 <button @click="openModal('settlement', 'other_lt_assets', idx)"
                   :class="['text-xs px-3 py-1.5 rounded-lg border transition-colors', row.settlement_schedule?.length ? 'text-cyan-300' : '']"
                   :style="row.settlement_schedule?.length
@@ -313,7 +313,7 @@
                   style="background:var(--fv-bg-input); border:1px solid var(--fv-border); color:var(--fv-text-primary);"/>
                 <input v-model.number="row.amount" type="number" min="0" placeholder="0"
                   class="w-36 rounded-lg px-3 py-2 text-sm text-right focus:outline-none"
-                  style="background:var(--fv-bg-input); border:1px solid var(--fv-border); color:#48C4D8; font-weight:600;"/>
+                  style="background:var(--fv-bg-input); border:1px solid var(--fv-border); color:var(--zv-cyan, #48C4D8); font-weight:600;"/>
                 <button @click="openModal('amortization', 'rou_assets', idx)"
                   :style="row.amortization_schedule?.length
                     ? 'background:var(--fv-gold-dim); border-color:var(--fv-gold); color:var(--fv-gold);'
@@ -352,7 +352,7 @@
                 <label class="text-sm flex-1" style="color:var(--fv-text-primary);">Cash &amp; Bank Balance</label>
                 <input v-model.number="cashBank" type="number" min="0" placeholder="0"
                   class="w-52 rounded-lg px-3 py-2.5 text-sm text-right focus:outline-none transition-colors"
-                  style="background:var(--fv-bg-input); border:1px solid var(--fv-border-focus); color:#48C4D8; font-weight:700;"/>
+                  style="background:var(--fv-bg-input); border:1px solid var(--fv-border-focus); color:var(--zv-cyan, #48C4D8); font-weight:700;"/>
               </div>
             </div>
           </div>
@@ -361,20 +361,20 @@
           <div style="border-bottom:1px solid var(--fv-border);">
             <div class="flex items-center justify-between px-6 py-3">
               <div class="flex items-center gap-2">
-                <span class="text-xs font-semibold uppercase tracking-wide" style="color:#ffffff;">Accounts Receivable</span>
+                <span class="text-xs font-semibold uppercase tracking-wide" style="color:var(--zv-white, #ffffff);">Accounts Receivable</span>
                 <span class="text-xs rounded-full px-2 py-0.5"
-                  style="background:var(--fv-blue-dim); color:#e4b068; border:1px solid var(--fv-blue-border);">Affects B/S</span>
+                  style="background:var(--fv-blue-dim); color:var(--zv-amber, #e4b068); border:1px solid var(--fv-blue-border);">Affects B/S</span>
               </div>
-              <span class="text-lg" style="color:#ffffff;">{{ fmt(accountsReceivable.amount || 0) }}</span>
+              <span class="text-lg" style="color:var(--zv-white, #ffffff);">{{ fmt(accountsReceivable.amount || 0) }}</span>
             </div>
             <div class="px-6 pb-4">
               <div class="flex flex-wrap items-center gap-3">
                 <input v-model.number="accountsReceivable.amount" type="number" min="0" placeholder="0"
                   class="w-52 rounded-lg px-3 py-2.5 text-sm text-right focus:outline-none transition-colors"
-                  style="background:var(--fv-bg-input); border:1px solid var(--fv-border-focus); color:#ffffff; font-weight:700;"/>
+                  style="background:var(--fv-bg-input); border:1px solid var(--fv-border-focus); color:var(--zv-white, #ffffff); font-weight:700;"/>
                 <button @click="openModal('settlement', 'accounts_receivable', 0)"
                   :style="accountsReceivable.settlement_schedule?.length
-                    ? 'background:var(--fv-blue-dim); border-color:var(--fv-blue); color:#ffffff;'
+                    ? 'background:var(--fv-blue-dim); border-color:var(--fv-blue); color:var(--zv-white, #ffffff);'
                     : 'background:transparent; border-color:var(--fv-border); color:var(--fv-text-muted);'"
                   class="text-xs px-3 py-1.5 rounded-lg border transition-colors">
                   📅 Settlement Schedule
@@ -390,9 +390,9 @@
           <div style="border-bottom:1px solid var(--fv-border);">
             <div class="flex items-center justify-between px-6 py-3">
               <div class="flex items-center gap-2">
-                <span class="text-xs font-semibold uppercase tracking-wide" style="color:#ffffff;">Notes Receivable</span>
+                <span class="text-xs font-semibold uppercase tracking-wide" style="color:var(--zv-white, #ffffff);">Notes Receivable</span>
                 <span class="text-xs rounded-full px-2 py-0.5"
-                  style="background:var(--fv-blue-dim); color:#e4b068; border:1px solid var(--fv-blue-border);">Affects B/S</span>
+                  style="background:var(--fv-blue-dim); color:var(--zv-amber, #e4b068); border:1px solid var(--fv-blue-border);">Affects B/S</span>
               </div>
               <span class="text-xs" style="color:var(--fv-text-muted);">{{ fmt(notesReceivable.amount || 0) }}</span>
             </div>
@@ -400,7 +400,7 @@
               <div class="flex flex-wrap items-center gap-3">
                 <input v-model.number="notesReceivable.amount" type="number" min="0" placeholder="0"
                   class="w-52 rounded-lg px-3 py-2.5 text-sm text-right focus:outline-none transition-colors"
-                  style="background:var(--fv-bg-input); border:1px solid var(--fv-border-focus); color:#ffffff; font-weight:700;"/>
+                  style="background:var(--fv-bg-input); border:1px solid var(--fv-border-focus); color:var(--zv-white, #ffffff); font-weight:700;"/>
                 <button @click="openModal('settlement', 'notes_receivable', 0)"
                   :style="notesReceivable.settlement_schedule?.length
                     ? 'background:var(--fv-blue-dim); border-color:var(--fv-blue); color:var(--fv-blue);'
@@ -436,7 +436,7 @@
                   style="background:var(--fv-bg-input); border:1px solid var(--fv-border); color:var(--fv-text-primary);"/>
                 <input v-model.number="row.amount" type="number" min="0" placeholder="0"
                   class="w-36 rounded-lg px-3 py-2 text-sm text-right focus:outline-none"
-                  style="background:var(--fv-bg-input); border:1px solid var(--fv-border); color:#48C4D8; font-weight:600;"/>
+                  style="background:var(--fv-bg-input); border:1px solid var(--fv-border); color:var(--zv-cyan, #48C4D8); font-weight:600;"/>
                 <button @click="openModal('settlement', 'other_debtors', idx)"
                   :style="row.settlement_schedule?.length
                     ? 'background:var(--fv-blue-dim); border-color:var(--fv-blue); color:var(--fv-blue);'
@@ -461,7 +461,7 @@
           <!-- Assets total footer -->
           <div class="flex justify-end px-6 py-3" style="border-top:1px solid var(--fv-border); background:var(--fv-bg);">
             <span class="text-xs" style="color:var(--fv-text-muted);">
-              Total Assets: <span class="font-bold ml-1 text-sm" style="color:#34d399;">{{ fmt(totalAssets) }}</span>
+              Total Assets: <span class="font-bold ml-1 text-sm" style="color:var(--zv-green, #34d399);">{{ fmt(totalAssets) }}</span>
             </span>
           </div>
         </div>
@@ -473,7 +473,7 @@
           <div class="flex items-center justify-between px-6 py-3"
             style="background:var(--fv-bg); border-bottom:1px solid var(--fv-border); border-radius:0.75rem 0.75rem 0 0;">
             <span class="text-sm font-bold" style="color:var(--fv-text-primary);">💳 LIABILITIES</span>
-            <span class="text-sm font-bold" style="color:#f87171;">{{ fmt(totalLiabilities) }}</span>
+            <span class="text-sm font-bold" style="color:var(--zv-red, #f87171);">{{ fmt(totalLiabilities) }}</span>
           </div>
 
           <!-- ─── CURRENT LIABILITIES LABEL ─── -->
@@ -492,7 +492,7 @@
                 <label class="text-sm flex-1" style="color:var(--fv-text-primary);">ODA Balance</label>
                 <input v-model.number="odaAmount" type="number" min="0" placeholder="0"
                   class="w-52 rounded-lg px-3 py-2.5 text-sm text-right focus:outline-none transition-colors"
-                  style="background:var(--fv-bg-input); border:1px solid var(--fv-border); color:#48C4D8; font-weight:700;"/>
+                  style="background:var(--fv-bg-input); border:1px solid var(--fv-border); color:var(--zv-cyan, #48C4D8); font-weight:700;"/>
               </div>
             </div>
           </div>
@@ -501,7 +501,7 @@
           <div style="border-bottom:1px solid var(--fv-border);">
             <div class="flex items-center justify-between px-6 py-3">
               <div class="flex items-center gap-2">
-                <span class="text-xs font-semibold uppercase tracking-wide" style="color:#ffffff;">Accounts Payable</span>
+                <span class="text-xs font-semibold uppercase tracking-wide" style="color:var(--zv-white, #ffffff);">Accounts Payable</span>
                 <span class="text-xs rounded-full px-2 py-0.5 font-medium"
                   style="background:var(--fv-gold-dim); color:var(--fv-gold); border:1px solid var(--fv-gold-border);">Affects B/S</span>
               </div>
@@ -511,7 +511,7 @@
               <div class="flex flex-wrap items-center gap-3">
                 <input v-model.number="accountsPayable.amount" type="number" min="0" placeholder="0"
                   class="w-52 rounded-lg px-3 py-2.5 text-sm text-right focus:outline-none transition-colors"
-                  style="background:var(--fv-bg-input); border:1px solid var(--fv-gold-border); color:#ffffff; font-weight:700;"/>
+                  style="background:var(--fv-bg-input); border:1px solid var(--fv-gold-border); color:var(--zv-white, #ffffff); font-weight:700;"/>
                 <button @click="openModal('settlement', 'accounts_payable', 0)"
                   :style="accountsPayable.settlement_schedule?.length
                     ? 'background:var(--fv-gold-dim); border-color:var(--fv-gold); color:var(--fv-gold);'
@@ -530,7 +530,7 @@
           <div style="border-bottom:1px solid var(--fv-border);">
             <div class="flex items-center justify-between px-6 py-3">
               <div class="flex items-center gap-2">
-                <span class="text-xs font-semibold uppercase tracking-wide" style="color:#ffffff;">Notes Payable</span>
+                <span class="text-xs font-semibold uppercase tracking-wide" style="color:var(--zv-white, #ffffff);">Notes Payable</span>
                 <span class="text-xs rounded-full px-2 py-0.5 font-medium"
                   style="background:var(--fv-gold-dim); color:var(--fv-gold); border:1px solid var(--fv-gold-border);">Affects B/S</span>
               </div>
@@ -540,7 +540,7 @@
               <div class="flex flex-wrap items-center gap-3">
                 <input v-model.number="notesPayable.amount" type="number" min="0" placeholder="0"
                   class="w-52 rounded-lg px-3 py-2.5 text-sm text-right focus:outline-none transition-colors"
-                  style="background:var(--fv-bg-input); border:1px solid var(--fv-gold-border); color:#48C4D8; font-weight:700;"/>
+                  style="background:var(--fv-bg-input); border:1px solid var(--fv-gold-border); color:var(--zv-cyan, #48C4D8); font-weight:700;"/>
                 <button @click="openModal('settlement', 'notes_payable', 0)"
                   :style="notesPayable.settlement_schedule?.length
                     ? 'background:var(--fv-gold-dim); border-color:var(--fv-gold); color:var(--fv-gold);'
@@ -558,7 +558,7 @@
           <!-- 4. OTHER CREDITORS -->
           <div style="border-bottom:1px solid var(--fv-border);">
             <div class="flex items-center justify-between px-6 py-3">
-              <span class="text-xs font-semibold uppercase tracking-wide" style="color:#ffffff;">Other Creditors</span>
+              <span class="text-xs font-semibold uppercase tracking-wide" style="color:var(--zv-white, #ffffff);">Other Creditors</span>
               <div class="flex items-center gap-2">
                 <span class="text-xs" style="color:var(--fv-text-muted);">{{ fmt(sectionTotal(otherCreditors)) }}</span>
                 <button @click="addOtherCreditor"
@@ -574,7 +574,7 @@
                   style="background:var(--fv-bg-input); border:1px solid var(--fv-border); color:var(--fv-text-primary);"/>
                 <input v-model.number="row.amount" type="number" min="0" placeholder="0"
                   class="w-36 rounded-lg px-3 py-2 text-sm text-right focus:outline-none"
-                  style="background:var(--fv-bg-input); border:1px solid var(--fv-border); color:#48C4D8; font-weight:600;"/>
+                  style="background:var(--fv-bg-input); border:1px solid var(--fv-border); color:var(--zv-cyan, #48C4D8); font-weight:600;"/>
                 <button @click="openModal('settlement', 'other_creditors', idx)"
                   :style="row.settlement_schedule?.length
                     ? 'background:var(--fv-blue-dim); border-color:var(--fv-blue); color:var(--fv-blue);'
@@ -627,7 +627,7 @@
                     style="background:var(--fv-bg-input); border:1px solid var(--fv-border); color:var(--fv-text-primary);"/>
                   <input v-model.number="row.amount" type="number" min="0" placeholder="0"
                     class="w-36 rounded-lg px-3 py-2 text-sm text-right focus:outline-none"
-                    style="background:var(--fv-bg-input); border:1px solid var(--fv-border); color:#48C4D8; font-weight:600;"/>
+                    style="background:var(--fv-bg-input); border:1px solid var(--fv-border); color:var(--zv-cyan, #48C4D8); font-weight:600;"/>
                   <button @click="leaseRentLiabilities.splice(idx, 1)"
                     class="w-8 h-8 flex items-center justify-center rounded-lg flex-shrink-0 transition-colors"
                     style="background:var(--fv-bg-card); border:1px solid var(--fv-border); color:var(--fv-text-muted);"
@@ -649,7 +649,7 @@
                   </button>
                   <button @click="openModal('interest', 'lease_rent_liabilities', idx)"
                     :style="row.interest_schedule?.length
-                      ? 'background:rgba(139,92,246,0.1); border-color:#7c3aed; color:#a78bfa;'
+                      ? 'background:rgba(139,92,246,0.1); border-color:#7c3aed; color:var(--zv-violet, #a78bfa);'
                       : 'background:transparent; border-color:var(--fv-border); color:var(--fv-text-muted);'"
                     class="text-xs px-3 py-1.5 rounded-lg border transition-colors">
                     💰 Interest Schedule
@@ -683,7 +683,7 @@
                     style="background:var(--fv-bg-input); border:1px solid var(--fv-border); color:var(--fv-text-primary);"/>
                   <input v-model.number="row.amount" type="number" min="0" placeholder="0"
                     class="w-36 rounded-lg px-3 py-2 text-sm text-right focus:outline-none"
-                    style="background:var(--fv-bg-input); border:1px solid var(--fv-border); color:#48C4D8; font-weight:600;"/>
+                    style="background:var(--fv-bg-input); border:1px solid var(--fv-border); color:var(--zv-cyan, #48C4D8); font-weight:600;"/>
                   <button @click="ltBankLoans.splice(idx, 1)"
                     class="w-8 h-8 flex items-center justify-center rounded-lg flex-shrink-0 transition-colors"
                     style="background:var(--fv-bg-card); border:1px solid var(--fv-border); color:var(--fv-text-muted);"
@@ -706,7 +706,7 @@
                   </button>
                   <button @click="openModal('interest', 'lt_bank_loans', idx)"
                     :style="row.interest_schedule?.length
-                      ? 'background:rgba(139,92,246,0.1); border-color:#7c3aed; color:#a78bfa;'
+                      ? 'background:rgba(139,92,246,0.1); border-color:#7c3aed; color:var(--zv-violet, #a78bfa);'
                       : 'background:transparent; border-color:var(--fv-border); color:var(--fv-text-muted);'"
                     class="text-xs px-3 py-1.5 rounded-lg border transition-colors">
                     💰 Interest Payment Schedule
@@ -736,7 +736,7 @@
                   style="background:var(--fv-bg-input); border:1px solid var(--fv-border); color:var(--fv-text-primary);"/>
                 <input v-model.number="row.amount" type="number" min="0" placeholder="0"
                   class="w-36 rounded-lg px-3 py-2 text-sm text-right focus:outline-none"
-                  style="background:var(--fv-bg-input); border:1px solid var(--fv-border); color:#48C4D8; font-weight:600;"/>
+                  style="background:var(--fv-bg-input); border:1px solid var(--fv-border); color:var(--zv-cyan, #48C4D8); font-weight:600;"/>
                 <button @click="openModal('settlement', 'other_lt_liabilities', idx)"
                   :style="row.settlement_schedule?.length
                     ? 'background:var(--fv-blue-dim); border-color:var(--fv-blue); color:var(--fv-blue);'
@@ -761,7 +761,7 @@
           <!-- Liabilities total footer -->
           <div class="flex justify-end px-6 py-3" style="border-top:1px solid var(--fv-border); background:var(--fv-bg);">
             <span class="text-xs" style="color:var(--fv-text-muted);">
-              Total Liabilities: <span class="font-bold ml-1 text-sm" style="color:#f87171;">{{ fmt(totalLiabilities) }}</span>
+              Total Liabilities: <span class="font-bold ml-1 text-sm" style="color:var(--zv-red, #f87171);">{{ fmt(totalLiabilities) }}</span>
             </span>
           </div>
         </div>
@@ -773,7 +773,7 @@
           <div class="flex items-center justify-between px-6 py-3"
             style="background:var(--fv-bg); border-bottom:1px solid var(--fv-border); border-radius:0.75rem 0.75rem 0 0;">
             <span class="text-sm font-bold" style="color:var(--fv-text-primary);">🏛 SHAREHOLDERS' EQUITY</span>
-            <span class="text-sm font-bold" style="color:#818cf8;">{{ fmt(totalEquity) }}</span>
+            <span class="text-sm font-bold" style="color:var(--zv-violet, #818cf8);">{{ fmt(totalEquity) }}</span>
           </div>
 
           <div class="px-6 py-5 space-y-4">
@@ -786,7 +786,7 @@
               </div>
               <input v-model.number="equity.paid_up_capital" type="number" min="0" placeholder="0"
                 class="w-52 rounded-lg px-3 py-2.5 text-sm text-right focus:outline-none transition-colors"
-                style="background:var(--fv-bg-input); border:1px solid var(--fv-border); color:#48C4D8; font-weight:700;"/>
+                style="background:var(--fv-bg-input); border:1px solid var(--fv-border); color:var(--zv-cyan, #48C4D8); font-weight:700;"/>
             </div>
 
             <div class="h-px" style="background:var(--fv-border);"></div>
@@ -799,7 +799,7 @@
               </div>
               <input v-model.number="equity.legal_reserve" type="number" min="0" placeholder="0"
                 class="w-52 rounded-lg px-3 py-2.5 text-sm text-right focus:outline-none transition-colors"
-                style="background:var(--fv-bg-input); border:1px solid var(--fv-border); color:#48C4D8; font-weight:700;"/>
+                style="background:var(--fv-bg-input); border:1px solid var(--fv-border); color:var(--zv-cyan, #48C4D8); font-weight:700;"/>
             </div>
 
             <div class="h-px" style="background:var(--fv-border);"></div>
@@ -812,7 +812,7 @@
               </div>
               <input v-model.number="equity.general_reserve" type="number" min="0" placeholder="0"
                 class="w-52 rounded-lg px-3 py-2.5 text-sm text-right focus:outline-none transition-colors"
-                style="background:var(--fv-bg-input); border:1px solid var(--fv-border); color:#48C4D8; font-weight:700;"/>
+                style="background:var(--fv-bg-input); border:1px solid var(--fv-border); color:var(--zv-cyan, #48C4D8); font-weight:700;"/>
             </div>
 
             <div class="h-px" style="background:var(--fv-border);"></div>
@@ -826,7 +826,7 @@
               <div class="flex items-center gap-2">
                 <input v-model.number="equity.retained_earnings" type="number" placeholder="0"
                   class="w-52 rounded-lg px-3 py-2.5 text-sm text-right focus:outline-none transition-colors"
-                  style="background:var(--fv-bg-input); border:1px solid var(--fv-border); color:#48C4D8; font-weight:700;"/>
+                  style="background:var(--fv-bg-input); border:1px solid var(--fv-border); color:var(--zv-cyan, #48C4D8); font-weight:700;"/>
                 <button @click="openModal('dividends', 'retained_earnings', 0)"
                   :style="equity.retained_earnings_dividend_schedule?.length
                     ? 'background:var(--fv-gold-dim); border-color:var(--fv-gold); color:var(--fv-gold);'
@@ -845,7 +845,7 @@
           <!-- Equity total footer -->
           <div class="flex justify-end px-6 py-3" style="border-top:1px solid var(--fv-border); background:var(--fv-bg);">
             <span class="text-xs" style="color:var(--fv-text-muted);">
-              Total Equity: <span class="font-bold ml-1 text-sm" style="color:#818cf8;">{{ fmt(totalEquity) }}</span>
+              Total Equity: <span class="font-bold ml-1 text-sm" style="color:var(--zv-violet, #818cf8);">{{ fmt(totalEquity) }}</span>
             </span>
           </div>
         </div>
@@ -860,7 +860,7 @@
           <div class="flex items-center gap-3">
             <span class="text-2xl">{{ isBalanced ? '✅' : '⚠️' }}</span>
             <div>
-              <p class="text-sm font-bold" :style="isBalanced ? 'color:#34d399;' : 'color:#f87171;'">
+              <p class="text-sm font-bold" :style="isBalanced ? 'color:var(--zv-green, #34d399);' : 'color:var(--zv-red, #f87171);'">
                 {{ isBalanced ? 'Balance sheet is balanced' : 'Balance sheet does not balance' }}
               </p>
               <p class="text-xs mt-0.5" :style="isBalanced ? 'color:rgba(52,211,153,0.6);' : 'color:rgba(248,113,113,0.6);'">
@@ -871,13 +871,13 @@
           </div>
           <div class="text-right text-xs space-y-1">
             <div style="color:var(--fv-text-muted);">Assets: <span class="font-bold" style="color:var(--fv-text-primary);">{{ fmt(totalAssets) }}</span></div>
-            <div style="color:var(--fv-text-muted);">Liabilities + Equity: <span class="font-bold" :style="isBalanced ? 'color:#34d399;' : 'color:#f87171;'">{{ fmt(totalLiabilitiesPlusEquity) }}</span></div>
+            <div style="color:var(--fv-text-muted);">Liabilities + Equity: <span class="font-bold" :style="isBalanced ? 'color:var(--zv-green, #34d399);' : 'color:var(--zv-red, #f87171);'">{{ fmt(totalLiabilitiesPlusEquity) }}</span></div>
           </div>
         </div>
 
         <!-- Save error -->
         <div v-if="saveError" class="rounded-lg px-4 py-3 text-sm"
-          style="background:rgba(239,68,68,0.08); border:1px solid rgba(239,68,68,0.28); color:#f87171;">
+          style="background:rgba(239,68,68,0.08); border:1px solid rgba(239,68,68,0.28); color:var(--zv-red, #f87171);">
           ⚠ {{ saveError }}
         </div>
 
@@ -904,7 +904,7 @@
                 &nbsp;·&nbsp;
                 Scheduled:
                 <span class="font-semibold"
-                  :style="scheduledMatchesBalance ? 'color:#ffffff;' : 'color:#ffffff;'">
+                  :style="scheduledMatchesBalance ? 'color:var(--zv-white, #ffffff);' : 'color:var(--zv-white, #ffffff);'">
                   {{ fmt(modalScheduledTotal) }}
                 </span>
                 <span v-if="!scheduledMatchesBalance && modal.rowAmount > 0"
@@ -915,7 +915,7 @@
             </div>
             <button @click="modal.open = false"
               class="w-8 h-8 flex items-center justify-center rounded-lg transition-colors"
-              style="background:var(--fv-bg-card); border:1px solid var(--fv-border); color:#ffffff;">
+              style="background:var(--fv-bg-card); border:1px solid var(--fv-border); color:var(--zv-white, #ffffff);">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
               </svg>
@@ -926,10 +926,10 @@
           <div class="overflow-y-auto flex-1 px-6 py-4">
             <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
               <div v-for="(slot, i) in modal.slots" :key="i">
-                <label class="block text-xs mb-1" style="color:#ffffff;">{{ slot.display ?? slot.month }}</label>
+                <label class="block text-xs mb-1" style="color:var(--zv-white, #ffffff);">{{ slot.display ?? slot.month }}</label>
                 <input v-model.number="slot.amount" type="number" min="0" placeholder="0"
                   class="w-full rounded-lg px-3 py-2 text-sm text-right focus:outline-none transition-colors"
-                  style="background:#48C4D8; border:1px solid var(--fv-border); color:#000000; font-weight:600;"/>
+                  style="background:var(--zv-cyan, #48C4D8); border:1px solid var(--fv-border); color:#000000; font-weight:600;"/>
               </div>
             </div>
           </div>
@@ -944,7 +944,7 @@
             <div class="flex items-center gap-3">
               <span class="text-xs" style="color:var(--fv-text-muted);">
                 Total: <span class="font-bold ml-1"
-                  :style="scheduledMatchesBalance ? 'color:#34d399;' : 'color:var(--fv-gold);'">
+                  :style="scheduledMatchesBalance ? 'color:var(--zv-green, #34d399);' : 'color:var(--fv-gold);'">
                   {{ fmt(modalScheduledTotal) }}
                 </span>
               </span>

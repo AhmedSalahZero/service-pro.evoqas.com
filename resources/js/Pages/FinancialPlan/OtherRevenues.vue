@@ -52,8 +52,8 @@
       <div v-if="flashMsg" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 mt-4">
         <div class="px-4 py-3 rounded-xl text-sm font-medium flex items-center gap-2"
           :style="flashMsg.type === 'success'
-            ? 'background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.25); color:#34d399;'
-            : 'background:rgba(248,113,113,0.08); border:1px solid rgba(248,113,113,0.25); color:#f87171;'">
+            ? 'background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.25); color:var(--zv-green, #34d399);'
+            : 'background:rgba(248,113,113,0.08); border:1px solid rgba(248,113,113,0.25); color:var(--zv-red, #f87171);'">
           <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path v-if="flashMsg.type==='success'" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
             <path v-else stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -81,7 +81,7 @@
             </div>
             <div class="text-right">
               <p class="text-xs fv-text-muted">Total Annual</p>
-              <p class="text-lg font-bold" style="color:#48C4D8;">{{ fmt(grandTotalAnnual) }}</p>
+              <p class="text-lg font-bold" style="color:var(--zv-cyan, #48C4D8);">{{ fmt(grandTotalAnnual) }}</p>
             </div>
           </div>
 
@@ -122,10 +122,10 @@
                       <div class="text-xs fv-text-muted mt-0.5">{{ si.category_name ?? '—' }}</div>
                     </td>
                     <td v-for="(lbl, mi) in monthLabels" :key="mi"
-                      class="px-3 py-2.5 text-right text-xs font-medium" style="color:#48C4D8;">
+                      class="px-3 py-2.5 text-right text-xs font-medium" style="color:var(--zv-cyan, #48C4D8);">
                       {{ fmt(si.monthly_revenue[mi]) }}
                     </td>
-                    <td class="px-3 py-2.5 text-right text-xs font-bold" style="color:#48C4D8;">
+                    <td class="px-3 py-2.5 text-right text-xs font-bold" style="color:var(--zv-cyan, #48C4D8);">
                       {{ fmt(si.monthly_revenue.reduce((s,v)=>s+v,0)) }}
                     </td>
                   </tr>
@@ -133,12 +133,12 @@
 
                 <!-- Grand Total row -->
                 <tr style="background:rgba(20,144,168,0.10); border-top:2px solid rgba(20,144,168,0.3);">
-                  <td class="px-4 py-3 text-sm font-bold sticky-col" style="color:#48C4D8;">Grand Total</td>
+                  <td class="px-4 py-3 text-sm font-bold sticky-col" style="color:var(--zv-cyan, #48C4D8);">Grand Total</td>
                   <td v-for="(lbl, mi) in monthLabels" :key="mi"
-                    class="px-3 py-3 text-right text-sm font-bold" style="color:#48C4D8;">
+                    class="px-3 py-3 text-right text-sm font-bold" style="color:var(--zv-cyan, #48C4D8);">
                     {{ fmt(grandTotalByMonth[mi]) }}
                   </td>
-                  <td class="px-3 py-3 text-right text-sm font-bold" style="color:#48C4D8;">
+                  <td class="px-3 py-3 text-right text-sm font-bold" style="color:var(--zv-cyan, #48C4D8);">
                     {{ fmt(grandTotalAnnual) }}
                   </td>
                 </tr>
@@ -160,7 +160,7 @@
             </div>
             <button @click="addOtherRevenue"
               class="inline-flex items-center gap-2 text-sm font-semibold px-4 py-2 rounded-xl transition-all hover:opacity-80"
-              style="background:var(--fv-blue-dim); border:1px solid var(--fv-blue-border); color:#48C4D8;">
+              style="background:var(--fv-blue-dim); border:1px solid var(--fv-blue-border); color:var(--zv-cyan, #48C4D8);">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
               </svg>
@@ -202,7 +202,7 @@
                 <!-- Delete button -->
                 <button @click="removeOtherRevenue(orIdx)"
                   class="p-2 rounded-lg transition-colors fv-text-muted"
-                  @mouseenter="e=>e.currentTarget.style.color='#f87171'"
+                  @mouseenter="e=>e.currentTarget.style.color='var(--zv-red, #f87171)'"
                   @mouseleave="e=>e.currentTarget.style.color='var(--fv-text-muted)'"
                   title="Remove this Other Revenue">
                   <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -237,7 +237,7 @@
                   <!-- Base revenue preview -->
                   <div v-if="or.service_item_ids.length" class="mt-3 flex items-center gap-3 flex-wrap">
                     <span class="text-xs fv-text-muted">Base annual revenue:</span>
-                    <span class="text-sm font-bold" style="color:#48C4D8;">
+                    <span class="text-sm font-bold" style="color:var(--zv-cyan, #48C4D8);">
                       {{ fmt(orBaseAnnual(or)) }}
                     </span>
                   </div>
@@ -258,7 +258,7 @@
                       <span class="text-xs fv-text-muted">%</span>
                       <button @click="fillAllPct(or)"
                         class="text-xs px-3 py-1.5 rounded-lg font-semibold transition-colors"
-                        style="background:var(--fv-blue-dim); border:1px solid var(--fv-blue-border); color:#48C4D8;">
+                        style="background:var(--fv-blue-dim); border:1px solid var(--fv-blue-border); color:var(--zv-cyan, #48C4D8);">
                         Fill All
                       </button>
                     </div>
@@ -277,14 +277,14 @@
                       <tbody>
                         <!-- Base Revenue (read-only) -->
                         <tr style="background:rgba(12,24,41,0.5);">
-                          <td class="grid-td text-xs font-semibold" style="color:#48C4D8;">
+                          <td class="grid-td text-xs font-semibold" style="color:var(--zv-cyan, #48C4D8);">
                             Base Revenue
                           </td>
                           <td v-for="(lbl, mi) in monthLabels" :key="mi"
-                            class="grid-td text-center text-xs font-medium" style="color:#48C4D8;">
+                            class="grid-td text-center text-xs font-medium" style="color:var(--zv-cyan, #48C4D8);">
                             {{ fmt(orBaseByMonth(or)[mi]) }}
                           </td>
-                          <td class="grid-td text-right text-xs font-bold" style="color:#48C4D8;">
+                          <td class="grid-td text-right text-xs font-bold" style="color:var(--zv-cyan, #48C4D8);">
                             {{ fmt(orBaseAnnual(or)) }}
                           </td>
                         </tr>
@@ -338,7 +338,7 @@
                       <p class="text-xs fv-text-muted mt-0.5">How this other revenue is collected</p>
                     </div>
                     <span class="text-xs font-semibold px-3 py-1 rounded-full"
-                      style="background:var(--fv-blue-dim); border:1px solid var(--fv-blue-border); color:#48C4D8;">
+                      style="background:var(--fv-blue-dim); border:1px solid var(--fv-blue-border); color:var(--zv-cyan, #48C4D8);">
                       {{ collectionTermLabel(or.collection_terms) }}
                     </span>
                   </div>
@@ -392,7 +392,7 @@
                         <button v-if="or.collection_terms.tranches.length > 1"
                           @click="or.collection_terms.tranches.splice(ti, 1)"
                           class="p-2 fv-text-muted transition-colors"
-                          @mouseenter="e=>e.currentTarget.style.color='#f87171'"
+                          @mouseenter="e=>e.currentTarget.style.color='var(--zv-red, #f87171)'"
                           @mouseleave="e=>e.currentTarget.style.color='var(--fv-text-muted)'">
                           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
@@ -402,14 +402,14 @@
                     </div>
                     <div class="flex items-center justify-between">
                       <span class="text-xs font-medium"
-                        :style="orTrancheValid(or) ? 'color:#34d399;' : 'color:#f97316;'">
+                        :style="orTrancheValid(or) ? 'color:var(--zv-green, #34d399);' : 'color:var(--zv-orange, #f97316);'">
                         Sum: {{ orTrancheSum(or) }}%
                         {{ orTrancheValid(or) ? '✓' : '— must equal 100%' }}
                       </span>
                       <button v-if="or.collection_terms.tranches.length < 5"
                         @click="or.collection_terms.tranches.push({ pct: 0, days: 30 })"
                         class="text-xs px-3 py-1 rounded-lg transition-colors"
-                        style="background:var(--fv-blue-dim); border:1px solid var(--fv-blue-border); color:#48C4D8;">
+                        style="background:var(--fv-blue-dim); border:1px solid var(--fv-blue-border); color:var(--zv-cyan, #48C4D8);">
                         + Add Tranche
                       </button>
                     </div>
@@ -457,7 +457,7 @@
                         class="fv-input-text flex-1" style="max-width:280px;"/>
                       <button @click="or.costs.splice(cIdx, 1)"
                         class="ml-auto p-1.5 fv-text-muted transition-colors rounded"
-                        @mouseenter="e=>e.currentTarget.style.color='#f87171'"
+                        @mouseenter="e=>e.currentTarget.style.color='var(--zv-red, #f87171)'"
                         @mouseleave="e=>e.currentTarget.style.color='var(--fv-text-muted)'"
                         title="Remove cost">
                         <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -476,7 +476,7 @@
                         <span class="text-xs fv-text-muted">%</span>
                         <button @click="fillAllPct(cost)"
                           class="text-xs px-3 py-1.5 rounded-lg font-semibold transition-colors"
-                          style="background:var(--fv-blue-dim); border:1px solid var(--fv-blue-border); color:#48C4D8;">
+                          style="background:var(--fv-blue-dim); border:1px solid var(--fv-blue-border); color:var(--zv-cyan, #48C4D8);">
                           Fill All
                         </button>
                       </div>
@@ -530,14 +530,14 @@
 
                             <!-- Computed cost amount (read-only, red) -->
                             <tr style="background:rgba(248,113,113,0.05); border-top:1px solid rgba(248,113,113,0.15);">
-                              <td class="grid-td text-xs font-semibold" style="color:#f87171;">
+                              <td class="grid-td text-xs font-semibold" style="color:var(--zv-red, #f87171);">
                                 Cost Amount
                               </td>
                               <td v-for="(lbl, mi) in monthLabels" :key="mi"
-                                class="grid-td text-center text-xs font-bold" style="color:#f87171;">
+                                class="grid-td text-center text-xs font-bold" style="color:var(--zv-red, #f87171);">
                                 {{ fmt(costAmount(or, cost, mi)) }}
                               </td>
-                              <td class="grid-td text-right text-xs font-bold" style="color:#f87171;">
+                              <td class="grid-td text-right text-xs font-bold" style="color:var(--zv-red, #f87171);">
                                 {{ fmt(costAnnualAmount(or, cost)) }}
                               </td>
                             </tr>
@@ -553,7 +553,7 @@
                           </p>
                           <button @click="openPaymentModal(cost)"
                             class="text-xs font-semibold px-3 py-1.5 rounded-lg transition-all"
-                            style="background:var(--fv-blue-dim); border:1px solid var(--fv-blue-border); color:#48C4D8;">
+                            style="background:var(--fv-blue-dim); border:1px solid var(--fv-blue-border); color:var(--zv-cyan, #48C4D8);">
                             {{ paymentTermLabel(cost.payment_terms) }} ✎
                           </button>
                         </div>
@@ -581,13 +581,13 @@
               </div>
               <div class="text-center">
                 <p class="text-xs fv-text-muted mb-0.5">Annual Cost</p>
-                <p class="text-base font-bold" style="color:#f87171;">
+                <p class="text-base font-bold" style="color:var(--zv-red, #f87171);">
                   {{ fmt(totalOtherCostAnnual) }}
                 </p>
               </div>
               <div class="text-center">
                 <p class="text-xs fv-text-muted mb-0.5">Net</p>
-                <p class="text-base font-bold" :style="totalOtherNet >= 0 ? 'color:#34d399;' : 'color:#f87171;'">
+                <p class="text-base font-bold" :style="totalOtherNet >= 0 ? 'color:var(--zv-green, #34d399);' : 'color:var(--zv-red, #f87171);'">
                   {{ fmt(totalOtherNet) }}
                 </p>
               </div>
@@ -688,7 +688,7 @@
                 <button v-if="paymentDraft.tranches.length > 1"
                   @click="paymentDraft.tranches.splice(ti, 1)"
                   class="p-2 fv-text-muted"
-                  @mouseenter="e=>e.currentTarget.style.color='#f87171'"
+                  @mouseenter="e=>e.currentTarget.style.color='var(--zv-red, #f87171)'"
                   @mouseleave="e=>e.currentTarget.style.color='var(--fv-text-muted)'">
                   <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
@@ -698,14 +698,14 @@
             </div>
             <div class="flex items-center justify-between">
               <span class="text-xs font-medium"
-                :style="modalTrancheSum === 100 ? 'color:#34d399;' : 'color:#f97316;'">
+                :style="modalTrancheSum === 100 ? 'color:var(--zv-green, #34d399);' : 'color:var(--zv-orange, #f97316);'">
                 Sum: {{ modalTrancheSum }}%
                 {{ modalTrancheSum === 100 ? '✓' : '— must equal 100%' }}
               </span>
               <button v-if="paymentDraft.tranches.length < 5"
                 @click="paymentDraft.tranches.push({ pct: 0, days: 30 })"
                 class="text-xs px-3 py-1 rounded-lg"
-                style="background:var(--fv-blue-dim); border:1px solid var(--fv-blue-border); color:#48C4D8;">
+                style="background:var(--fv-blue-dim); border:1px solid var(--fv-blue-border); color:var(--zv-cyan, #48C4D8);">
                 + Add Tranche
               </button>
             </div>
@@ -1074,7 +1074,7 @@ function fmt(n) {
   border: 1px solid var(--fv-border);
   border-radius: 10px;
   padding: 8px 12px;
-  color: #48C4D8;
+  color: var(--zv-cyan, #48C4D8);
   font-weight: 700;
   font-size: 0.875rem;
   outline: none;
@@ -1089,7 +1089,7 @@ function fmt(n) {
   border: 1px solid var(--fv-border);
   border-radius: 10px;
   padding: 8px 28px 8px 12px;
-  color: #86efac;
+  color: var(--zv-pct, #86efac);
   font-weight: 700;
   font-size: 0.875rem;
   outline: none;
@@ -1104,7 +1104,7 @@ function fmt(n) {
   border: 1px solid var(--fv-border);
   border-radius: 10px;
   padding: 8px 12px;
-  color: #f1f5f9;
+  color: var(--zv-ink, #f1f5f9);
   font-size: 0.875rem;
   outline: none;
   transition: border-color 0.15s;
@@ -1118,7 +1118,7 @@ function fmt(n) {
   top: 50%;
   transform: translateY(-50%);
   font-size: 0.75rem;
-  color: #86efac;
+  color: var(--zv-pct, #86efac);
   pointer-events: none;
 }
 
@@ -1160,11 +1160,11 @@ function fmt(n) {
   padding: 5px 4px;
   background: var(--fv-bg-input);
   border: 1px solid rgba(134,239,172,0.25);
-  color: #86efac;
+  color: var(--zv-pct, #86efac);
   outline: none;
   transition: border-color 0.15s;
 }
-.grid-cell-input-pct:focus { border-color: #86efac; }
+.grid-cell-input-pct:focus { border-color: var(--zv-pct, #86efac); }
 .grid-cell-input-pct::placeholder { color: #475569; font-weight: 400; }
 
 /* Copy-to-right button */
@@ -1177,7 +1177,7 @@ function fmt(n) {
   font-size: 0.6rem;
   font-weight: 900;
   letter-spacing: 1px;
-  color: #48C4D8;
+  color: var(--zv-cyan, #48C4D8);
   background: var(--fv-bg-card);
   border: 1px solid var(--fv-blue-border);
   border-radius: 4px;

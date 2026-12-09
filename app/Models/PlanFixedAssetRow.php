@@ -25,6 +25,7 @@ class PlanFixedAssetRow extends Model
         'interest_pct',
         'tenor_months',
         'grace_months',
+        'installment_interval',     // monthly | quarterly | semi_annual (loan installments)
         'payment_term',             // cash | installment | customize
         'installment_config',       // JSON
         'custom_payment',           // JSON

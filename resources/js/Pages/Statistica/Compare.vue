@@ -1,7 +1,7 @@
 <template>
   <Head title="Compare Series — Statistica" />
   <AuthenticatedLayout>
-    <div class="min-h-screen bg-gray-950 text-white">
+    <div class="min-h-screen bg-gray-950 text-[color:var(--zgt-white,#ffffff)]">
 
       <!-- HEADER -->
       <div class="bg-gray-900 border-b border-gray-800">
@@ -11,7 +11,7 @@
               <Link :href="`/companies/${props.company.id}/statistica`" class="text-gray-500 hover:text-gray-300 text-sm transition-colors">
                 ← Statistica
               </Link>
-              <h1 class="text-2xl font-bold text-white mt-1">📊 Compare Series</h1>
+              <h1 class="text-2xl font-bold text-[color:var(--zgt-white,#ffffff)] mt-1">📊 Compare Series</h1>
               <p class="text-gray-400 text-sm mt-0.5">Overlay multiple data series on the same chart</p>
             </div>
           </div>
@@ -22,15 +22,15 @@
 
         <!-- SERIES SELECTOR -->
         <div class="bg-gray-900 border border-gray-800 rounded-xl p-5 mb-6">
-          <h2 class="text-white font-semibold mb-4 text-sm uppercase tracking-wider text-blue-400">Select Series to Compare</h2>
+          <h2 class="text-[color:var(--zgt-white,#ffffff)] font-semibold mb-4 text-sm uppercase tracking-wider text-blue-400">Select Series to Compare</h2>
           <div class="flex flex-wrap gap-2">
             <button v-for="s in allSeries" :key="s.id"
               @click="toggleSeries(s.id)"
               :class="[
                 'flex items-center gap-2 px-3 py-2 rounded-lg border text-sm font-medium transition-all',
                 isSelected(s.id)
-                  ? 'border-opacity-100 text-white scale-105'
-                  : 'bg-gray-800 border-gray-700 text-gray-400 hover:text-white hover:bg-gray-700'
+                  ? 'border-opacity-100 text-[color:var(--zgt-white,#ffffff)] scale-105'
+                  : 'bg-gray-800 border-gray-700 text-gray-400 hover:text-[color:var(--zgt-white,#ffffff)] hover:bg-gray-700'
               ]"
               :style="isSelected(s.id) ? { borderColor: s.color, background: s.color + '22', color: s.color } : {}">
               <div v-if="isSelected(s.id)" class="w-2.5 h-2.5 rounded-full" :style="{ background: s.color }"></div>
@@ -47,7 +47,7 @@
         <!-- CHART -->
         <div class="bg-gray-900 border border-gray-800 rounded-xl p-5 mb-6" v-if="selectedSeriesIds.length >= 1">
           <div class="flex items-center justify-between mb-4">
-            <h2 class="text-white font-semibold">Overlay Chart</h2>
+            <h2 class="text-[color:var(--zgt-white,#ffffff)] font-semibold">Overlay Chart</h2>
             <div class="flex gap-1">
               <button v-for="r in ranges" :key="r.key"
                 @click="selectedRange = r.key"
@@ -132,7 +132,7 @@
                       <div class="w-2 h-2 rounded-full flex-shrink-0" :style="{ background: pt.color }"></div>
                       <span class="text-gray-400 text-xs truncate max-w-[90px]">{{ pt.name }}</span>
                     </div>
-                    <span class="text-white font-semibold text-xs tabular-nums">
+                    <span class="text-[color:var(--zgt-white,#ffffff)] font-semibold text-xs tabular-nums">
                       {{ formatValue(pt.value) }}
                       <span class="text-gray-500 font-normal">{{ pt.unit }}</span>
                     </span>
@@ -155,7 +155,7 @@
         <!-- STATS TABLE -->
         <div v-if="selectedSeriesIds.length >= 2" class="bg-gray-900 border border-gray-800 rounded-xl overflow-hidden">
           <div class="px-5 py-4 border-b border-gray-800">
-            <h2 class="text-white font-semibold">Summary Statistics</h2>
+            <h2 class="text-[color:var(--zgt-white,#ffffff)] font-semibold">Summary Statistics</h2>
           </div>
           <div class="overflow-x-auto">
             <table class="w-full text-sm">
@@ -176,11 +176,11 @@
                   <td class="px-5 py-3">
                     <div class="flex items-center gap-2">
                       <div class="w-2.5 h-2.5 rounded-full flex-shrink-0" :style="{ background: stat.color }"></div>
-                      <span class="text-white font-medium text-sm">{{ stat.name }}</span>
+                      <span class="text-[color:var(--zgt-white,#ffffff)] font-medium text-sm">{{ stat.name }}</span>
                       <span class="text-gray-500 text-xs">{{ stat.unit }}</span>
                     </div>
                   </td>
-                  <td class="px-4 py-3 text-right font-semibold text-white tabular-nums">{{ formatValue(stat.latest) }}</td>
+                  <td class="px-4 py-3 text-right font-semibold text-[color:var(--zgt-white,#ffffff)] tabular-nums">{{ formatValue(stat.latest) }}</td>
                   <td class="px-4 py-3 text-right text-gray-400 tabular-nums text-xs">{{ formatValue(stat.min) }}</td>
                   <td class="px-4 py-3 text-right text-gray-400 tabular-nums text-xs">{{ formatValue(stat.max) }}</td>
                   <td class="px-4 py-3 text-right text-gray-400 tabular-nums text-xs">{{ formatValue(stat.avg) }}</td>

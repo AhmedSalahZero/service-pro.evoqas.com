@@ -2,7 +2,7 @@
   <div class="space-y-6">
 
     <!-- ══ SECTION 1: Basic Info ══════════════════════════════════════════════ -->
-    <div class="fv-section">
+    <div class="fv-section" style="--sec:#2563EB;">
       <h2 class="fv-section-title">
         <span class="fv-section-icon">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -43,7 +43,7 @@
     </div>
 
     <!-- ══ SECTION 2: Company & Role ══════════════════════════════════════════ -->
-    <div class="fv-section">
+    <div class="fv-section" style="--sec:#BA7517;">
       <h2 class="fv-section-title">
         <span class="fv-section-icon">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -83,7 +83,7 @@
 
       <!-- Role descriptions -->
       <div v-if="form.role" class="mt-3 p-3 rounded-lg bg-blue-500/5 border border-blue-500/15">
-        <p class="text-xs text-blue-300">
+        <p class="text-xs fv-accent">
           <strong>{{ selectedRole?.label }}:</strong> {{ selectedRole?.description }}
         </p>
       </div>
@@ -112,7 +112,7 @@
           </div>
           <div class="flex-1 min-w-0">
             <p class="text-xs font-semibold text-indigo-300 uppercase tracking-wide mb-1">User Creation Limit</p>
-            <p class="text-xs text-slate-400 mb-3">
+            <p class="text-xs fv-text-muted mb-3">
               Set how many users this Company Admin is allowed to create. Leave blank for no limit.
             </p>
             <div class="flex items-center gap-3">
@@ -128,7 +128,7 @@
                 />
                 <p v-if="errors.max_users" class="fv-error">{{ errors.max_users }}</p>
               </div>
-              <span class="text-xs text-slate-500">users maximum</span>
+              <span class="text-xs fv-text-muted">users maximum</span>
             </div>
           </div>
         </div>
@@ -137,7 +137,7 @@
 
     <div
       v-if="authRole === 'company_admin' && userLimit !== null && userLimit !== undefined"
-      class="fv-section"
+      class="fv-section" style="--sec:#7C3AED;"
     >
       <h2 class="fv-section-title">
         <span class="fv-section-icon">
@@ -151,19 +151,19 @@
 
       <div class="space-y-2">
         <div class="flex items-center justify-between text-xs">
-          <span class="text-slate-400">Users in your company</span>
-          <span :class="isAtLimit ? 'text-red-400 font-semibold' : 'text-slate-300'">
+          <span class="fv-text-muted">Users in your company</span>
+          <span :class="isAtLimit ? 'text-red-400 font-semibold' : 'fv-text-label'">
             {{ userCount }} / {{ userLimit }}
           </span>
         </div>
-        <div class="h-2 rounded-full bg-slate-800 overflow-hidden">
+        <div class="h-2 rounded-full fv-track overflow-hidden">
           <div
             class="h-full rounded-full transition-all duration-300"
             :class="barColor"
             :style="{ width: barWidth }"
           />
         </div>
-        <p class="text-xs" :class="isAtLimit ? 'text-red-400' : 'text-slate-500'">
+        <p class="text-xs" :class="isAtLimit ? 'text-red-400' : 'fv-text-muted'">
           <template v-if="isAtLimit">
             You have reached your limit of {{ userLimit }} users. Contact your Super Admin to increase it.
           </template>
@@ -175,7 +175,7 @@
     </div>
 
     <!-- ══ SECTION 3: Password ════════════════════════════════════════════════ -->
-    <div class="fv-section">
+    <div class="fv-section" style="--sec:#0891B2;">
       <h2 class="fv-section-title">
         <span class="fv-section-icon">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -186,7 +186,7 @@
         {{ isEdit ? 'Reset Password' : 'Password' }}
       </h2>
 
-      <p v-if="isEdit" class="text-xs text-slate-500 mb-4">
+      <p v-if="isEdit" class="text-xs fv-text-muted mb-4">
         Leave blank to keep the current password.
       </p>
 
@@ -201,7 +201,7 @@
               :class="{ 'fv-input-error': errors.password }"
               placeholder="Min 8 characters"
             />
-            <button type="button" @click="showPw = !showPw" class="absolute right-3 top-1/2 -translate-y-1/2 text-slate-500 hover:text-slate-300 transition-colors">
+            <button type="button" @click="showPw = !showPw" class="absolute right-3 top-1/2 -translate-y-1/2 fv-text-muted hover:fv-text-label transition-colors">
               <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path v-if="!showPw" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                   d="M15 12a3 3 0 11-6 0 3 3 0 016 0zm-3-9C6.477 3 2 12 2 12s4.477 9 10 9 10-9 10-9S17.523 3 12 3z"/>
@@ -226,7 +226,7 @@
     </div>
 
     <!-- ══ SECTION 4: Status ═════════════════════════════════════════════════ -->
-    <div class="fv-section">
+    <div class="fv-section" style="--sec:#16A34A;">
       <h2 class="fv-section-title">
         <span class="fv-section-icon">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -240,7 +240,7 @@
       <label class="flex items-center gap-3 cursor-pointer w-fit">
         <div class="relative">
           <input type="checkbox" v-model="form.is_active" class="sr-only" />
-          <div :class="['w-10 h-5 rounded-full transition-colors', form.is_active ? 'bg-blue-600' : 'bg-slate-700']">
+          <div :class="['w-10 h-5 rounded-full transition-colors', form.is_active ? 'fv-toggle-on' : 'fv-toggle-off']">
             <div :class="['absolute top-0.5 left-0.5 w-4 h-4 rounded-full bg-white shadow transition-transform', form.is_active ? 'translate-x-5' : 'translate-x-0']"/>
           </div>
         </div>
@@ -319,62 +319,63 @@ const barColor = computed(() => {
 </script>
 
 <style scoped>
-.fv-section {
-  background-color: #112240;
-  border: 1px solid #1e2d45;
-  border-radius: 0.75rem;
-  padding: 1.5rem;
-}
+/* Colours come from the theme variables, so dark and light both work. */
+.fv-accent { color: var(--fv-blue, #60a5fa); }
+.fv-track { background-color: var(--fv-border, #1e2d45); }
+.fv-toggle-on { background-color: var(--fv-blue, #2563eb); }
+.fv-toggle-off { background-color: var(--fv-border, #334155); }
 
+.fv-section {
+  --sec: #2563EB;
+  position: relative; overflow: hidden;
+  background-color: var(--fv-bg-card, #112240);
+  border: 1px solid color-mix(in srgb, var(--sec) 55%, var(--fv-border, #1e2d45));
+  border-radius: 0.75rem; padding: 1.5rem;
+  box-shadow: var(--fv-shadow, none);
+}
+.fv-section::before { content: ''; position: absolute; left: 0; right: 0; top: 0; height: 4px; background: var(--sec); }
 .fv-section-title {
   display: flex; align-items: center; gap: 0.625rem;
   font-size: 0.8125rem; font-weight: 700; text-transform: uppercase;
-  letter-spacing: 0.08em; color: #ffffff; margin-bottom: 1.25rem;
+  letter-spacing: 0.08em; color: var(--fv-text-primary, #ffffff); margin-bottom: 1.25rem;
 }
-
 .fv-section-icon {
   width: 1.75rem; height: 1.75rem;
-  background: rgba(59,130,246,0.1); border: 1px solid rgba(59,130,246,0.2);
+  background: color-mix(in srgb, var(--sec) 12%, transparent); border: 1px solid color-mix(in srgb, var(--sec) 35%, transparent);
   border-radius: 0.375rem; display: flex; align-items: center; justify-content: center;
-  color: #60a5fa; flex-shrink: 0;
+  color: var(--sec); flex-shrink: 0;
 }
-
 .fv-grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 1rem; }
 .fv-field  { display: flex; flex-direction: column; gap: 0.375rem; }
-
-.fv-label {
-  font-size: 0.8125rem; font-weight: 500; color: #FFBF00;
-}
+.fv-label { font-size: 0.8125rem; font-weight: 500; color: var(--zv-amber-ink, var(--fv-gold, #FFBF00)); }
 
 .fv-input {
-  background-color: #101827; border: 1px solid #1e2d45;
+  background-color: var(--fv-bg-input, #101827); border: 1px solid var(--fv-border, #1e2d45);
   border-radius: 0.5rem; padding: 0.5rem 0.75rem;
-  font-size: 0.875rem; color: #f1f5f9;
+  font-size: 0.875rem; color: var(--fv-text-primary, #f1f5f9);
   transition: border-color 0.15s; outline: none; width: 100%;
 }
-.fv-input:focus       { border-color: #3B82F6; }
+.fv-input:focus       { border-color: var(--fv-border-focus, #3B82F6); }
 .fv-input-error       { border-color: #ef4444 !important; }
 .fv-input:disabled    { opacity: 0.5; cursor: not-allowed; }
-.fv-input option      { background-color: #101827; }
+.fv-input option      { background-color: var(--fv-bg-card, #101827); color: var(--fv-text-primary, #f1f5f9); }
 
-.fv-error { font-size: 0.75rem; color: #f87171; margin-top: 0.125rem; }
+.fv-error { font-size: 0.75rem; color: var(--zv-red, #f87171); margin-top: 0.125rem; }
 
 .fv-btn-primary {
   display: inline-flex; align-items: center; gap: 0.5rem;
   padding: 0.5rem 1.25rem; border-radius: 0.5rem; font-size: 0.875rem; font-weight: 600;
-  background-color: #2563eb; color: white; border: none; cursor: pointer;
+  background-color: var(--fv-blue, #2563eb); color: white; border: none; cursor: pointer;
   transition: background-color 0.15s;
 }
-.fv-btn-primary:hover    { background-color: #1d4ed8; }
+.fv-btn-primary:hover    { background-color: var(--fv-blue-hover, #1d4ed8); }
 .fv-btn-primary:disabled { opacity: 0.6; cursor: not-allowed; }
 
 .fv-btn-ghost {
   display: inline-flex; align-items: center;
   padding: 0.5rem 1.25rem; border-radius: 0.5rem; font-size: 0.875rem; font-weight: 500;
-  background-color: transparent; border: 1px solid #1e2d45; color: #94a3b8;
+  background-color: transparent; border: 1px solid var(--fv-border, #1e2d45); color: var(--fv-text-muted, #94a3b8);
   text-decoration: none; cursor: pointer; transition: all 0.15s;
 }
-.fv-btn-ghost:hover { border-color: #334155; color: #f1f5f9; }
-
-.fv-text-primary { color: #f1f5f9; }
+.fv-btn-ghost:hover { border-color: var(--fv-border-focus, #334155); color: var(--fv-text-primary, #f1f5f9); }
 </style>

@@ -140,6 +140,69 @@
             </button>
           </div>
 
+          <!-- ── Last 12 months vs Plan (only when the optional form was filled) ── -->
+          <div v-if="priorComparison" data-testid="prior-comparison"
+            style="border-bottom:1px solid var(--fv-border);">
+            <div style="padding:12px 20px;display:flex;align-items:center;justify-content:space-between;background:var(--fv-bg);">
+              <div>
+                <p style="font-size:13px;font-weight:700;color:var(--fv-gold);">Last 12 Months vs Plan</p>
+                <p style="font-size:11px;color:var(--fv-text-muted);margin-top:2px;">
+                  Change = Plan − Last 12 months · {{ showPriorMonthly ? 'month by month' : 'full year' }}
+                </p>
+              </div>
+              <button @click="showPrior = !showPrior" data-testid="prior-toggle"
+                style="font-size:12px;color:var(--fv-text-muted);background:var(--fv-bg-card);border:1px solid var(--fv-border);
+                       border-radius:6px;padding:5px 12px;cursor:pointer;">
+                {{ showPrior ? '▲ Hide' : '▼ Show' }}
+              </button>
+            </div>
+            <div v-show="showPrior" style="overflow-x:auto;">
+              <table style="width:100%;border-collapse:collapse;" :style="showPriorMonthly ? 'min-width:1900px' : ''">
+                <thead>
+                  <tr style="background:var(--fv-bg);">
+                    <th style="text-align:left;font-size:11px;color:var(--fv-text-muted);padding:8px 20px;position:sticky;left:0;
+                               background:var(--fv-bg);z-index:10;min-width:260px;text-transform:uppercase;">Line Item</th>
+                    <template v-if="showPriorMonthly">
+                      <th v-for="(m, i) in priorMonthHeads" :key="i" colspan="2"
+                        style="text-align:center;font-size:11px;color:var(--fv-gold);padding:8px 6px;white-space:nowrap;">{{ m }}</th>
+                    </template>
+                    <th style="text-align:right;font-size:11px;padding:8px 12px;">Last 12 Months</th>
+                    <th style="text-align:right;font-size:11px;padding:8px 12px;">Plan</th>
+                    <th style="text-align:right;font-size:11px;color:var(--fv-text-muted);padding:8px 12px;">Change</th>
+                    <th style="text-align:right;font-size:11px;color:var(--fv-text-muted);padding:8px 12px;">Change %</th>
+                  </tr>
+                  <tr v-if="showPriorMonthly" data-testid="prior-subheads" style="background:var(--fv-bg);">
+                    <th></th>
+                    <template v-for="i in 12" :key="i">
+                      <th style="text-align:right;font-size:10px;font-weight:700;color:var(--fv-prior-fig);padding:2px 6px;">Last yr</th>
+                      <th style="text-align:right;font-size:10px;font-weight:700;color:var(--fv-plan-fig);padding:2px 6px;">Plan</th>
+                    </template>
+                    <th colspan="4"></th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr v-for="r in priorRows" :key="r.key" :data-prior-row="r.key"
+                    :style="`border-bottom:1px solid var(--fv-border);${r.kind==='subtotal'?'background:var(--fv-bg);font-weight:700;':''}`">
+                    <td :style="`padding:7px 20px;font-size:13px;position:sticky;left:0;background:${r.kind==='subtotal'?'var(--fv-bg)':'var(--fv-bg-card)'};
+                                 color:${r.kind==='subtotal'?'var(--fv-gold)':'var(--fv-text-primary)'};`">{{ r.label }}</td>
+                    <template v-if="showPriorMonthly">
+                      <template v-for="i in 12" :key="i">
+                        <td data-fig="prior" style="text-align:right;padding:7px 6px;font-family:monospace;font-size:11px;font-weight:600;color:var(--fv-prior-fig);">{{ fmtPrior(r.prior_monthly[i-1]) }}</td>
+                        <td data-fig="plan" style="text-align:right;padding:7px 6px;font-family:monospace;font-size:11px;font-weight:600;color:var(--fv-plan-fig);">{{ fmtPrior(r.plan_monthly[i-1]) }}</td>
+                      </template>
+                    </template>
+                    <td data-fig="prior" style="text-align:right;padding:7px 12px;font-family:monospace;font-size:12px;font-weight:600;color:var(--fv-prior-fig);">{{ fmtPrior(r.prior) }}</td>
+                    <td data-fig="plan" style="text-align:right;padding:7px 12px;font-family:monospace;font-size:12px;font-weight:600;color:var(--fv-plan-fig);">{{ fmtPrior(r.plan) }}</td>
+                    <td data-col="change" style="text-align:right;padding:7px 12px;font-family:monospace;font-size:12px;"
+                      :style="`color:${priorColor(r)};`">{{ fmtPrior(r.change) }}</td>
+                    <td data-col="pct" style="text-align:right;padding:7px 12px;font-family:monospace;font-size:12px;"
+                      :style="`color:${priorColor(r)};`">{{ r.change_pct === null ? '—' : r.change_pct.toFixed(1) + '%' }}</td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+
           <div style="overflow-x:auto;">
             <table style="width:100%;border-collapse:collapse;" :style="granularity==='Monthly'?'min-width:1600px':''">
               <thead>
@@ -188,7 +251,7 @@
                     </td>
                     <td v-for="col in displayCols" :key="col.key"
                       style="text-align:right;padding:9px 16px;font-family:monospace;font-size:13px;font-weight:600;"
-                      :style="`color:var(--fv-text-red);`">
+                      :style="`color:${row.isRevenue ? 'var(--fv-revenue-fig)' : 'var(--fv-text-red)'};`">
                       {{ fmt(col.key === 'annual' ? row._annual : (row._monthly?.[col.idx] ?? 0)) }}
                     </td>
                   </tr>
@@ -260,7 +323,7 @@
                       :style="`font-size:${row.isTotal ? '13px' : '12px'};
                                font-weight:${row.isTotal ? 700 : 400};
                                color:${row.isTax
-                                 ? (getPL(col.key, row.dataKey) > 0 ? '#f87171' : 'var(--fv-text-muted)')
+                                 ? (getPL(col.key, row.dataKey) > 0 ? 'var(--zv-red, #f87171)' : 'var(--fv-text-muted)')
                                  : (row.isTotal ? totalColor(getPL(col.key, row.dataKey), row) : numColor(getPL(col.key, row.dataKey)))};
                                background:${row.isTotal ? 'var(--fv-bg)' : (row.isSubtotal||row.isTax ? 'var(--fv-bg-hover)' : 'var(--fv-bg-card)')};`">
                       {{ fmt(getPL(col.key, row.dataKey)) }}
@@ -302,7 +365,7 @@
                     style="width:140px;padding:7px 12px;border-radius:8px;
                            font-size:13px;font-weight:600;font-family:monospace;
                            border:1px solid var(--fv-border);outline:none;
-                           background:var(--fv-bg-card);color:#48C4D8;" />
+                           background:var(--fv-bg-card);color:var(--zv-cyan, #48C4D8);" />
                 </div>
 
                 <button type="button"
@@ -437,7 +500,7 @@
                       style="text-align:right;padding:8px 16px;font-family:monospace;font-size:12px;
                              white-space:nowrap;background:var(--fv-bg-card);"
                       :style="`color:${row.isOutflow
-                        ? ((col.key === 'annual' ? row._annual : (row._monthly[col.idx] ?? 0)) > 0 ? '#f87171' : 'var(--fv-text-muted)')
+                        ? ((col.key === 'annual' ? row._annual : (row._monthly[col.idx] ?? 0)) > 0 ? 'var(--zv-red, #f87171)' : 'var(--fv-text-muted)')
                         : numColor(col.key === 'annual' ? row._annual : (row._monthly[col.idx] ?? 0))};`">
                       {{ fmt(col.key === 'annual' ? row._annual : (row._monthly[col.idx] ?? 0)) }}
                     </td>
@@ -466,7 +529,7 @@
                             style="width:100px;padding:4px 6px;border-radius:6px;text-align:right;
                                    font-size:12px;font-weight:600;font-family:monospace;
                                    border:1px solid var(--fv-border);outline:none;
-                                   background:var(--fv-bg-card);color:#48C4D8;" />
+                                   background:var(--fv-bg-card);color:var(--zv-cyan, #48C4D8);" />
                           <!-- 3-dots repeat button: repeats this value for all months from here rightward -->
                           <button
                             type="button"
@@ -501,14 +564,14 @@
                       <td v-for="col in displayCols" :key="col.key"
                         style="text-align:right;padding:9px 16px;font-family:monospace;font-size:12px;
                                white-space:nowrap;background:var(--fv-bg-card);"
-                        :style="`color:${localPolicy[col.idx]?.extra_cash_required > 0 ? '#f87171' : 'var(--fv-text-muted)'};`">
+                        :style="`color:${localPolicy[col.idx]?.extra_cash_required > 0 ? 'var(--zv-red, #f87171)' : 'var(--fv-text-muted)'};`">
                         {{ fmt(localPolicy[col.idx]?.extra_cash_required ?? 0) }}
                       </td>
                     </template>
                     <template v-else>
                       <td style="text-align:right;padding:9px 16px;font-family:monospace;font-size:12px;
                                  white-space:nowrap;background:var(--fv-bg-card);"
-                        :style="`color:${localPolicy.reduce((s,m)=>s+(m.extra_cash_required??0),0) > 0 ? '#f87171' : 'var(--fv-text-muted)'};`">
+                        :style="`color:${localPolicy.reduce((s,m)=>s+(m.extra_cash_required??0),0) > 0 ? 'var(--zv-red, #f87171)' : 'var(--fv-text-muted)'};`">
                         {{ fmt(localPolicy.reduce((s,m)=>s+(m.extra_cash_required??0),0)) }}
                       </td>
                     </template>
@@ -527,7 +590,7 @@
                       style="text-align:right;padding:9px 16px;font-family:monospace;font-size:12px;
                              white-space:nowrap;background:var(--fv-bg-card);"
                       :style="`color:${row.isOutflow
-                        ? (getCFKey(col, row.dataKey) > 0 ? '#f87171' : 'var(--fv-text-muted)')
+                        ? (getCFKey(col, row.dataKey) > 0 ? 'var(--zv-red, #f87171)' : 'var(--fv-text-muted)')
                         : numColor(getCFKey(col, row.dataKey))};`">
                       {{ fmt(getCFKey(col, row.dataKey)) }}
                     </td>
@@ -594,14 +657,14 @@
                       style="text-align:right;padding:10px 16px;background:var(--fv-bg);">
                       <template v-if="col.key !== 'annual'">
                         <span :style="`font-size:14px;font-weight:700;
-                          color:${getBSBalanced(col.idx) ? '#4ade80' : '#f87171'};`">
+                          color:${getBSBalanced(col.idx) ? 'var(--zv-green, #4ade80)' : 'var(--zv-red, #f87171)'};`">
                           {{ getBSBalanced(col.idx) ? '✓' : '✗' }}
                         </span>
                       </template>
                       <template v-else>
                         <span :style="`font-size:11px;font-weight:700;padding:3px 10px;border-radius:20px;
                           background:${getBSBalanced(11) ? 'rgba(74,222,128,.15)' : 'rgba(248,113,113,.15)'};
-                          color:${getBSBalanced(11) ? '#4ade80' : '#f87171'};
+                          color:${getBSBalanced(11) ? 'var(--zv-green, #4ade80)' : 'var(--zv-red, #f87171)'};
                           border:1px solid ${getBSBalanced(11) ? 'rgba(74,222,128,.3)' : 'rgba(248,113,113,.3)'};`">
                           {{ getBSBalanced(11) ? '✓ Balanced' : '✗ Off' }}
                         </span>
@@ -680,7 +743,7 @@
           <div style="padding:14px 20px;border-bottom:1px solid var(--fv-border);">
             <p style="font-size:14px;font-weight:700;color:var(--fv-text-primary);">🏦 ODA / Overdraft Facility Statement</p>
             <p style="font-size:12px;color:var(--fv-text-primary);margin-top:2px;">
-              ODA interest rate: <strong style="color:#48C4D8;">{{ results.plan.oda_interest_rate ?? 0 }}%</strong> per year
+              ODA interest rate: <strong style="color:var(--zv-cyan, #48C4D8);">{{ results.plan.oda_interest_rate ?? 0 }}%</strong> per year
               · Set the rate in the Cash Flow tab → Save &amp; Recalculate
             </p>
           </div>
@@ -730,6 +793,62 @@
         </div>
 
 
+        <!-- ══ RATIO ANALYSIS TAB ═════════════════════════════════════ -->
+        <div v-show="activeTab==='ratios'" data-testid="ratios-panel"
+          style="background:var(--fv-bg-card);border:1px solid var(--fv-border);border-radius:0 0 12px 12px;overflow:hidden;margin-bottom:20px;">
+
+          <div style="padding:14px 20px;border-bottom:1px solid var(--fv-border);">
+            <p style="font-size:14px;font-weight:700;color:var(--fv-text-primary);">📐 Ratio Analysis</p>
+            <p style="font-size:12px;color:var(--fv-blue);margin-top:2px;">
+              Profitability · Liquidity · Activity · Leverage · {{ granularity }} view
+              · hover a ratio name to see how it is worked out
+            </p>
+          </div>
+
+          <div style="overflow-x:auto;">
+            <table style="width:100%;border-collapse:collapse;" :style="granularity==='Monthly'?'min-width:1700px':''">
+              <thead>
+                <tr style="background:var(--fv-bg);">
+                  <th style="text-align:left;font-size:11px;color:var(--fv-text-muted);padding:10px 20px;
+                             position:sticky;left:0;background:var(--fv-bg);z-index:10;
+                             width:260px;min-width:260px;text-transform:uppercase;letter-spacing:.05em;">
+                    Ratio
+                  </th>
+                  <th v-for="col in ratioCols" :key="col.key"
+                    style="text-align:right;font-size:13px;font-weight:700;padding:10px 16px;
+                           white-space:nowrap;min-width:90px;color:var(--fv-gold);">
+                    {{ col.label }}
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                <template v-for="(row, ri) in ratioRows" :key="ri">
+                  <tr v-if="row.group" style="background:var(--fv-bg);">
+                    <td :colspan="1 + ratioCols.length"
+                      style="padding:9px 20px;font-size:12px;font-weight:700;color:var(--fv-gold);
+                             text-transform:uppercase;letter-spacing:.05em;">
+                      {{ row.label }}
+                    </td>
+                  </tr>
+                  <tr v-else style="border-bottom:1px solid var(--fv-border);">
+                    <td :title="row.note"
+                      style="padding:9px 20px;font-size:13px;position:sticky;left:0;z-index:5;
+                             background:var(--fv-bg-card);color:var(--fv-text-primary);">
+                      {{ row.label }}
+                    </td>
+                    <td v-for="col in ratioCols" :key="col.key"
+                      style="text-align:right;padding:9px 16px;font-family:monospace;white-space:nowrap;font-size:12px;"
+                      :style="`color:${col.key==='annual' ? 'var(--fv-gold)' : 'var(--fv-text-primary)'};
+                               font-weight:${col.key==='annual' ? 700 : 400};`">
+                      {{ fmtRatio(ratioValue(row, col), row.unit) }}
+                    </td>
+                  </tr>
+                </template>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
       </div><!-- /px-6 py-6 -->
     </div><!-- /min-h-screen -->
   </AuthenticatedLayout>
@@ -749,6 +868,7 @@ const props = defineProps({
   plan:     { type: Object, required: true },
   results:  { type: Object, required: true },
   planNav:  { type: Object, required: true },
+  priorComparison: { type: Object, default: null },
 })
 
 // ─────────────────────────────────────────────────────────────────
@@ -759,6 +879,7 @@ const activeTab      = ref('pl')
 const expandAll      = ref(false)
 const expandedGroups = ref({})
 const saving         = ref(false)
+const showPrior      = ref(true)
 
 // ── Cash Policy Form ─────────────────────────────────────────────
 // Initialised from results.plan which carries stored DB values
@@ -869,6 +990,7 @@ const allTabs = [
   { key: 'cashflow', label: '💵 Cash Flow' },
   { key: 'balance',  label: '⚖️ Balance Sheet' },
   { key: 'oda',      label: '🏦 ODA Facility' },
+  { key: 'ratios',   label: '📐 Ratio Analysis' },
 ]
 
 const visibleTabs = computed(() => allTabs)
@@ -886,6 +1008,59 @@ const displayCols = computed(() => {
     idx:   i,
   }))
 })
+
+// ─────────────────────────────────────────────────────────────────
+//  RATIO ANALYSIS
+// ─────────────────────────────────────────────────────────────────
+// ── Last 12 months vs Plan ───────────────────────────────────────
+const priorRows = computed(() => props.priorComparison?.rows ?? [])
+const showPriorMonthly = computed(() =>
+  props.priorComparison?.mode === 'monthly' && granularity.value === 'Monthly')
+const priorMonthHeads = computed(() => props.results?.month_labels ?? Array.from({ length: 12 }, (_, i) => `M${i + 1}`))
+const COST_KINDS = ['cost', 'below']
+function fmtPrior(v) {
+  if (v === null || v === undefined || Number.isNaN(Number(v))) return '—'
+  const n = Number(v)
+  if (n === 0) return '0'
+  const s = Math.abs(n).toLocaleString('en-US', { maximumFractionDigits: 0 })
+  return n < 0 ? `(${s})` : s
+}
+/** Green when the change helps profit (more income, less cost), red when it hurts. */
+function priorColor(r) {
+  if (!r.change) return 'var(--fv-text-muted)'
+  const good = COST_KINDS.includes(r.kind) ? r.change < 0 : r.change > 0
+  return good ? 'var(--zv-green, #4ade80)' : 'var(--zv-red, #f87171)'
+}
+
+const ratioCols = computed(() => {
+  if (granularity.value === 'Annual') return [{ key: 'annual', label: 'Full Year' }]
+  return [
+    ...props.results.month_labels.map((lbl, i) => ({ key: 'm' + i, label: lbl, idx: i })),
+    { key: 'annual', label: 'Full Year' },
+  ]
+})
+
+const ratioRows = computed(() => {
+  const rows = []
+  for (const g of props.results.ratios?.groups ?? []) {
+    rows.push({ group: true, label: g.label })
+    for (const r of g.ratios) rows.push(r)
+  }
+  return rows
+})
+
+function ratioValue(row, col) {
+  return col.key === 'annual' ? row.annual : (row.monthly ?? [])[col.idx]
+}
+
+function fmtRatio(v, unit) {
+  if (v === null || v === undefined || Number.isNaN(Number(v))) return '—'
+  const n = Number(v)
+  if (unit === 'pct')    return n.toFixed(1) + '%'
+  if (unit === 'x')      return n.toFixed(2) + 'x'
+  if (unit === 'days')   return Math.round(n).toLocaleString('en-US')
+  return fmt(n)
+}
 
 // ─────────────────────────────────────────────────────────────────
 //  DATA ACCESSORS
@@ -998,8 +1173,8 @@ function getCFKey(col, dataKey) {
 function cfTotalColor(v, sign) {
   const n = Number(v)
   if (isNaN(n) || n === 0) return 'var(--fv-text-muted)'
-  if (sign === 'net') return n >= 0 ? 'var(--fv-text-primary)' : '#f87171'
-  if (sign === 'out') return '#f87171'
+  if (sign === 'net') return n >= 0 ? 'var(--fv-text-primary)' : 'var(--zv-red, #f87171)'
+  if (sign === 'out') return 'var(--zv-red, #f87171)'
   return 'var(--fv-text-primary)'  // inflow default
 }
 
@@ -1057,6 +1232,7 @@ const plRows = computed(() => {
       const gKey = 'svc_' + svc.id
       rows.push({
         groupHeader: true,
+        isRevenue:   true,          // revenue is never red: it uses --fv-revenue-fig (cyan)
         groupKey:    gKey,
         label:       svc.name,
         _monthly:    svc.monthly,
@@ -1412,6 +1588,15 @@ const cashFlowRows = computed(() => {
     rows.push({
       label:   'Proceeds from LT Investment Settlement',
       dataKey: 'lt_settlement_received',
+      indent:  false,
+    })
+  }
+
+  // Other Long-Term Assets settled (opening-balance deposits etc. converted to cash)
+  if ((cf.annual?.ob_other_lt_assets_collected ?? 0) > 0) {
+    rows.push({
+      label:   'Other Long-Term Assets Settled',
+      dataKey: 'ob_other_lt_assets_collected',
       indent:  false,
     })
   }
@@ -1948,14 +2133,14 @@ function fmt(v) {
 function numColor(v) {
   const n = Number(v)
   if (isNaN(n) || n === 0) return 'var(--fv-text-muted)'
-  return n > 0 ? 'var(--fv-text-primary)' : '#f87171'
+  return n > 0 ? 'var(--fv-text-primary)' : 'var(--zv-red, #f87171)'
 }
 
 function totalColor(v, row) {
   if (row.alwaysGold) return 'var(--fv-gold)'
   const n = Number(v)
   if (isNaN(n) || n === 0) return 'var(--fv-text-muted)'
-  return n > 0 ? 'var(--fv-gold)' : '#f87171'
+  return n > 0 ? 'var(--fv-gold)' : 'var(--zv-red, #f87171)'
 }
 
 // ─────────────────────────────────────────────────────────────────
@@ -1964,19 +2149,19 @@ function totalColor(v, row) {
 function kpiTopColor(kpi) {
   if (kpi.color === 'gold')  return 'var(--fv-gold)'
   if (kpi.color === 'teal')  return 'var(--fv-text-cyan)'
-  if (kpi.color === 'red')   return '#f87171'
+  if (kpi.color === 'red')   return 'var(--zv-red, #f87171)'
   return 'var(--fv-border)'
 }
 
 function kpiValueColor(kpi) {
   if (kpi.color === 'gold') return 'var(--fv-gold)'
-  if (kpi.color === 'red')  return '#f87171'
+  if (kpi.color === 'red')  return 'var(--zv-red, #f87171)'
   return 'var(--fv-text-cyan)'
 }
 
 function kpiBarColor(kpi, v) {
   if (kpi.color === 'gold') return 'var(--fv-gold)'
-  if (kpi.color === 'red' || Number(v) < 0) return '#f87171'
+  if (kpi.color === 'red' || Number(v) < 0) return 'var(--zv-red, #f87171)'
   return 'var(--fv-text-cyan)'
 }
 

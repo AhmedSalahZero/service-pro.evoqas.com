@@ -39,7 +39,8 @@ class UserTask extends Model
     {
         if (in_array($this->status, ['completed', 'cancelled'])) return false;
         if (!$this->expected_end_date) return false;
-        return $this->expected_end_date->isPast();
+        // Due today is NOT overdue: a task becomes overdue from tomorrow (F14).
+        return $this->expected_end_date->copy()->endOfDay()->isPast();
     }
 
     // Is due today?

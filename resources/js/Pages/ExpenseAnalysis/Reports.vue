@@ -328,7 +328,7 @@
                         <td class="fv-td sticky left-0 z-10" style="background:rgba(20,144,168,0.06);">
                           <div class="flex items-center gap-2">
                             <svg class="w-3 h-3 transition-transform flex-shrink-0"
-                              style="color:#48C4D8;"
+                              style="color:var(--zv-cyan, #48C4D8);"
                               :class="expandedCats.has(cat.category) ? 'rotate-90' : ''"
                               fill="none" stroke="currentColor" viewBox="0 0 24 24">
                               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
@@ -451,9 +451,9 @@
                       <tr class="fv-table-row cursor-pointer" @click="toggleOutlier(i)">
                         <td class="fv-td fv-text-muted text-xs">{{ row.category }}</td>
                         <td class="fv-td font-semibold fv-text-primary">{{ row.item }}</td>
-                        <td class="fv-td text-right" style="color:#48C4D8;">{{ fmt(row.min) }}</td>
+                        <td class="fv-td text-right" style="color:var(--zv-cyan, #48C4D8);">{{ fmt(row.min) }}</td>
                         <td class="fv-td text-right fv-text-primary font-semibold">{{ fmt(row.avg) }}</td>
-                        <td class="fv-td text-right" style="color:#f87171;">{{ fmt(row.max) }}</td>
+                        <td class="fv-td text-right" style="color:var(--zv-red, #f87171);">{{ fmt(row.max) }}</td>
                         <td class="fv-td text-center w-28">
                           <span v-if="row.outlier_count > 0" class="fv-outlier-badge">
                             {{ row.outlier_count }} outlier{{ row.outlier_count > 1 ? 's' : '' }}
@@ -724,11 +724,11 @@ function formatPeriod(p) {
   transition: all 0.15s ease;
 }
 .fv-tab-link:hover {
-  color: #48C4D8;
+  color: var(--zv-cyan, #48C4D8);
   border-color: rgba(20,144,168,0.35);
 }
 .fv-tab-active {
-  color: #48C4D8 !important;
+  color: var(--zv-cyan, #48C4D8) !important;
   border-color: rgba(20,144,168,0.4) !important;
   background: rgba(20,144,168,0.08) !important;
 }
@@ -756,11 +756,11 @@ function formatPeriod(p) {
   cursor: pointer; transition: all 0.15s ease;
 }
 .fv-report-type-btn:hover {
-  color: #48C4D8;
+  color: var(--zv-cyan, #48C4D8);
   border-color: rgba(20,144,168,0.35);
 }
 .fv-report-type-active {
-  color: #48C4D8 !important;
+  color: var(--zv-cyan, #48C4D8) !important;
   background: rgba(20,144,168,0.08) !important;
   border-color: rgba(20,144,168,0.4) !important;
   font-weight: 600;
@@ -809,12 +809,12 @@ function formatPeriod(p) {
   font-size: 0.8125rem; font-weight: 600;
   background: rgba(20,144,168,0.10);
   border: 1px solid rgba(20,144,168,0.28);
-  color: #48C4D8;
+  color: var(--zv-cyan, #48C4D8);
   cursor: pointer; transition: all 0.15s ease;
 }
 .fv-btn-export:hover {
   background: rgba(20,144,168,0.18);
-  border-color: #1490A8;
+  border-color: var(--zv-teal, #1490A8);
 }
 
 /* ── Empty state icon ──────────────────────────────────────────── */
@@ -823,7 +823,7 @@ function formatPeriod(p) {
   display: flex; align-items: center; justify-content: center;
   background: var(--fv-blue-dim);
   border: 1px solid var(--fv-blue-border);
-  color: #48C4D8;
+  color: var(--zv-cyan, #48C4D8);
 }
 
 /* ── Section label (within result cards) ──────────────────────── */
@@ -873,16 +873,16 @@ function formatPeriod(p) {
 .fv-item-row:hover { background: var(--fv-bg-hover); }
 
 /* ── Bar fill ──────────────────────────────────────────────────── */
-.fv-bar-fill { background: linear-gradient(90deg, #1490A8, #48C4D8); }
+.fv-bar-fill { background: linear-gradient(90deg, var(--zv-teal, #1490A8), var(--zv-cyan, #48C4D8)); }
 
 /* ── GR% helpers ───────────────────────────────────────────────── */
 /* For expenses: going UP is bad (red), going DOWN is good (teal) */
-.fv-gr-up   { color: #f87171; }
-.fv-gr-down { color: #48C4D8; }
+.fv-gr-up   { color: var(--zv-red, #f87171); }
+.fv-gr-down { color: var(--zv-cyan, #48C4D8); }
 
 /* Change % in period comparison — same convention */
-.fv-change-up   { color: #f87171; }
-.fv-change-down { color: #48C4D8; }
+.fv-change-up   { color: var(--zv-red, #f87171); }
+.fv-change-down { color: var(--zv-cyan, #48C4D8); }
 
 /* ── Outlier badge ─────────────────────────────────────────────── */
 .fv-outlier-badge {
@@ -892,7 +892,7 @@ function formatPeriod(p) {
   white-space: nowrap;
   background: var(--fv-gold-dim);
   border: 1px solid var(--fv-gold-border);
-  color: #FAC775;
+  color: var(--zv-amber, #FAC775);
 }
 .fv-outlier-pill {
   display: inline-flex; align-items: center;
@@ -900,6 +900,6 @@ function formatPeriod(p) {
   font-size: 0.7rem;
   background: rgba(186,117,23,0.08);
   border: 1px solid var(--fv-gold-border);
-  color: #FAC775;
+  color: var(--zv-amber, #FAC775);
 }
 </style>

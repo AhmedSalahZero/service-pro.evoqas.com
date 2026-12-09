@@ -19,6 +19,9 @@ class ContractDataImport implements ToCollection, WithHeadingRow, WithChunkReadi
     protected string $dateFormat;
     protected int $rowCount = 0;
     protected int $maxRows  = 50000;
+    protected int $rowsSeen = 0;          // every data row read, blank or not (gives the Excel row number)
+    protected array $skipped = [];        // [['row' => 5, 'reason' => '...'], ...]
+    protected int $skippedCount = 0;
 
     // Fast lookup map (normalized header → fieldKey)
     protected array $normalizedFieldMap = [];
@@ -53,6 +56,9 @@ class ContractDataImport implements ToCollection, WithHeadingRow, WithChunkReadi
         foreach ($rows as $row) {
             if ($this->rowCount >= $this->maxRows) break;
 
+            $this->rowsSeen++;
+            $excelRow = $this->rowsSeen + 1;           // row 1 of the sheet is the heading
+
             $rowArray = $row->toArray();
             if ($this->isEmptyRow($rowArray)) continue;
 
@@ -74,6 +80,16 @@ class ContractDataImport implements ToCollection, WithHeadingRow, WithChunkReadi
             foreach ($this->normalizedFieldMap as $normHeader => $fieldKey) {
                 $value = $normalizedRow[$normHeader] ?? null;
                 $record[$fieldKey] = $this->castValue($fieldKey, $value);
+            }
+
+            // A contract must belong to a customer. A row without one is skipped (and reported)
+            // instead of failing the whole file.
+            if (!array_key_exists('customer_name', $record) || trim((string) $record['customer_name']) === '') {
+                $this->skippedCount++;
+                if (count($this->skipped) < 25) {
+                    $this->skipped[] = ['row' => $excelRow, 'reason' => 'Customer Name is empty'];
+                }
+                continue;
             }
 
             // Auto-compute contract_duration_months if start & end dates present
@@ -104,6 +120,23 @@ class ContractDataImport implements ToCollection, WithHeadingRow, WithChunkReadi
         if (!empty($batch)) {
             ContractData::insert($batch);
         }
+    }
+
+    public function getSkippedCount(): int
+    {
+        return $this->skippedCount;
+    }
+
+    /** Short plain-language note for the upload history, or null when nothing was skipped. */
+    public function skippedSummary(): ?string
+    {
+        if ($this->skippedCount === 0) {
+            return null;
+        }
+        $rows = implode(', ', array_column($this->skipped, 'row'));
+        $more = $this->skippedCount > count($this->skipped) ? ' and ' . ($this->skippedCount - count($this->skipped)) . ' more' : '';
+
+        return "{$this->skippedCount} row(s) skipped because Customer Name is empty - Excel row(s): {$rows}{$more}.";
     }
 
     private function castValue(string $fieldKey, $value)

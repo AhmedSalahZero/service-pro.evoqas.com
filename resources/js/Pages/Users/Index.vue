@@ -1,14 +1,14 @@
 <template>
-  <Head title="User Management — FinVero NBFS" />
+  <Head title="User Management — ZAVERO Service Pro" />
   <AuthenticatedLayout>
-    <div class="min-h-screen bg-[#0C1829] text-white">
+    <div class="min-h-screen fv-bg fv-text-primary">
 
       <!-- ══ PAGE HEADER ══════════════════════════════════════════════════════ -->
-      <div class="bg-[#0E1E34]  border-b fv-border">
+      <div class="fv-header-bg border-b fv-border">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6">
           <div class="flex items-center justify-between gap-4 flex-wrap">
             <div>
-              <p class="text-xs font-semibold text-blue-400 uppercase tracking-widest mb-0.5">
+              <p class="text-xs font-semibold fv-accent uppercase tracking-widest mb-0.5">
                 Administration
               </p>
               <h1 class="text-2xl font-bold fv-text-primary">User Management</h1>
@@ -28,12 +28,12 @@
       </div>
 
       <!-- ══ FILTERS ══════════════════════════════════════════════════════════ -->
-      <div class="max-w-7xl mx-auto px-4 bg-[#0C1829] sm:px-6 lg:px-8 py-4">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
         <div class="flex flex-wrap gap-3 items-center">
 
           <!-- Search -->
           <div class="relative flex-1 min-w-[220px] max-w-sm">
-            <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg class="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 fv-text-muted" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11A6 6 0 1 0 5 11a6 6 0 0 0 12 0z"/>
             </svg>
             <input
@@ -64,7 +64,7 @@
           </select>
 
           <!-- Count -->
-          <span class="text-sm text-slate-500 ml-auto">
+          <span class="text-sm fv-text-muted ml-auto">
             {{ filteredUsers.length }} user{{ filteredUsers.length !== 1 ? 's' : '' }}
           </span>
         </div>
@@ -81,15 +81,15 @@
       </div>
 
       <!-- ══ TABLE ════════════════════════════════════════════════════════════ -->
-      <div class="max-w-7xl mx-auto px-4 bg-[#0C1829] sm:px-6 lg:px-8 pb-12">
+      <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pb-12">
         <div class="fv-card overflow-hidden">
 
           <!-- Empty state -->
           <div v-if="filteredUsers.length === 0" class="py-16 text-center">
-            <svg class="w-12 h-12 mx-auto text-slate-700 mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg class="w-12 h-12 mx-auto fv-text-muted mb-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M17 20h5v-2a4 4 0 00-5.916-3.5M9 20H4v-2a4 4 0 015.916-3.5M15 7a4 4 0 11-8 0 4 4 0 018 0zm6 3a3 3 0 11-6 0 3 3 0 016 0zm-18 0a3 3 0 116 0 3 3 0 01-6 0z"/>
             </svg>
-            <p class="text-slate-400 text-sm">No users found</p>
+            <p class="fv-text-muted text-sm">No users found</p>
           </div>
 
           <!-- User rows -->
@@ -97,7 +97,7 @@
             <div
               v-for="user in filteredUsers"
               :key="user.id"
-              class="flex items-center gap-4 px-6 py-4 bg-[#112240] hover:bg-white/[0.02] transition-colors"
+              class="flex items-center gap-4 px-6 py-4 fv-user-row transition-colors"
             >
               <!-- Avatar -->
               <div class="fv-avatar flex-shrink-0">
@@ -111,13 +111,13 @@
                   <!-- Inactive badge -->
                   <span v-if="!user.is_active" class="fv-badge-inactive">Inactive</span>
                 </div>
-                <div class="text-xs text-orange-200 mt-0.5 truncate">{{ user.email }}</div>
-                <div v-if="user.job_title" class="text-xs text-slate-600 mt-0.5">{{ user.job_title }}</div>
+                <div class="text-xs fv-email mt-0.5 truncate">{{ user.email }}</div>
+                <div v-if="user.job_title" class="text-xs fv-text-muted mt-0.5">{{ user.job_title }}</div>
               </div>
 
               <!-- Company (Super Admin view) -->
               <div v-if="authRole === 'super_admin'" class="hidden md:block w-40 flex-shrink-0">
-                <span class="text-xs text-blue-400">{{ user.company?.name ?? '—' }}</span>
+                <span class="text-xs fv-accent">{{ user.company?.name ?? '—' }}</span>
               </div>
 
               <!-- Role badge -->
@@ -134,7 +134,7 @@
                   @click="toggleActive(user)"
                   :title="user.is_active ? 'Deactivate' : 'Activate'"
                   class="fv-icon-btn"
-                  :class="user.is_active ? 'text-amber-400 hover:text-red-400' : 'text-slate-500 hover:text-emerald-400'"
+                  :class="user.is_active ? 'text-amber-400 hover:text-red-400' : 'fv-text-muted hover:text-emerald-400'"
                 >
                   <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path v-if="user.is_active" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -145,7 +145,7 @@
                 </button>
 
                 <!-- Edit -->
-                <Link :href="route('users.edit', user.id)" class="fv-icon-btn text-slate-400 hover:text-blue-400">
+                <Link :href="route('users.edit', user.id)" class="fv-icon-btn fv-text-muted hover:text-blue-400">
                   <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                       d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
@@ -155,7 +155,7 @@
                 <!-- Delete -->
                 <button
                   @click="confirmDelete(user)"
-                  class="fv-icon-btn text-slate-400 hover:text-red-400"
+                  class="fv-icon-btn fv-text-muted hover:text-red-400"
                 >
                   <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
@@ -182,8 +182,8 @@
                 </svg>
               </div>
               <h3 class="text-lg font-bold fv-text-primary text-center mb-1">Delete User</h3>
-              <p class="text-sm text-slate-400 text-center mb-6">
-                Are you sure you want to delete <strong class="text-white">{{ deleteTarget.name }}</strong>?
+              <p class="text-sm fv-text-muted text-center mb-6">
+                Are you sure you want to delete <strong class="fv-text-primary">{{ deleteTarget.name }}</strong>?
                 This action cannot be undone.
               </p>
               <div class="flex gap-3">
@@ -240,6 +240,7 @@ const filteredUsers = computed(() => {
 const roleOptions = [
   { value: 'company_admin', label: 'Company Admin' },
   { value: 'manager',       label: 'Manager' },
+  { value: 'sales_manager', label: 'Sales Manager' },
   { value: 'analyst',       label: 'Analyst' },
   { value: 'viewer',        label: 'Viewer' },
 ]
@@ -253,6 +254,7 @@ function roleBadgeClass(role) {
   const map = {
     company_admin: 'bg-blue-500/10 text-blue-300 border-blue-500/30',
     manager:       'bg-violet-500/10 text-violet-300 border-violet-500/30',
+    sales_manager: 'bg-emerald-500/10 text-emerald-300 border-emerald-500/30',
     analyst:       'bg-amber-500/10 text-amber-300 border-amber-500/30',
     viewer:        'bg-slate-500/10 text-slate-400 border-slate-500/30',
   }
@@ -280,97 +282,73 @@ function doDelete() {
 </script>
 
 <style scoped>
-.fv-bg          { background-color: #0B1120; }
-.fv-header-bg   { background-color: #0d1426; }
-.fv-border      { border-color: #1e2d45; }
-.fv-divide > * + * { border-color: #ffffff; }
-.fv-text-primary { color: #f1f5f9; }
+/* Colours come from the theme variables, so dark and light both work. */
+.fv-accent { color: var(--fv-blue, #60a5fa); }
+.fv-email { color: var(--zv-amber-ink, #fed7aa); }
+.fv-divide > * + * { border-color: var(--fv-border, #1e2d45); }
+.fv-user-row { background-color: var(--fv-bg-card, #112240); transition: background-color 0.15s; }
+.fv-user-row:hover { background-color: var(--fv-bg-hover, #163050); }
 
 .fv-card {
-  background-color: #0C1829;
-  border: 1px solid #1e2d45;
+  background-color: var(--fv-bg-card, #112240);
+  border: 1px solid var(--fv-border, #1e2d45);
   border-radius: 0.75rem;
 }
-
 .fv-modal {
-  background-color: #0d1426;
-  border: 1px solid #1e2d45;
+  background-color: var(--fv-bg-modal, #0E1E34);
+  border: 1px solid var(--fv-border, #1e2d45);
   border-radius: 0.75rem;
-  box-shadow: 0 25px 50px -12px rgba(0,0,0,0.6);
+  box-shadow: var(--fv-shadow, 0 25px 50px -12px rgba(0,0,0,0.6));
 }
-
 .fv-input {
-  background-color: #0C1829;
-  border: 1px solid #1e2d45;
-  border-radius: 0.5rem;
-  padding: 0.5rem 0.75rem;
-  font-size: 0.875rem;
-  color: #f1f5f9;
-  transition: border-color 0.15s;
-  outline: none;
+  background-color: var(--fv-bg-input, #112240);
+  border: 1px solid var(--fv-border, #1e2d45);
+  border-radius: 0.5rem; padding: 0.5rem 0.75rem; font-size: 0.875rem;
+  color: var(--fv-text-primary, #f1f5f9);
+  transition: border-color 0.15s; outline: none;
 }
-.fv-input:focus { border-color: #3B82F6; }
-.fv-input option { background-color: #101827; }
+.fv-input:focus { border-color: var(--fv-border-focus, #3B82F6); }
+.fv-input option { background-color: var(--fv-bg-card, #112240); color: var(--fv-text-primary, #f1f5f9); }
 
 .fv-avatar {
-  width: 2.25rem;
-  height: 2.25rem;
+  width: 2.25rem; height: 2.25rem;
   background: linear-gradient(135deg, #1d4ed8, #3b82f6);
-  border-radius: 0.5rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 0.7rem;
-  font-weight: 700;
-  color: #e0eaff;
-  letter-spacing: 0.02em;
+  border-radius: 0.5rem; display: flex; align-items: center; justify-content: center;
+  font-size: 0.7rem; font-weight: 700; color: #ffffff; letter-spacing: 0.02em;
 }
-
 .fv-icon-btn {
-  width: 2rem;
-  height: 2rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  border-radius: 0.375rem;
-  transition: all 0.15s;
-  background: transparent;
-  border: none;
-  cursor: pointer;
+  width: 2rem; height: 2rem; display: flex; align-items: center; justify-content: center;
+  border-radius: 0.375rem; transition: all 0.15s; background: transparent; border: none; cursor: pointer;
 }
-.fv-icon-btn:hover { background-color: rgba(255,255,255,0.05); }
+.fv-icon-btn:hover { background-color: var(--fv-bg-hover, rgba(255,255,255,0.05)); }
 
 .fv-btn-primary {
   display: inline-flex; align-items: center; gap: 0.5rem;
   padding: 0.5rem 1rem; border-radius: 0.5rem; font-size: 0.875rem; font-weight: 600;
-  background-color: #2563eb; color: white; text-decoration: none;
+  background-color: var(--fv-blue, #2563eb); color: white; text-decoration: none;
   transition: background-color 0.15s;
 }
-.fv-btn-primary:hover { background-color: #1d4ed8; }
-
+.fv-btn-primary:hover { background-color: var(--fv-blue-hover, #1d4ed8); }
 .fv-btn-ghost {
   padding: 0.5rem 1rem; border-radius: 0.5rem; font-size: 0.875rem; font-weight: 500;
-  background-color: transparent; border: 1px solid #1e2d45; color: #94a3b8;
+  background-color: transparent; border: 1px solid var(--fv-border, #1e2d45); color: var(--fv-text-muted, #94a3b8);
   cursor: pointer; transition: all 0.15s;
 }
-.fv-btn-ghost:hover { border-color: #334155; color: #f1f5f9; }
-
+.fv-btn-ghost:hover { border-color: var(--fv-border-focus, #334155); color: var(--fv-text-primary, #f1f5f9); }
 .fv-btn-danger {
   padding: 0.5rem 1rem; border-radius: 0.5rem; font-size: 0.875rem; font-weight: 600;
-  background-color: #dc2626; color: white; border: none; cursor: pointer;
-  transition: background-color 0.15s;
+  background-color: #dc2626; color: white; border: none; cursor: pointer; transition: background-color 0.15s;
 }
 .fv-btn-danger:hover { background-color: #b91c1c; }
 
 .fv-badge-inactive {
   font-size: 0.65rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
   padding: 0.125rem 0.5rem; border-radius: 9999px;
-  background-color: rgba(239,68,68,0.1); color: #f87171; border: 1px solid rgba(239,68,68,0.25);
+  background-color: rgba(239,68,68,0.1); color: var(--zv-red, #f87171); border: 1px solid rgba(239,68,68,0.25);
 }
-
 .fv-alert-success {
   background-color: rgba(16,185,129,0.1); border: 1px solid rgba(16,185,129,0.25);
-  color: #6ee7b7; border-radius: 0.5rem; padding: 0.75rem 1rem; font-size: 0.875rem; font-weight: 500;
+  color: var(--zv-green, #6ee7b7); border-radius: 0.5rem; padding: 0.75rem 1rem; font-size: 0.875rem; font-weight: 500;
 }
 
 /* Modal transition */

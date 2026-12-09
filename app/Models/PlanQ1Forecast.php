@@ -14,6 +14,7 @@ class PlanQ1Forecast extends Model
         'customer_id',
         'service_item_id',
         'is_new_customer',
+        'new_customer_slot',
 
         // Contract type
         'contract_type',

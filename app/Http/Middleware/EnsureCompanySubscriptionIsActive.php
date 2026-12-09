@@ -22,6 +22,19 @@ class EnsureCompanySubscriptionIsActive
             return $next($request);
         }
 
+        // Deactivated user, or the whole company switched off -> out immediately.
+        if (! $user->is_active || ($user->company && ! $user->company->is_active)) {
+            Auth::guard('web')->logout();
+            if ($request->hasSession()) {
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
+            }
+            if ($request->expectsJson()) {
+                return response()->json(['message' => 'This account is deactivated.'], 403);
+            }
+            return redirect()->route('login')->with('error', 'This account is deactivated. Please contact your administrator.');
+        }
+
         $company = $user->company;
         if (!$company) {
             return $next($request);

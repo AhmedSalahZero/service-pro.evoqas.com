@@ -204,6 +204,11 @@ trait PlanHelpers
                 'opening_balance' => [
                     'is_saved' => (bool) $plan->has_opening_balance,
                 ],
+                // optional step: the income statement of the 12 months before the plan (master plan's own)
+                'prior_income_statement' => [
+                    'is_saved' => \Illuminate\Support\Facades\DB::table('plan_prior_income_statements')
+                        ->where('plan_id', $masterPlanId)->exists(),
+                ],
                 'results' => [
                     'is_saved' => false,
                 ],
@@ -385,11 +390,27 @@ trait PlanHelpers
             ->where('service_item_id', $serviceItemId)
             ->delete();
 
-        DB::table('plan_customer_direct_expenses')
+        // Direct expenses belong to the customer and list the services they apply to
+        // (applied_service_ids). Take this service off each list; an expense left with
+        // no service at all is removed.
+        $expenses = DB::table('plan_customer_direct_expenses')
             ->where('plan_id', $planId)
             ->where('customer_id', $customerId)
-            ->where('service_item_id', $serviceItemId)
-            ->delete();
+            ->get(['id', 'applied_service_ids']);
+
+        foreach ($expenses as $exp) {
+            $ids = json_decode((string) $exp->applied_service_ids, true);
+            if (!is_array($ids) || !in_array($serviceItemId, array_map('intval', $ids), true)) {
+                continue;
+            }
+            $remaining = array_values(array_filter($ids, fn($v) => (int) $v !== $serviceItemId));
+            if (empty($remaining)) {
+                DB::table('plan_customer_direct_expenses')->where('id', $exp->id)->delete();
+            } else {
+                DB::table('plan_customer_direct_expenses')->where('id', $exp->id)
+                    ->update(['applied_service_ids' => json_encode($remaining), 'updated_at' => now()]);
+            }
+        }
 
         DB::table('plan_actuals')
             ->where('plan_id', $planId)

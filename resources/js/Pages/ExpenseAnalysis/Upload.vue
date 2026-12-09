@@ -61,7 +61,7 @@
         <!-- Flash success -->
         <div v-if="$page.props.flash?.success"
           class="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium"
-          style="background:rgba(20,144,168,0.10); border:1px solid rgba(20,144,168,0.25); color:#48C4D8;">
+          style="background:rgba(20,144,168,0.10); border:1px solid rgba(20,144,168,0.25); color:var(--zv-cyan, #48C4D8);">
           <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
           </svg>
@@ -71,7 +71,7 @@
         <!-- Delete success -->
         <div v-if="deleteSuccess"
           class="flex items-center gap-3 px-4 py-3 rounded-xl text-sm font-medium"
-          style="background:rgba(20,144,168,0.10); border:1px solid rgba(20,144,168,0.25); color:#48C4D8;">
+          style="background:rgba(20,144,168,0.10); border:1px solid rgba(20,144,168,0.25); color:var(--zv-cyan, #48C4D8);">
           <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
           </svg>
@@ -123,6 +123,27 @@
             <span class="fv-step-badge">02</span>
             <p class="text-xs font-bold uppercase tracking-widest fv-text-muted">Upload Your File</p>
           </div>
+
+      <!-- Replace warning: the new file overlaps earlier uploads -->
+      <div v-if="$page.props.flash?.replace_warning && !warningDismissed"
+        class="px-5 py-4 mb-5 rounded-lg text-sm space-y-3"
+        style="background: rgba(245,158,11,0.10); border: 1px solid rgba(245,158,11,0.35); color: var(--zv-amber, #fbbf24);">
+        <p class="font-semibold">⚠ This period already has data. Importing will replace it.</p>
+        <ul class="list-disc pl-5 space-y-1">
+          <li v-for="w in $page.props.flash.replace_warning" :key="w.id">
+            {{ w.period_from }} → {{ w.period_to }} · {{ (w.row_count || 0).toLocaleString() }} rows · uploaded {{ w.created_at }}
+          </li>
+        </ul>
+        <p>The earlier upload(s) above and all their rows will be deleted and replaced by your new file.</p>
+        <div class="flex gap-3">
+          <button type="button" @click="confirmReplace"
+            class="px-4 py-2 rounded-lg text-xs font-semibold"
+            style="background: #f59e0b; color: #0C447C;">Replace and import</button>
+          <button type="button" @click="warningDismissed = true"
+            class="px-4 py-2 rounded-lg text-xs font-semibold"
+            style="border: 1px solid rgba(245,158,11,0.5); color: var(--zv-amber, #fbbf24);">Cancel</button>
+        </div>
+      </div>
 
           <form @submit.prevent="submitUpload" class="space-y-6">
 
@@ -222,7 +243,7 @@
             <Link
               :href="`/companies/${company.id}/expenses/edit-data`"
               class="flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg transition-all"
-              style="background: var(--fv-blue-dim); color: #48C4D8; border: 1px solid var(--fv-blue-border);"
+              style="background: var(--fv-blue-dim); color: var(--zv-cyan, #48C4D8); border: 1px solid var(--fv-blue-border);"
               onmouseover="this.style.background='rgba(20,144,168,0.20)'"
               onmouseout="this.style.background='var(--fv-blue-dim)'">
               <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -310,7 +331,7 @@
             <p class="fv-text-primary text-sm font-semibold mb-1">
               {{ deleteTarget?.period_from }} → {{ deleteTarget?.period_to }}
             </p>
-            <p class="text-xs font-semibold" style="color:#f87171;">
+            <p class="text-xs font-semibold" style="color:var(--zv-red, #f87171);">
               ⚠️ All {{ (deleteTarget?.row_count || 0).toLocaleString() }} data rows will be permanently deleted.
             </p>
           </div>
@@ -367,7 +388,9 @@ const form = useForm({
   period_from: '',
   period_to:   '',
   date_format: 'DD/MM/YYYY',
+  confirm_replace: false,
 })
+const warningDismissed = ref(false)
 
 function handleDrop(e) {
   dragging.value = false
@@ -405,11 +428,18 @@ async function executeDelete() {
 
 function submitUpload() {
   if (!selectedFile.value) return
+  warningDismissed.value = false
   uploading.value = true
   form.file = selectedFile.value
   form.post(`/companies/${props.company.id}/expenses/upload`, {
-    onFinish: () => { uploading.value = false },
+    onFinish: () => { uploading.value = false; form.confirm_replace = false },
   })
+}
+
+// The server found earlier uploads for the same period; the user agreed to replace them.
+function confirmReplace() {
+  form.confirm_replace = true
+  submitUpload()
 }
 </script>
 
@@ -434,16 +464,16 @@ function submitUpload() {
   transition: all 0.15s ease;
 }
 .fv-tab-link:hover {
-  color: #48C4D8;
+  color: var(--zv-cyan, #48C4D8);
   border-color: rgba(20,144,168,0.35);
 }
 .fv-tab-active {
-  color: #48C4D8 !important;
+  color: var(--zv-cyan, #48C4D8) !important;
   border-color: rgba(20,144,168,0.4) !important;
   background: rgba(20,144,168,0.08) !important;
 }
 .fv-tab-link-gold {
-  color: #FAC775 !important;
+  color: var(--zv-amber, #FAC775) !important;
   border-color: var(--fv-gold-border) !important;
   background: var(--fv-gold-dim) !important;
 }
@@ -456,7 +486,7 @@ function submitUpload() {
   display: inline-flex; align-items: center; justify-content: center;
   width: 1.5rem; height: 1.5rem; border-radius: 50%;
   font-size: 0.65rem; font-weight: 800; letter-spacing: 0.04em;
-  color: #FAC775;
+  color: var(--zv-amber, #FAC775);
   background: var(--fv-gold-dim);
   border: 1px solid var(--fv-gold-border);
   flex-shrink: 0;
@@ -469,13 +499,13 @@ function submitUpload() {
   font-size: 0.875rem; font-weight: 600;
   background: rgba(20,144,168,0.12);
   border: 1px solid rgba(20,144,168,0.3);
-  color: #48C4D8;
+  color: var(--zv-cyan, #48C4D8);
   text-decoration: none;
   transition: all 0.15s ease;
 }
 .fv-btn-download:hover {
   background: rgba(20,144,168,0.2);
-  border-color: #1490A8;
+  border-color: var(--zv-teal, #1490A8);
 }
 
 /* ── Dropzone ──────────────────────────────────────────────────── */
@@ -492,7 +522,7 @@ function submitUpload() {
   background: rgba(20,144,168,0.03);
 }
 .fv-dropzone-active {
-  border-color: #1490A8 !important;
+  border-color: var(--zv-teal, #1490A8) !important;
   background: rgba(20,144,168,0.07) !important;
 }
 .fv-drop-icon {
@@ -500,14 +530,14 @@ function submitUpload() {
   display: flex; align-items: center; justify-content: center;
   background: var(--fv-blue-dim);
   border: 1px solid var(--fv-blue-border);
-  color: #48C4D8;
+  color: var(--zv-cyan, #48C4D8);
 }
 .fv-file-icon {
   width: 2.5rem; height: 2.5rem; border-radius: 50%;
   display: flex; align-items: center; justify-content: center;
   background: rgba(20,144,168,0.12);
   border: 1px solid rgba(20,144,168,0.3);
-  color: #48C4D8;
+  color: var(--zv-cyan, #48C4D8);
 }
 .fv-clear-btn {
   display: flex; align-items: center; justify-content: center;
@@ -519,7 +549,7 @@ function submitUpload() {
   cursor: pointer;
 }
 .fv-clear-btn:hover {
-  color: #f87171;
+  color: var(--zv-red, #f87171);
   background: rgba(239,68,68,0.08);
   border-color: rgba(239,68,68,0.2);
 }
@@ -593,17 +623,17 @@ function submitUpload() {
 .fv-status-success {
   background: rgba(20,144,168,0.12);
   border: 1px solid rgba(20,144,168,0.3);
-  color: #48C4D8;
+  color: var(--zv-cyan, #48C4D8);
 }
 .fv-status-error {
   background: rgba(239,68,68,0.10);
   border: 1px solid rgba(239,68,68,0.25);
-  color: #f87171;
+  color: var(--zv-red, #f87171);
 }
 .fv-status-warning {
   background: var(--fv-gold-dim);
   border: 1px solid var(--fv-gold-border);
-  color: #FAC775;
+  color: var(--zv-amber, #FAC775);
 }
 
 /* ── Delete button ─────────────────────────────────────────────── */
@@ -611,7 +641,7 @@ function submitUpload() {
   display: inline-flex; align-items: center; gap: 5px;
   padding: 5px 12px; border-radius: 0.5rem;
   font-size: 0.75rem; font-weight: 600;
-  color: #f87171;
+  color: var(--zv-red, #f87171);
   background: rgba(239,68,68,0.07);
   border: 1px solid rgba(239,68,68,0.2);
   cursor: pointer;

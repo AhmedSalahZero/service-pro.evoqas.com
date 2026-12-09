@@ -79,7 +79,7 @@ class LoanEngineController extends Controller
         $isVariable = !empty($p['is_variable']);
 
         $sheet->mergeCells('A1:D1');
-        $sheet->setCellValue('A1', 'FINVERO — LOAN AMORTISATION SCHEDULE');
+        $sheet->setCellValue('A1', 'ZAVERO — LOAN AMORTISATION SCHEDULE');
         $style('A1')->applyFromArray([
             'font'      => ['bold' => true, 'size' => 14, 'color' => ['rgb' => $YELLOW]],
             'fill'      => ['fillType' => Fill::FILL_SOLID, 'startColor' => ['rgb' => $NAVY]],
@@ -316,7 +316,7 @@ class LoanEngineController extends Controller
             'payment_timing'       => 'required|in:end,begin',
             'installment_interval' => 'required|in:monthly,quarterly,semi_annual',
             'schedule_type'        => 'required|in:normal,variable,step_up,step_down,grace_no_cap,grace_cap,step_up_grace,step_down_grace',
-            'grace_months'         => 'nullable|integer|min:0',
+            'grace_months'         => 'nullable|integer|min:0|lt:term_months',
             // Step-up / step-down installment parameters
             'step_pct'             => 'nullable|numeric|min:0|max:100',
             'step_interval'        => 'nullable|in:semi_annual,annual',

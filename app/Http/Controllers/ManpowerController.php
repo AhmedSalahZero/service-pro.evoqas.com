@@ -136,6 +136,26 @@ class ManpowerController extends Controller
 
         $rows = $request->input('rows', []);
 
+        // ZSP-008: salary tax % + social insurance % must stay below 100%,
+        // otherwise gross salary cannot be worked out (net / (1 - tax - insurance)).
+        $errors = [];
+        foreach ($rows as $i => $row) {
+            $tax = (float) ($row['salary_taxes_pct'] ?? 0);
+            $soc = (float) ($row['social_insurance_pct'] ?? 0);
+            if ($tax < 0 || $tax > 100) {
+                $errors["rows.$i.salary_taxes_pct"] = 'Salary tax % must be between 0 and 100.';
+            }
+            if ($soc < 0 || $soc > 100) {
+                $errors["rows.$i.social_insurance_pct"] = 'Social insurance % must be between 0 and 100.';
+            }
+            if (! isset($errors["rows.$i.salary_taxes_pct"]) && ! isset($errors["rows.$i.social_insurance_pct"]) && $tax + $soc >= 100) {
+                $errors["rows.$i.salary_taxes_pct"] = 'Salary tax % plus social insurance % must be less than 100%.';
+            }
+        }
+        if ($errors) {
+            throw \Illuminate\Validation\ValidationException::withMessages($errors);
+        }
+
         // Clean replace — delete existing rows then re-insert
         DB::table('plan_manpower_rows')
             ->where('plan_id', $plan->id)
@@ -181,6 +201,16 @@ class ManpowerController extends Controller
 
         if ($rows->isEmpty()) {
             return response()->json(['success' => false, 'message' => 'No rows to calculate.'], 422);
+        }
+
+        // ZSP-008: rows saved before the check existed may still hold impossible rates
+        foreach ($rows as $r) {
+            if ((float) $r->salary_taxes_pct + (float) $r->social_insurance_pct >= 100) {
+                return response()->json([
+                    'success' => false,
+                    'message' => "Salary tax % plus social insurance % must be less than 100% (row: {$r->title_name}).",
+                ], 422);
+            }
         }
 
         // ── Build monthly arrays (12 months fixed) ────────────────────

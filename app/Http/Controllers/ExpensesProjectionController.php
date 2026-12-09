@@ -56,6 +56,19 @@ class ExpensesProjectionController extends Controller
     }
 
     /** 12 month labels from plan start_date */
+    /**
+     * Months (0-based) already closed as actuals in a Modified plan:
+     * Q1 = Jan-Mar, Q2 = Jan-Jun, Q3 = Jan-Sep. Master = none.
+     * The pages show them greyed out and read-only.
+     */
+    private function lockedMonthIndexes(FinancialAnnualPlan $plan): array
+    {
+        if (\App\Models\PlanQ3Forecast::where('plan_id', $plan->id)->exists()) return range(0, 8);
+        if (\App\Models\PlanQ2Forecast::where('plan_id', $plan->id)->exists()) return range(0, 5);
+        if (\App\Models\PlanQ1Forecast::where('plan_id', $plan->id)->exists()) return range(0, 2);
+        return [];
+    }
+
     private function monthLabels(FinancialAnnualPlan $plan): array
     {
         $start  = Carbon::parse($plan->start_date)->startOfMonth();
@@ -588,6 +601,7 @@ class ExpensesProjectionController extends Controller
             'savedRows'         => $savedRows,
             'savedResults'      => $savedResults,
             'monthLabels'       => $monthLabels,
+            'lockedMonths'      => $this->lockedMonthIndexes($plan),
             'savedBonusPayment' => $savedBonusPayment,
             'planNav'           => $planNav,
         ]);
@@ -630,7 +644,7 @@ class ExpensesProjectionController extends Controller
                     'frequency'              => $row['frequency']              ?? null,
                     'amount'                 => (float) ($row['amount']        ?? 0),
                     'amortization_months'    => (int)   ($row['amortization_months'] ?? 1),
-                    'annual_increase_pct'    => 0, // removed from UI — 12-month plan only
+                    'annual_increase_pct'    => max(0.0, min(100.0, (float) ($row['annual_increase_pct'] ?? 0))), // ZSP-036: applied by the calculation
                     'payment_policy'         => is_array($row['payment_policy'] ?? null) ? json_encode($row['payment_policy']) : json_encode(['preset' => 'cash', 'tranches' => []]),
                     'applied_department_ids' => json_encode($row['applied_department_ids'] ?? []),
                     'applied_title_ids'      => json_encode($row['applied_title_ids']      ?? []),

@@ -3,16 +3,24 @@ import './bootstrap';
 
 import { createApp, h } from 'vue';
 import { createPinia } from 'pinia';
-import { createInertiaApp } from '@inertiajs/vue3';
+import { createInertiaApp, router } from '@inertiajs/vue3';
 import { resolvePageComponent } from 'laravel-vite-plugin/inertia-helpers';
 import { ZiggyVue } from '../../vendor/tightenco/ziggy';
 import i18n, { setLocale } from './i18n/index.js';
 
-const appName = import.meta.env.VITE_APP_NAME || 'FinVero NBFS';
+const appName = import.meta.env.VITE_APP_NAME || 'ZAVERO Service Pro';
 
 // Apply saved locale on initial load (sets dir + lang on <html>)
 const savedLocale = localStorage.getItem('fv_locale') || 'en';
 setLocale(savedLocale);
+
+// A refused action (403) shows a short message instead of a raw error page.
+router.on('invalid', (event) => {
+    if (event.detail.response.status === 403) {
+        event.preventDefault();
+        window.dispatchEvent(new CustomEvent('fv-toast', { detail: { type: 'error', text: 'Your role is not allowed to do this. Ask your Company Admin.' } }));
+    }
+});
 
 createInertiaApp({
     title: (title) => `${title} — ${appName}`,

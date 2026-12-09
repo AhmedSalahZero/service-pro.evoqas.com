@@ -47,13 +47,39 @@ class ExpenseAnalysisController extends Controller
     public function processUpload(Request $request, Company $company)
     {
         $request->validate([
-            'file'        => ['required', 'file', 'mimes:xlsx,xls,csv'],
+            'file'        => ['required', 'file', 'mimes:xlsx,xls,csv', 'max:51200'],
             'period_from' => ['required', 'date'],
             'period_to'   => ['required', 'date', 'after_or_equal:period_from'],
             'date_format' => ['required', 'in:DD/MM/YYYY,MM/DD/YYYY,YYYY/MM/DD,DD-MM-YYYY,MM-DD-YYYY,YYYY-MM-DD'],
+            'confirm_replace' => ['nullable', 'boolean'],
         ]);
 
-        $path   = $request->file('file')->store('expense-uploads', 'public');
+        // Same rule as Sales: a new upload replaces any earlier upload whose period overlaps it,
+        // so sending the same month twice (a retry or a correction) never doubles the expenses.
+        $overlapRows = ExpenseUpload::where('company_id', $company->id)
+            ->where('period_from', '<=', $request->period_to)
+            ->where('period_to',   '>=', $request->period_from)
+            ->get();
+        $overlapping = $overlapRows->pluck('id');
+
+        // Replacing real data is never silent: ask first. (A failed upload has no data, so no question.)
+        $real = $overlapRows->where('status', '!=', 'failed');
+        if ($real->isNotEmpty() && !$request->boolean('confirm_replace')) {
+            return back()->with('replace_warning', $real->map(fn($u) => [
+                'id'          => $u->id,
+                'period_from' => $u->period_from?->format('Y-m-d'),
+                'period_to'   => $u->period_to?->format('Y-m-d'),
+                'row_count'   => (int) $u->row_count,
+                'created_at'  => $u->created_at?->format('Y-m-d H:i'),
+            ])->values()->all());
+        }
+
+        $path   = $request->file('file')->store('expense-uploads', 'local');
+        if ($overlapping->isNotEmpty()) {
+            ExpenseData::where('company_id', $company->id)->whereIn('upload_id', $overlapping)->delete();
+            ExpenseUpload::whereIn('id', $overlapping)->delete();
+        }
+
         $upload = ExpenseUpload::create([
             'company_id' => $company->id,
             'uploaded_by'          => Auth::id(),
@@ -850,7 +876,7 @@ class ExpenseAnalysisController extends Controller
             'company_id' => $company->id,
             'date_from'            => $request->date_from,
             'date_to'              => $request->date_to,
-            'note'                 => $request->note,
+            'note'                 => \App\Support\HtmlSanitizer::clean($request->note),
             'created_by'           => Auth::id(),
             'created_at'           => now(),
             'updated_at'           => now(),
@@ -887,7 +913,7 @@ class ExpenseAnalysisController extends Controller
         $request->validate(['note' => ['required', 'string', 'max:50000']]);
         \Illuminate\Support\Facades\DB::table('expense_dashboard_notes')
             ->where('id', $noteId)->where('company_id', $company->id)->where('created_by', Auth::id())
-            ->update(['note' => $request->note, 'updated_at' => now()]);
+            ->update(['note' => \App\Support\HtmlSanitizer::clean($request->note), 'updated_at' => now()]);
         return response()->json(['success' => true]);
     }
 

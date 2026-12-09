@@ -27,7 +27,10 @@ class UserTaskController extends Controller
             ->map(fn($t) => $this->formatTask($t));
 
         // All companies for the "related company" dropdown
-        $companies = Company::orderBy('name')->get(['id', 'name']);
+        // A normal user may only link a task to their OWN company; only the Super Admin sees all companies.
+        $companies = $user->is_super_admin
+            ? Company::orderBy('name')->get(['id', 'name'])
+            : Company::where('id', $user->company_id)->get(['id', 'name']);
 
         // Summary counts
         $counts = [
@@ -68,6 +71,8 @@ class UserTaskController extends Controller
             'reminder_enabled'         => 'boolean',
             'completion_notes'         => 'nullable|string',
         ]);
+
+        $this->ensureCompanyIsAllowed($user, $data['company_id'] ?? null);
 
         // Auto-compute expected_end_date if start + duration given but no end
         if (!empty($data['expected_start_date']) && !empty($data['expected_duration_days']) && empty($data['expected_end_date'])) {
@@ -113,6 +118,8 @@ class UserTaskController extends Controller
             'reminder_enabled'         => 'boolean',
             'completion_notes'         => 'nullable|string',
         ]);
+
+        $this->ensureCompanyIsAllowed(Auth::user(), $data['company_id'] ?? null);
 
         // Auto-compute end dates
         if (!empty($data['expected_start_date']) && !empty($data['expected_duration_days']) && empty($data['expected_end_date'])) {
@@ -173,6 +180,15 @@ class UserTaskController extends Controller
     // ─────────────────────────────────────────────────────────────────────────
     // PRIVATE: format task for frontend
     // ─────────────────────────────────────────────────────────────────────────
+    /** A task may only be linked to the user's own company (Super Admin: any company). */
+    private function ensureCompanyIsAllowed($user, $companyId): void
+    {
+        if ($companyId === null || $user->is_super_admin) {
+            return;
+        }
+        abort_if((int) $companyId !== (int) $user->company_id, 422, 'You can only link a task to your own company.');
+    }
+
     private function formatTask(UserTask $task): array
     {
         return [

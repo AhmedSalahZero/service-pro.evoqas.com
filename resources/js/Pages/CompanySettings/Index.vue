@@ -1,6 +1,6 @@
 <template>
   <AuthenticatedLayout>
-    <div class="max-w-7xl mx-auto px-4 py-8">
+    <div class="max-w-7xl mx-auto px-4 py-8" :class="{ 'fv-ro-create': !can('create'), 'fv-ro-edit': !can('edit'), 'fv-ro-delete': !can('delete') }">
 
       <!-- ══ PAGE HEADER ══ -->
       <div class="flex items-center justify-between mb-8">
@@ -18,7 +18,7 @@
       <!-- ══ FLASH ══ -->
       <div v-if="$page.props.flash?.success"
         class="mb-6 px-4 py-3 rounded-lg text-sm"
-        style="background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.25); color:#34d399;">
+        style="background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.25); color:var(--zv-green, #34d399);">
         {{ $page.props.flash.success }}
       </div>
 
@@ -44,19 +44,19 @@
 
         <!-- Action bar -->
         <div class="flex flex-wrap items-center gap-3 mb-5">
-          <button @click="startAddCustomer" class="btn-sm btn-teal flex items-center gap-2">
+          <button @click="startAddCustomer" class="fv-write btn-sm btn-teal flex items-center gap-2">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
             </svg>
             Add Customer
           </button>
-          <button @click="importCustomersFromSales" :disabled="importingCustomers" class="btn-sm btn-outline flex items-center gap-2">
+          <button @click="importCustomersFromSales" :disabled="importingCustomers" class="fv-write btn-sm btn-outline flex items-center gap-2">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
             </svg>
             {{ importingCustomers ? 'Importing…' : 'Import from Sales Data' }}
           </button>
-          <span v-if="importResult" class="text-sm" :style="importResult.count > 0 ? 'color:#34d399;' : 'color:var(--fv-text-label);'">
+          <span v-if="importResult" class="text-sm" :style="importResult.count > 0 ? 'color:var(--zv-green, #34d399);' : 'color:var(--fv-text-label);'">
             {{ importResult.count > 0 ? `✓ ${importResult.count} new customer(s) imported` : 'No new customers found' }}
           </span>
         </div>
@@ -66,7 +66,7 @@
           <h3 class="fv-text-primary font-semibold mb-4 text-sm">New Customer</h3>
           <div class="flex flex-wrap gap-3 items-end">
             <div class="flex-1 min-w-48">
-              <label class="block text-xs fv-text-label mb-1">Customer Name <span style="color:#f87171;">*</span></label>
+              <label class="block text-xs fv-text-label mb-1">Customer Name <span style="color:var(--zv-red, #f87171);">*</span></label>
               <input v-model="newCustomer.customer_name" class="fv-input input-sm w-full rounded-lg" placeholder="e.g. Acme Corporation" />
             </div>
             <div class="flex-1 min-w-48">
@@ -120,7 +120,7 @@
                 <td class="py-2 pr-4 text-center">
                   <span class="text-xs px-2 py-0.5 rounded-full font-medium"
                     :style="customer.source === 'imported'
-                      ? 'background:var(--fv-blue-dim); color:#48C4D8; border:1px solid var(--fv-blue-border);'
+                      ? 'background:var(--fv-blue-dim); color:var(--zv-cyan, #48C4D8); border:1px solid var(--fv-blue-border);'
                       : 'background:rgba(186,117,23,0.12); color:var(--fv-gold); border:1px solid rgba(186,117,23,0.3);'">
                     {{ customer.source === 'imported' ? 'Imported' : 'Manual' }}
                   </span>
@@ -221,7 +221,7 @@
                 <button @click="addingServiceItemToCat = null" class="btn-xs btn-ghost">✕</button>
               </div>
               <button v-else @click="startAddServiceItem(cat.id)"
-                class="text-xs mt-2 transition-colors"
+                class="fv-write text-xs mt-2 transition-colors"
                 style="color:var(--fv-blue);"
                 onmouseover="this.style.color='var(--fv-gold)'"
                 onmouseout="this.style.color='var(--fv-blue)'">
@@ -238,7 +238,7 @@
               <button @click="addingServiceCat = false" class="btn-sm btn-ghost">✕</button>
             </div>
           </div>
-          <button v-else @click="addingServiceCat = true" class="btn-sm btn-outline w-full">+ Add Service Category</button>
+          <button v-else @click="addingServiceCat = true" class="fv-write btn-sm btn-outline w-full">+ Add Service Category</button>
         </div>
       </div>
 
@@ -311,7 +311,7 @@
                   <button @click="addingTitleToDept = null" class="btn-xs btn-ghost">✕</button>
                 </div>
                 <button v-else @click="startAddTitle(dept.id)"
-                  class="text-xs mt-1 transition-colors"
+                  class="fv-write text-xs mt-1 transition-colors"
                   style="color:var(--fv-blue);"
                   onmouseover="this.style.color='var(--fv-gold)'"
                   onmouseout="this.style.color='var(--fv-blue)'">
@@ -337,7 +337,7 @@
             <button @click="submitDept" class="btn-sm btn-teal">Add</button>
             <button @click="addingDept = false" class="btn-sm btn-ghost">✕</button>
           </div>
-          <button v-else @click="addingDept = true" class="btn-sm btn-outline w-full mt-2">+ Add Department</button>
+          <button v-else @click="addingDept = true" class="fv-write btn-sm btn-outline w-full mt-2">+ Add Department</button>
         </div>
       </div>
 
@@ -349,7 +349,7 @@
           <h2 class="text-lg font-bold fv-text-primary">Costs & Expenses</h2>
           <p class="fv-text-label text-sm mt-1">
             Define expense categories and their line items. CoA code enables accounting system integration.
-            Tick <span style="color:#c084fc; font-weight:600;">Employee Expense</span> if the item appears in the employee expense projection.
+            Tick <span style="color:var(--zv-violet, #c084fc); font-weight:600;">Employee Expense</span> if the item appears in the employee expense projection.
           </p>
         </div>
         <div class="space-y-4">
@@ -397,7 +397,7 @@
                         class="w-4 h-4 cursor-pointer" style="accent-color:#a855f7;" />
                       <span v-else>
                         <span v-if="item.is_employee_expense" class="text-xs px-2 py-0.5 rounded-full font-semibold"
-                          style="background:rgba(168,85,247,0.15); color:#c084fc;">✓</span>
+                          style="background:rgba(168,85,247,0.15); color:var(--zv-violet, #c084fc);">✓</span>
                         <span v-else class="text-xs" style="color:var(--fv-border);">—</span>
                       </span>
                     </td>
@@ -425,7 +425,7 @@
                 <button @click="addingItemToCat = null" class="btn-xs btn-ghost">✕</button>
               </div>
               <button v-else @click="startAddItem(cat.id)"
-                class="text-xs mt-2 transition-colors"
+                class="fv-write text-xs mt-2 transition-colors"
                 style="color:var(--fv-blue);"
                 onmouseover="this.style.color='var(--fv-gold)'"
                 onmouseout="this.style.color='var(--fv-blue)'">
@@ -444,7 +444,7 @@
               <button @click="addingCat = false" class="btn-sm btn-ghost">✕</button>
             </div>
           </div>
-          <button v-else @click="addingCat = true" class="btn-sm btn-outline w-full">+ Add Expense Category</button>
+          <button v-else @click="addingCat = true" class="fv-write btn-sm btn-outline w-full">+ Add Expense Category</button>
         </div>
       </div>
 
@@ -456,7 +456,7 @@
           <h2 class="text-lg font-bold fv-text-primary">Fixed Assets Settings</h2>
           <p class="fv-text-label text-sm mt-1">
             All assets are General by default. Tick
-            <span style="color:#c084fc; font-weight:600;">Employee Asset</span>
+            <span style="color:var(--zv-violet, #c084fc); font-weight:600;">Employee Asset</span>
             if it appears in the employee fixed assets projection.
           </p>
         </div>
@@ -482,12 +482,12 @@
                     class="w-4 h-4 cursor-pointer" style="accent-color:#a855f7;" />
                   <span v-else>
                     <span v-if="asset.is_employee_asset" class="text-xs px-2 py-0.5 rounded-full font-semibold"
-                      style="background:rgba(168,85,247,0.15); color:#c084fc;">✓</span>
+                      style="background:rgba(168,85,247,0.15); color:var(--zv-violet, #c084fc);">✓</span>
                     <span v-else class="text-xs" style="color:var(--fv-border);">—</span>
                   </span>
                 </td>
                 <td class="py-2 pr-4">
-                  <span :style="asset.is_active ? 'color:#34d399;' : 'color:var(--fv-text-label);'">
+                  <span :style="asset.is_active ? 'color:var(--zv-green, #34d399);' : 'color:var(--fv-text-label);'">
                     {{ asset.is_active ? 'Active' : 'Inactive' }}
                   </span>
                 </td>
@@ -519,7 +519,7 @@
               </tr>
             </tbody>
           </table>
-          <button v-if="!addingAsset" @click="addingAsset = true" class="btn-sm btn-outline mt-4 w-full">+ Add Fixed Asset</button>
+          <button v-if="!addingAsset" @click="addingAsset = true" class="fv-write btn-sm btn-outline mt-4 w-full">+ Add Fixed Asset</button>
         </div>
       </div>
 
@@ -541,24 +541,24 @@
             <div>
               <div class="flex items-center gap-3">
                 <span class="text-sm fv-text-label">Total Weight:</span>
-                <span class="text-xl font-bold" :style="criteriaWeightTotalOk ? 'color:#34d399;' : 'color:#fbbf24;'">
+                <span class="text-xl font-bold" :style="criteriaWeightTotalOk ? 'color:var(--zv-green, #34d399);' : 'color:var(--zv-amber, #fbbf24);'">
                   {{ criteriaWeightTotal.toFixed(1) }}%
                 </span>
                 <span v-if="criteriaWeightTotalOk" class="text-xs px-2 py-0.5 rounded-full font-medium"
-                  style="background:rgba(16,185,129,0.1); color:#34d399; border:1px solid rgba(16,185,129,0.25);">
+                  style="background:rgba(16,185,129,0.1); color:var(--zv-green, #34d399); border:1px solid rgba(16,185,129,0.25);">
                   ✓ Balanced
                 </span>
                 <span v-else class="text-xs px-2 py-0.5 rounded-full font-medium"
-                  style="background:rgba(251,191,36,0.1); color:#fbbf24; border:1px solid rgba(251,191,36,0.25);">
+                  style="background:rgba(251,191,36,0.1); color:var(--zv-amber, #fbbf24); border:1px solid rgba(251,191,36,0.25);">
                   Must equal 100%
                 </span>
               </div>
               <p class="text-xs fv-text-label mt-1">Adjust the weight sliders below so the total reaches exactly 100%.</p>
             </div>
             <div class="flex gap-2">
-              <button @click="distributeWeightsEvenly" class="btn-sm btn-ghost">Distribute Evenly</button>
-              <button @click="saveCriteriaSettings" :disabled="savingCriteria || !criteriaWeightTotalOk" class="btn-sm btn-teal">
-                <span v-if="criteriaSaved" style="color:#34d399;">✓ Saved</span>
+              <button @click="distributeWeightsEvenly" class="fv-write btn-sm btn-ghost">Distribute Evenly</button>
+              <button @click="saveCriteriaSettings" :disabled="savingCriteria || !criteriaWeightTotalOk" class="fv-write btn-sm btn-teal">
+                <span v-if="criteriaSaved" style="color:var(--zv-green, #34d399);">✓ Saved</span>
                 <span v-else>{{ savingCriteria ? 'Saving…' : 'Save Settings' }}</span>
               </button>
             </div>
@@ -580,7 +580,7 @@
                   <div class="text-xs mt-0.5">
                     <span class="px-2 py-0.5 rounded-full"
                       :style="criterion.criterion_type === 'qualitative'
-                        ? 'background:var(--fv-blue-dim); color:#48C4D8; border:1px solid var(--fv-blue-border);'
+                        ? 'background:var(--fv-blue-dim); color:var(--zv-cyan, #48C4D8); border:1px solid var(--fv-blue-border);'
                         : 'background:rgba(186,117,23,0.12); color:var(--fv-gold); border:1px solid rgba(186,117,23,0.3);'">
                       {{ criterion.criterion_type === 'qualitative' ? 'Qualitative' : 'Quantitative' }}
                     </span>
@@ -649,7 +649,7 @@
                   class="fv-input input-xs w-20 rounded-lg text-center" />
                 <span class="fv-text-label text-xs">{{ criterion.unit || '%' }} of total sales</span>
                 <span class="text-xs px-2 py-0.5 rounded-full ml-auto"
-                  style="background:rgba(16,185,129,0.1); color:#34d399; border:1px solid rgba(16,185,129,0.2);">
+                  style="background:rgba(16,185,129,0.1); color:var(--zv-green, #34d399); border:1px solid rgba(16,185,129,0.2);">
                   Pass = full weight earned
                 </span>
               </div>
@@ -678,8 +678,12 @@
 
 <script setup>
 import { ref, reactive, computed } from 'vue'
-import { router } from '@inertiajs/vue3'
+import { router, usePage } from '@inertiajs/vue3'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
+
+// What this user's role may do on Settings (null permissions = Company Admin: everything)
+const perms = computed(() => usePage().props.auth?.permissions ?? null)
+const can = (action) => perms.value === null || !!perms.value?.settings?.[action]
 
 const props = defineProps({
   company:              Object,
@@ -713,7 +717,10 @@ const ccLabel = (val) => ({
 }[val] || val)
 
 const cid = props.company.id
-const go  = (method, url, data = {}) => router[method](url, data, { preserveScroll: true })
+// router.delete takes (url, options) — no data argument — so it needs its own call shape
+const go  = (method, url, data = {}) => method === 'delete'
+  ? router.delete(url, { preserveScroll: true })
+  : router[method](url, data, { preserveScroll: true })
 
 // ══ CUSTOMERS ═════════════════════════════════════════════════════════
 const localCustomers   = ref(props.customers.map(c => ({ ...c })))
@@ -964,7 +971,7 @@ const ratingScale = [
   padding: 0.15rem 0.5rem;
   border-radius: 9999px;
   background: var(--fv-blue-dim);
-  color: #48C4D8;
+  color: var(--zv-cyan, #48C4D8);
   border: 1px solid var(--fv-blue-border);
   font-weight: 600;
   white-space: nowrap;
@@ -977,4 +984,11 @@ const ratingScale = [
   color: var(--fv-text-label);
   border: 1px solid var(--fv-border);
 }
+</style>
+
+<style>
+/* Read-only roles: hide the buttons they may not use (the server refuses them anyway) */
+.fv-ro-create .fv-write { display: none !important; }
+.fv-ro-edit .fv-action-btn:not(.fv-action-btn-danger) { display: none !important; }
+.fv-ro-delete .fv-action-btn-danger { display: none !important; }
 </style>

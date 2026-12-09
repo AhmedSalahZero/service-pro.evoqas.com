@@ -49,7 +49,7 @@ class DashboardController extends Controller
 
         return Inertia::render('Dashboard/Index', array_merge($props, [
             'performance'    => $this->buildPerformance($cId, $asOf, $dateFrom),
-            'annualPlan'     => $this->buildAnnualPlan($cId),
+            'annualPlan'     => $this->buildAnnualPlan($cId, $asOf),
             'selectedYear'   => $selectedYear,
             'selectedMonth'  => $selectedMonth,
             'availableYears' => $availableYears,
@@ -99,9 +99,9 @@ class DashboardController extends Controller
     {
         $currFrom = $asOf->copy()->startOfMonth()->format('Y-m-d');
         $currTo   = $asOf->copy()->endOfMonth()->format('Y-m-d');
-        $prevFrom = $asOf->copy()->subMonth()->startOfMonth()->format('Y-m-d');
-        $prevTo   = $asOf->copy()->subMonth()->endOfMonth()->format('Y-m-d');
-        $l3From   = $asOf->copy()->subMonths(2)->startOfMonth()->format('Y-m-d');
+        $prevFrom = $asOf->copy()->subMonthNoOverflow()->startOfMonth()->format('Y-m-d');
+        $prevTo   = $asOf->copy()->subMonthNoOverflow()->endOfMonth()->format('Y-m-d');
+        $l3From   = $asOf->copy()->subMonthsNoOverflow(2)->startOfMonth()->format('Y-m-d');
         $ytdF     = $ytdFrom->copy()->startOfMonth()->format('Y-m-d');
         $ytdT     = $currTo;
 
@@ -266,8 +266,8 @@ class DashboardController extends Controller
 
             $monthly = [];
             for ($i = 2; $i >= 0; $i--) {
-                $mStart          = Carbon::parse($ct)->subMonths($i)->startOfMonth()->format('Y-m-d');
-                $mEnd            = Carbon::parse($ct)->subMonths($i)->endOfMonth()->format('Y-m-d');
+                $mStart          = Carbon::parse($ct)->subMonthsNoOverflow($i)->startOfMonth()->format('Y-m-d');
+                $mEnd            = Carbon::parse($ct)->subMonthsNoOverflow($i)->endOfMonth()->format('Y-m-d');
                 $label           = Carbon::parse($mEnd)->format('M Y');
                 $monthly[$label] = $rev($mStart, $mEnd) - $exp($mStart, $mEnd);
             }
@@ -301,7 +301,7 @@ class DashboardController extends Controller
     // new_customer_slot column as a section discriminator (10 = manpower, 20 = expense).
     // Depreciation has no actuals entry — always derived from plan fixed asset calculations.
     // ─────────────────────────────────────────────────────────────────────────
-    private function buildAnnualPlan(int $cId): ?array
+    private function buildAnnualPlan(int $cId, Carbon $asOf): ?array
     {
         try {
             $plan = DB::table('financial_annual_plans')
@@ -324,7 +324,7 @@ class DashboardController extends Controller
 
             // ── Months elapsed (plan month 1 = plan start_date month) ─────
             $planStart     = Carbon::parse($plan->start_date)->startOfMonth();
-            $now           = Carbon::now()->startOfMonth();
+            $now           = $asOf->copy()->startOfMonth();   // follows the Month/Year picker
             $monthsElapsed = 0;
             if ($now->greaterThanOrEqualTo($planStart)) {
                 $monthsElapsed = min(12, (int) $planStart->diffInMonths($now) + 1);

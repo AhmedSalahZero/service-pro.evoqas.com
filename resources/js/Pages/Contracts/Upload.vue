@@ -40,7 +40,7 @@
 
               <!-- Step 2 — active -->
               <div class="flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full"
-                style="background: var(--fv-blue-dim); border: 1px solid var(--fv-blue-border); color: #48C4D8;">
+                style="background: var(--fv-blue-dim); border: 1px solid var(--fv-blue-border); color: var(--zv-cyan, #48C4D8);">
                 <span class="w-4 h-4 rounded-full flex items-center justify-center text-xs font-bold"
                   style="background: var(--fv-blue); color: #fff;">2</span>
                 Upload Data
@@ -71,17 +71,38 @@
         <!-- Flash success -->
         <div v-if="$page.props.flash?.success"
           class="px-4 py-3 rounded-lg text-sm flex items-center gap-2"
-          style="background: rgba(16,185,129,0.08); border: 1px solid rgba(16,185,129,0.25); color: #34d399;">
+          style="background: rgba(16,185,129,0.08); border: 1px solid rgba(16,185,129,0.25); color: var(--zv-green, #34d399);">
           <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
           </svg>
           {{ $page.props.flash.success }}
         </div>
 
+        <!-- Replace warning: the new file overlaps earlier uploads -->
+        <div v-if="$page.props.flash?.replace_warning && !warningDismissed"
+          class="px-5 py-4 rounded-lg text-sm space-y-3"
+          style="background: rgba(245,158,11,0.10); border: 1px solid rgba(245,158,11,0.35); color: var(--zv-amber, #fbbf24);">
+          <p class="font-semibold">⚠ This period already has data. Importing will replace it.</p>
+          <ul class="list-disc pl-5 space-y-1">
+            <li v-for="w in $page.props.flash.replace_warning" :key="w.id">
+              {{ w.period_from }} → {{ w.period_to }} · {{ (w.row_count || 0).toLocaleString() }} contracts · uploaded {{ w.created_at }}
+            </li>
+          </ul>
+          <p>The earlier upload(s) above and all their contracts will be deleted and replaced by your new file.</p>
+          <div class="flex gap-3">
+            <button type="button" @click="confirmReplace"
+              class="px-4 py-2 rounded-lg text-xs font-semibold"
+              style="background: #f59e0b; color: #0C447C;">Replace and import</button>
+            <button type="button" @click="warningDismissed = true"
+              class="px-4 py-2 rounded-lg text-xs font-semibold"
+              style="border: 1px solid rgba(245,158,11,0.5); color: var(--zv-amber, #fbbf24);">Cancel</button>
+          </div>
+        </div>
+
         <!-- Flash error -->
         <div v-if="$page.props.errors?.file"
           class="px-4 py-3 rounded-lg text-sm flex items-center gap-2"
-          style="background: rgba(239,68,68,0.08); border: 1px solid rgba(239,68,68,0.25); color: #f87171;">
+          style="background: rgba(239,68,68,0.08); border: 1px solid rgba(239,68,68,0.25); color: var(--zv-red, #f87171);">
           <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
               d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z" />
@@ -92,7 +113,7 @@
         <!-- Delete success -->
         <div v-if="deleteSuccess"
           class="px-4 py-3 rounded-lg text-sm flex items-center gap-2"
-          style="background: rgba(16,185,129,0.08); border: 1px solid rgba(16,185,129,0.25); color: #34d399;">
+          style="background: rgba(16,185,129,0.08); border: 1px solid rgba(16,185,129,0.25); color: var(--zv-green, #34d399);">
           <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7" />
           </svg>
@@ -108,7 +129,7 @@
               d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z" />
           </svg>
           <div class="text-sm">
-            <p class="font-semibold mb-1" style="color: #FAC775;">Upload Limits</p>
+            <p class="font-semibold mb-1" style="color: var(--zv-amber, #FAC775);">Upload Limits</p>
             <p style="color: var(--fv-text-label);">
               Maximum <span class="font-bold" style="color: var(--fv-text-primary);">50,000 rows</span> per upload.
               For larger datasets, split by date range into multiple uploads.
@@ -157,7 +178,7 @@
               <div v-else class="flex items-center justify-center gap-4">
                 <div class="w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0"
                   style="background: rgba(16,185,129,0.12); border: 1px solid rgba(16,185,129,0.25);">
-                  <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="color: #34d399;">
+                  <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="color: var(--zv-green, #34d399);">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                       d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
                   </svg>
@@ -169,7 +190,7 @@
                 <button type="button" @click.stop="clearFile"
                   class="ml-auto transition-colors"
                   style="color: var(--fv-text-muted);"
-                  onmouseover="this.style.color='#f87171'" onmouseout="this.style.color='var(--fv-text-muted)'">
+                  onmouseover="this.style.color='var(--zv-red, #f87171)'" onmouseout="this.style.color='var(--fv-text-muted)'">
                   <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
                   </svg>
@@ -252,7 +273,7 @@
             <Link
               :href="route('company.contracts.edit-data', { company: company.id })"
               class="flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-lg transition-all"
-              style="background: var(--fv-blue-dim); color: #48C4D8; border: 1px solid var(--fv-blue-border);"
+              style="background: var(--fv-blue-dim); color: var(--zv-cyan, #48C4D8); border: 1px solid var(--fv-blue-border);"
               onmouseover="this.style.background='rgba(20,144,168,0.20)'"
               onmouseout="this.style.background='var(--fv-blue-dim)'">
               <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -278,6 +299,12 @@
                   · {{ upload.date_format }}
                   · {{ upload.created_at }}
                 </p>
+                <p v-if="upload.note" class="text-xs mt-1" style="color: var(--zv-amber, #fbbf24);">
+                  ⚠ {{ upload.note }}
+                </p>
+                <p v-if="upload.error_message" class="text-xs mt-1" style="color: var(--zv-red, #f87171);">
+                  {{ upload.error_message }}
+                </p>
               </div>
 
               <!-- Status badge -->
@@ -289,7 +316,7 @@
               <!-- Delete button -->
               <button @click="confirmDelete(upload)" :disabled="upload.deleting"
                 class="flex items-center gap-1.5 text-xs px-3 py-1.5 rounded-lg transition-colors disabled:opacity-50 flex-shrink-0"
-                style="color: #f87171; background: rgba(239,68,68,0.08); border: 1px solid rgba(239,68,68,0.2);"
+                style="color: var(--zv-red, #f87171); background: rgba(239,68,68,0.08); border: 1px solid rgba(239,68,68,0.2);"
                 onmouseover="this.style.background='rgba(239,68,68,0.15)'"
                 onmouseout="this.style.background='rgba(239,68,68,0.08)'">
                 <svg v-if="upload.deleting" class="animate-spin w-3.5 h-3.5" fill="none" viewBox="0 0 24 24">
@@ -337,7 +364,7 @@
           <div class="flex items-center gap-3 mb-4">
             <div class="w-10 h-10 rounded-xl flex items-center justify-center flex-shrink-0"
               style="background: rgba(239,68,68,0.12); border: 1px solid rgba(239,68,68,0.25);">
-              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="color: #f87171;">
+              <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" style="color: var(--zv-red, #f87171);">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                   d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
               </svg>
@@ -353,7 +380,7 @@
             <p class="text-sm font-semibold mb-1" style="color: var(--fv-text-primary);">
               {{ deleteTarget?.period_from }} → {{ deleteTarget?.period_to }}
             </p>
-            <p class="text-xs font-semibold" style="color: #f87171;">
+            <p class="text-xs font-semibold" style="color: var(--zv-red, #f87171);">
               ⚠️ All {{ (deleteTarget?.row_count || 0).toLocaleString() }} contract rows will be permanently deleted.
             </p>
           </div>
@@ -413,7 +440,9 @@ const form = useForm({
   period_from: '',
   period_to:   '',
   date_format: 'DD/MM/YYYY',
+  confirm_replace: false,
 })
+const warningDismissed = ref(false)
 
 function onFileSelect(e) {
   const file = e.target.files[0]
@@ -452,7 +481,17 @@ function statusStyle(status) {
 }
 
 function submit() {
-  form.post(route('company.contracts.upload', { company: props.company.id }), { forceFormData: true })
+  warningDismissed.value = false
+  form.post(route('company.contracts.upload', { company: props.company.id }), {
+    forceFormData: true,
+    onFinish: () => { form.confirm_replace = false },
+  })
+}
+
+// The server found earlier uploads for the same period; the user agreed to replace them.
+function confirmReplace() {
+  form.confirm_replace = true
+  submit()
 }
 
 function confirmDelete(upload) {

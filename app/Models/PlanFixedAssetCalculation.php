@@ -40,6 +40,7 @@ class PlanFixedAssetCalculation extends Model
         'total_equity_payment',
         'total_loan_principal',
         'total_loan_interest',
+        'loan_interest_accrued',
     ];
 
     protected $casts = [

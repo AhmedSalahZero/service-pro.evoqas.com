@@ -56,7 +56,7 @@
         <!-- Error summary -->
         <div v-if="hasErrors"
           class="flex items-start gap-3 rounded-xl px-4 py-3 text-sm"
-          style="background:rgba(239,68,68,0.08); border:1px solid rgba(239,68,68,0.25); color:#f87171;">
+          style="background:rgba(239,68,68,0.08); border:1px solid rgba(239,68,68,0.25); color:var(--zv-red, #f87171);">
           <svg class="w-4 h-4 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
               d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
@@ -72,7 +72,7 @@
         <!-- Expense stale warning (shown when an entity with expenses was deleted) -->
         <div v-if="expenseRecalcNeeded"
           class="flex items-start gap-3 rounded-xl px-4 py-3 text-sm"
-          style="background:rgba(251,146,60,0.08); border:1px solid rgba(251,146,60,0.30); color:#fb923c;">
+          style="background:rgba(251,146,60,0.08); border:1px solid rgba(251,146,60,0.30); color:var(--zv-orange, #fb923c);">
           <svg class="w-4 h-4 flex-shrink-0 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
               d="M12 9v2m0 4h.01M10.29 3.86L1.82 18a2 2 0 001.71 3h16.94a2 2 0 001.71-3L13.71 3.86a2 2 0 00-3.42 0z"/>
@@ -93,28 +93,28 @@
           <div class="p-6 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
 
             <div class="lg:col-span-2">
-              <label class="field-label">Plan Name <span style="color:#f87171;">*</span></label>
+              <label class="field-label">Plan Name <span style="color:var(--zv-red, #f87171);">*</span></label>
               <input v-model="form.name" type="text" placeholder="e.g. Annual Plan 2026"
                 class="fv-input w-full rounded-lg px-4 py-2.5 text-sm"
                 :style="form.errors.name ? 'border-color:#ef4444;' : ''"
-                style="color:#f1f5f9;" />
-              <p v-if="form.errors.name" class="mt-1 text-xs" style="color:#f87171;">{{ form.errors.name }}</p>
+                style="color:var(--zv-ink, #f1f5f9);" />
+              <p v-if="form.errors.name" class="mt-1 text-xs" style="color:var(--zv-red, #f87171);">{{ form.errors.name }}</p>
             </div>
 
             <div>
-              <label class="field-label">Currency <span style="color:#f87171;">*</span></label>
+              <label class="field-label">Currency <span style="color:var(--zv-red, #f87171);">*</span></label>
               <select v-model="form.study_currency" class="fv-select w-full rounded-lg px-4 py-2.5 text-sm"
-                style="color:#f1f5f9;">
+                style="color:var(--zv-ink, #f1f5f9);">
                 <option v-for="(label, code) in currencies" :key="code" :value="code">{{ label }}</option>
               </select>
             </div>
 
             <div>
-              <label class="field-label">Plan Start Month <span style="color:#f87171;">*</span></label>
+              <label class="field-label">Plan Start Month <span style="color:var(--zv-red, #f87171);">*</span></label>
               <input type="month" v-model="form.start_date"
-                class="fv-input w-full rounded-lg px-4 py-2.5 text-sm" style="color:#48C4D8;"
+                class="fv-input w-full rounded-lg px-4 py-2.5 text-sm" style="color:var(--zv-cyan, #48C4D8);"
                 :style="form.errors.start_date ? 'border-color:#ef4444;' : ''" />
-              <p v-if="form.errors.start_date" class="mt-1 text-xs" style="color:#f87171;">{{ form.errors.start_date }}</p>
+              <p v-if="form.errors.start_date" class="mt-1 text-xs" style="color:var(--zv-red, #f87171);">{{ form.errors.start_date }}</p>
             </div>
 
             <div>
@@ -124,7 +124,7 @@
                   <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                     d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
                 </svg>
-                <span style="color:#f1f5f9;">12 months</span>
+                <span style="color:var(--zv-ink, #f1f5f9);">12 months</span>
                 <span class="text-xs fv-text-muted ml-1">(fixed)</span>
               </div>
             </div>
@@ -153,7 +153,7 @@
               <label class="field-label">Corporate Tax Rate %</label>
               <div class="relative">
                 <input type="number" step="0.01" min="0" max="100" v-model="form.corporate_tax_rate"
-                  placeholder="22.5" class="fv-input w-full rounded-lg px-4 py-2.5 text-sm pr-8" style="color:#86efac;" />
+                  placeholder="22.5" class="fv-input w-full rounded-lg px-4 py-2.5 text-sm pr-8" style="color:var(--zv-pct, #86efac);" />
                 <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs fv-text-muted">%</span>
               </div>
               <p class="mt-1 text-xs fv-text-muted">Egypt standard: 22.5%</p>
@@ -163,7 +163,7 @@
               <label class="field-label">Salary Tax Rate %</label>
               <div class="relative">
                 <input type="number" step="0.01" min="0" max="100" v-model="form.salary_tax_rate"
-                  placeholder="20" class="fv-input w-full rounded-lg px-4 py-2.5 text-sm pr-8" style="color:#86efac;" />
+                  placeholder="20" class="fv-input w-full rounded-lg px-4 py-2.5 text-sm pr-8" style="color:var(--zv-pct, #86efac);" />
                 <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs fv-text-muted">%</span>
               </div>
               <p class="mt-1 text-xs fv-text-muted">Avg effective payroll tax</p>
@@ -173,7 +173,7 @@
               <label class="field-label">Social Insurance Rate %</label>
               <div class="relative">
                 <input type="number" step="0.01" min="0" max="100" v-model="form.social_insurance_rate"
-                  placeholder="12" class="fv-input w-full rounded-lg px-4 py-2.5 text-sm pr-8" style="color:#86efac;" />
+                  placeholder="12" class="fv-input w-full rounded-lg px-4 py-2.5 text-sm pr-8" style="color:var(--zv-pct, #86efac);" />
                 <span class="absolute right-3 top-1/2 -translate-y-1/2 text-xs fv-text-muted">%</span>
               </div>
               <p class="mt-1 text-xs fv-text-muted">Employer contribution ~26%</p>
@@ -203,7 +203,7 @@
               <!-- By Service Item -->
               <button type="button" @click="form.plan_basis = 'by_service'"
                 :class="['rounded-xl p-5 text-left transition-all border-2',
-                  form.plan_basis === 'by_service' ? 'border-[#1490A8]' : 'border-transparent hover:border-[#1490A8]/40']"
+                  form.plan_basis === 'by_service' ? 'border-[var(--zv-teal, #1490A8)]' : 'border-transparent hover:border-[var(--zv-teal, #1490A8)]/40']"
                 :style="form.plan_basis === 'by_service'
                   ? 'background:rgba(20,144,168,0.08);'
                   : 'background:var(--fv-bg); border-color:var(--fv-border);'">
@@ -212,7 +212,7 @@
                     :style="form.plan_basis === 'by_service'
                       ? 'background:var(--fv-blue-dim); border:1px solid var(--fv-blue-border);'
                       : 'background:rgba(255,255,255,0.04); border:1px solid var(--fv-border);'">
-                    <svg class="w-4 h-4" :style="form.plan_basis === 'by_service' ? 'color:#48C4D8;' : 'color:var(--fv-text-muted);'"
+                    <svg class="w-4 h-4" :style="form.plan_basis === 'by_service' ? 'color:var(--zv-cyan, #48C4D8);' : 'color:var(--fv-text-muted);'"
                       fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                         d="M19 11H5m14 0a2 2 0 012 2v6a2 2 0 01-2 2H5a2 2 0 01-2-2v-6a2 2 0 012-2m14 0V9a2 2 0 00-2-2M5 11V9a2 2 0 012-2m0 0V5a2 2 0 012-2h6a2 2 0 012 2v2M7 7h10"/>
@@ -227,14 +227,14 @@
                 </div>
                 <p class="text-xs fv-text-muted leading-relaxed">
                   Plan revenues by service item. Income statement shows:
-                  <span style="color:#48C4D8;" class="font-medium">Total → Service Item</span>.
+                  <span style="color:var(--zv-cyan, #48C4D8);" class="font-medium">Total → Service Item</span>.
                 </p>
               </button>
 
               <!-- By Customer -->
               <button type="button" @click="form.plan_basis = 'by_customer'"
                 :class="['rounded-xl p-5 text-left transition-all border-2',
-                  form.plan_basis === 'by_customer' ? 'border-[#BA7517]' : 'border-transparent hover:border-[#BA7517]/40']"
+                  form.plan_basis === 'by_customer' ? 'border-[var(--zv-gold, #BA7517)]' : 'border-transparent hover:border-[var(--zv-gold, #BA7517)]/40']"
                 :style="form.plan_basis === 'by_customer'
                   ? 'background:rgba(186,117,23,0.08);'
                   : 'background:var(--fv-bg); border-color:var(--fv-border);'">
@@ -243,7 +243,7 @@
                     :style="form.plan_basis === 'by_customer'
                       ? 'background:var(--fv-gold-dim); border:1px solid var(--fv-gold-border);'
                       : 'background:rgba(255,255,255,0.04); border:1px solid var(--fv-border);'">
-                    <svg class="w-4 h-4" :style="form.plan_basis === 'by_customer' ? 'color:#FAC775;' : 'color:var(--fv-text-muted);'"
+                    <svg class="w-4 h-4" :style="form.plan_basis === 'by_customer' ? 'color:var(--zv-amber, #FAC775);' : 'color:var(--fv-text-muted);'"
                       fill="none" stroke="currentColor" viewBox="0 0 24 24">
                       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                         d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
@@ -258,7 +258,7 @@
                 </div>
                 <p class="text-xs fv-text-muted leading-relaxed">
                   Plan revenues per customer × service item. Income statement shows:
-                  <span style="color:#FAC775;" class="font-medium">Total → Customer → Service Item</span>.
+                  <span style="color:var(--zv-amber, #FAC775);" class="font-medium">Total → Customer → Service Item</span>.
                 </p>
               </button>
             </div>
@@ -275,7 +275,7 @@
                 </div>
                 <div v-if="serviceCategories.length === 0" class="text-sm fv-text-muted text-center py-8">
                   No service items found.
-                  <Link :href="route('company.settings.index', company.id)" class="underline" style="color:#48C4D8;">
+                  <Link :href="route('company.settings.index', company.id)" class="underline" style="color:var(--zv-cyan, #48C4D8);">
                     Add them in Company Settings.
                   </Link>
                 </div>
@@ -284,7 +284,7 @@
                   <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                     <label v-for="item in cat.items" :key="item.id"
                       :class="['flex items-center gap-3 px-4 py-3 rounded-lg cursor-pointer transition-all border',
-                        form.selected_service_items.includes(item.id) ? 'border-[#1490A8]' : 'fv-border hover:border-[#1490A8]/40']"
+                        form.selected_service_items.includes(item.id) ? 'border-[var(--zv-teal, #1490A8)]' : 'fv-border hover:border-[var(--zv-teal, #1490A8)]/40']"
                       :style="form.selected_service_items.includes(item.id) ? 'background:rgba(20,144,168,0.08);' : 'background:var(--fv-bg);'">
                       <input type="checkbox" :value="item.id" v-model="form.selected_service_items" class="hidden" />
                       <div :class="['w-4 h-4 rounded flex items-center justify-center flex-shrink-0 transition-all',
@@ -301,7 +301,7 @@
                     </label>
                   </div>
                 </div>
-                <p v-if="form.errors.selected_service_items" class="text-xs" style="color:#f87171;">{{ form.errors.selected_service_items }}</p>
+                <p v-if="form.errors.selected_service_items" class="text-xs" style="color:var(--zv-red, #f87171);">{{ form.errors.selected_service_items }}</p>
               </div>
             </template>
 
@@ -330,7 +330,7 @@
                     </button>
                   </div>
                   <div class="relative">
-                    <label class="field-label">Customer <span style="color:#f87171;">*</span></label>
+                    <label class="field-label">Customer <span style="color:var(--zv-red, #f87171);">*</span></label>
                     <div class="relative">
                       <input
                         type="text"
@@ -343,7 +343,7 @@
                         placeholder="Search customer…"
                         autocomplete="off"
                         class="fv-select w-full rounded-lg px-3 py-2.5 text-sm pr-8"
-                        style="color:#f1f5f9;"
+                        style="color:var(--zv-ink, #f1f5f9);"
                       />
                       <svg class="absolute right-2.5 top-1/2 -translate-y-1/2 w-4 h-4 pointer-events-none" style="color:var(--fv-text-muted);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11A6 6 0 1 1 5 11a6 6 0 0 1 12 0z"/>
@@ -361,22 +361,22 @@
                         @mousedown.prevent="selectCustomer(row, idx, c)"
                         class="w-full text-left px-4 py-2.5 text-sm transition-colors hover:fv-text-primary"
                         :style="row.customer_id === c.id
-                          ? 'background:rgba(20,144,168,0.12); color:#48C4D8; font-weight:600;'
-                          : 'color:#f1f5f9;'"
+                          ? 'background:rgba(20,144,168,0.12); color:var(--zv-cyan, #48C4D8); font-weight:600;'
+                          : 'color:var(--zv-ink, #f1f5f9);'"
                       >
                         {{ c.name }}<span v-if="c.sector" class="fv-text-muted text-xs ml-1">— {{ c.sector }}</span>
                       </button>
                     </div>
                   </div>
                   <div>
-                    <label class="field-label">Service Item(s) <span style="color:#f87171;">*</span></label>
+                    <label class="field-label">Service Item(s) <span style="color:var(--zv-red, #f87171);">*</span></label>
                     <div class="space-y-2">
                       <div v-for="cat in serviceCategories" :key="cat.id">
                         <p class="text-[11px] font-bold fv-text-muted uppercase tracking-wider mb-1">{{ cat.name }}</p>
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
                           <label v-for="item in cat.items" :key="item.id"
                             :class="['flex items-center gap-3 px-3 py-2 rounded-lg cursor-pointer transition-all border',
-                              row.service_item_ids.includes(item.id) ? 'border-[#1490A8]' : 'fv-border hover:border-[#1490A8]/40']"
+                              row.service_item_ids.includes(item.id) ? 'border-[var(--zv-teal, #1490A8)]' : 'fv-border hover:border-[var(--zv-teal, #1490A8)]/40']"
                             :style="row.service_item_ids.includes(item.id) ? 'background:rgba(20,144,168,0.08);' : 'background:var(--fv-bg-input);'">
                             <input type="checkbox" class="hidden"
                               :checked="row.service_item_ids.includes(item.id)"
@@ -403,7 +403,7 @@
                   </svg>
                   Add Customer × Service Item
                 </button>
-                <p v-if="form.errors.selected_customers" class="text-xs" style="color:#f87171;">{{ form.errors.selected_customers }}</p>
+                <p v-if="form.errors.selected_customers" class="text-xs" style="color:var(--zv-red, #f87171);">{{ form.errors.selected_customers }}</p>
 
                 <!-- New Customers section -->
                 <div class="border-t fv-border pt-5">
@@ -414,7 +414,7 @@
                     <div class="w-48">
                       <label class="field-label">Count of New Customers</label>
                       <input type="number" min="0" max="999" v-model="form.new_customer_count"
-                        class="fv-input w-full rounded-lg px-4 py-2.5 text-sm" style="color:#48C4D8;" placeholder="0" />
+                        class="fv-input w-full rounded-lg px-4 py-2.5 text-sm" style="color:var(--zv-cyan, #48C4D8);" placeholder="0" />
                     </div>
                     <div v-if="form.new_customer_count > 0" class="flex-1 min-w-[280px]">
                       <label class="field-label">Their Service Item(s)</label>
@@ -424,7 +424,7 @@
                           <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
                             <label v-for="item in cat.items" :key="item.id"
                               :class="['flex items-center gap-3 px-3 py-2 rounded-lg cursor-pointer transition-all border',
-                                form.new_customer_service_item_ids.includes(item.id) ? 'border-[#BA7517]' : 'fv-border hover:border-[#BA7517]/40']"
+                                form.new_customer_service_item_ids.includes(item.id) ? 'border-[var(--zv-gold, #BA7517)]' : 'fv-border hover:border-[var(--zv-gold, #BA7517)]/40']"
                               :style="form.new_customer_service_item_ids.includes(item.id) ? 'background:rgba(186,117,23,0.08);' : 'background:var(--fv-bg-input);'">
                               <input type="checkbox" class="hidden" :value="item.id" v-model="form.new_customer_service_item_ids" />
                               <div :class="['w-3.5 h-3.5 rounded flex items-center justify-center flex-shrink-0 border transition-all',
@@ -462,7 +462,7 @@
               {{ plan.plan_basis === 'by_customer' ? 'By Customer' : 'By Service Item' }} — Plan Structure
             </p>
             <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full"
-              style="background:rgba(186,117,23,0.12); color:#FAC775; border:1px solid rgba(186,117,23,0.25);">
+              style="background:rgba(186,117,23,0.12); color:var(--zv-amber, #FAC775); border:1px solid rgba(186,117,23,0.25);">
               Basis Locked
             </span>
             <p class="text-xs fv-text-muted ml-auto">
@@ -486,7 +486,7 @@
 
               <div v-if="serviceCategories.length === 0" class="text-sm fv-text-muted text-center py-8">
                 No service items found.
-                <Link :href="route('company.settings.index', company.id)" class="underline" style="color:#48C4D8;">
+                <Link :href="route('company.settings.index', company.id)" class="underline" style="color:var(--zv-cyan, #48C4D8);">
                   Add them in Company Settings.
                 </Link>
               </div>
@@ -496,13 +496,13 @@
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
                   <label v-for="item in cat.items" :key="item.id"
                     :class="['flex items-center gap-3 px-4 py-3 rounded-lg cursor-pointer transition-all border relative',
-                      form.selected_service_items.includes(item.id) ? 'border-[#1490A8]' : 'fv-border hover:border-[#1490A8]/40']"
+                      form.selected_service_items.includes(item.id) ? 'border-[var(--zv-teal, #1490A8)]' : 'fv-border hover:border-[var(--zv-teal, #1490A8)]/40']"
                     :style="form.selected_service_items.includes(item.id) ? 'background:rgba(20,144,168,0.08);' : 'background:var(--fv-bg);'"
                     @click.prevent="handleServiceItemToggle(item)">
                     <!-- Projection-data warning dot -->
                     <span v-if="hasProjectionMap[String(item.id)]"
                       class="absolute top-2 right-2 w-2 h-2 rounded-full"
-                      style="background:#f87171;"
+                      style="background:var(--zv-red, #f87171);"
                       :title="'Has projection data — removing will delete it'">
                     </span>
                     <input type="checkbox" class="hidden"
@@ -518,14 +518,14 @@
                       <div class="text-sm font-medium fv-text-primary truncate">{{ item.name }}</div>
                       <div v-if="item.business_unit" class="text-xs fv-text-muted truncate">{{ item.business_unit }}</div>
                       <div v-if="hasProjectionMap[String(item.id)] && form.selected_service_items.includes(item.id)"
-                        class="text-[10px] font-semibold mt-0.5" style="color:#f87171;">
+                        class="text-[10px] font-semibold mt-0.5" style="color:var(--zv-red, #f87171);">
                         Has projection data
                       </div>
                     </div>
                   </label>
                 </div>
               </div>
-              <p v-if="form.errors.selected_service_items" class="text-xs" style="color:#f87171;">{{ form.errors.selected_service_items }}</p>
+              <p v-if="form.errors.selected_service_items" class="text-xs" style="color:var(--zv-red, #f87171);">{{ form.errors.selected_service_items }}</p>
             </div>
 
             <!-- ══ EDIT: BY CUSTOMER ═════════════════════════════════ -->
@@ -555,8 +555,8 @@
                     <!-- Dot if customer has any projection data -->
                     <span v-if="customerHasAnyProjection(row.customer_id)"
                       class="inline-flex items-center gap-1 text-[10px] font-semibold px-1.5 py-0.5 rounded"
-                      style="background:rgba(248,113,113,0.12); color:#f87171; border:1px solid rgba(248,113,113,0.25);">
-                      <span class="w-1.5 h-1.5 rounded-full inline-block" style="background:#f87171;"></span>
+                      style="background:rgba(248,113,113,0.12); color:var(--zv-red, #f87171); border:1px solid rgba(248,113,113,0.25);">
+                      <span class="w-1.5 h-1.5 rounded-full inline-block" style="background:var(--zv-red, #f87171);"></span>
                       Has data
                     </span>
                   </div>
@@ -570,11 +570,11 @@
 
                 <!-- Customer selector — read-only if customer has data (can't swap customer) -->
                 <div class="relative">
-                  <label class="field-label">Customer <span style="color:#f87171;">*</span></label>
+                  <label class="field-label">Customer <span style="color:var(--zv-red, #f87171);">*</span></label>
                   <template v-if="customerHasAnyProjection(row.customer_id) && isOriginalCustomer(row.customer_id)">
                     <!-- Locked: show as read-only text -->
                     <div class="fv-select w-full rounded-lg px-3 py-2.5 text-sm flex items-center justify-between"
-                      style="color:#f1f5f9; opacity:0.6; cursor:not-allowed;">
+                      style="color:var(--zv-ink, #f1f5f9); opacity:0.6; cursor:not-allowed;">
                       <span>{{ customers.find(c => c.id === row.customer_id)?.name ?? 'Unknown' }}</span>
                       <svg class="w-4 h-4 flex-shrink-0" style="color:var(--fv-text-muted);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"/>
@@ -597,7 +597,7 @@
                         placeholder="Search customer…"
                         autocomplete="off"
                         class="fv-select w-full rounded-lg px-3 py-2.5 text-sm pr-8"
-                        style="color:#f1f5f9;"
+                        style="color:var(--zv-ink, #f1f5f9);"
                       />
                       <svg class="absolute right-2.5 top-1/2 -translate-y-1/2 w-4 h-4 pointer-events-none" style="color:var(--fv-text-muted);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                         <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-4.35-4.35M17 11A6 6 0 1 1 5 11a6 6 0 0 1 12 0z"/>
@@ -615,8 +615,8 @@
                         @mousedown.prevent="selectCustomer(row, idx, c)"
                         class="w-full text-left px-4 py-2.5 text-sm transition-colors hover:fv-text-primary"
                         :style="row.customer_id === c.id
-                          ? 'background:rgba(20,144,168,0.12); color:#48C4D8; font-weight:600;'
-                          : 'color:#f1f5f9;'"
+                          ? 'background:rgba(20,144,168,0.12); color:var(--zv-cyan, #48C4D8); font-weight:600;'
+                          : 'color:var(--zv-ink, #f1f5f9);'"
                       >
                         {{ c.name }}<span v-if="c.sector" class="fv-text-muted text-xs ml-1">— {{ c.sector }}</span>
                       </button>
@@ -626,20 +626,20 @@
 
                 <!-- Service items — each can be toggled with delete-protection -->
                 <div>
-                  <label class="field-label">Service Item(s) <span style="color:#f87171;">*</span></label>
+                  <label class="field-label">Service Item(s) <span style="color:var(--zv-red, #f87171);">*</span></label>
                   <div class="space-y-2">
                     <div v-for="cat in serviceCategories" :key="cat.id">
                       <p class="text-[11px] font-bold fv-text-muted uppercase tracking-wider mb-1">{{ cat.name }}</p>
                       <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
                         <label v-for="item in cat.items" :key="item.id"
                           :class="['flex items-center gap-3 px-3 py-2 rounded-lg cursor-pointer transition-all border relative',
-                            row.service_item_ids.includes(item.id) ? 'border-[#1490A8]' : 'fv-border hover:border-[#1490A8]/40']"
+                            row.service_item_ids.includes(item.id) ? 'border-[var(--zv-teal, #1490A8)]' : 'fv-border hover:border-[var(--zv-teal, #1490A8)]/40']"
                           :style="row.service_item_ids.includes(item.id) ? 'background:rgba(20,144,168,0.08);' : 'background:var(--fv-bg-input);'"
                           @click.prevent="handleCustomerServiceToggle(row, item, idx)">
                           <!-- Data warning dot on checked items with data -->
                           <span v-if="row.service_item_ids.includes(item.id) && hasProjectionMap[row.customer_id + '_' + item.id]"
                             class="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full"
-                            style="background:#f87171;" title="Has projection data">
+                            style="background:var(--zv-red, #f87171);" title="Has projection data">
                           </span>
                           <input type="checkbox" class="hidden"
                             :checked="row.service_item_ids.includes(item.id)" />
@@ -667,7 +667,7 @@
                 </svg>
                 Add Customer × Service Item
               </button>
-              <p v-if="form.errors.selected_customers" class="text-xs" style="color:#f87171;">{{ form.errors.selected_customers }}</p>
+              <p v-if="form.errors.selected_customers" class="text-xs" style="color:var(--zv-red, #f87171);">{{ form.errors.selected_customers }}</p>
 
               <!-- New Customers section (edit mode) -->
               <div class="border-t fv-border pt-5">
@@ -678,7 +678,7 @@
                   <div class="w-48">
                     <label class="field-label">Count of New Customers</label>
                     <input type="number" min="0" max="999" v-model="form.new_customer_count"
-                      class="fv-input w-full rounded-lg px-4 py-2.5 text-sm" style="color:#48C4D8;" placeholder="0" />
+                      class="fv-input w-full rounded-lg px-4 py-2.5 text-sm" style="color:var(--zv-cyan, #48C4D8);" placeholder="0" />
                   </div>
                   <div v-if="form.new_customer_count > 0" class="flex-1 min-w-[280px]">
                     <label class="field-label">Their Service Item(s)</label>
@@ -688,7 +688,7 @@
                         <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
                           <label v-for="item in cat.items" :key="item.id"
                             :class="['flex items-center gap-3 px-3 py-2 rounded-lg cursor-pointer transition-all border',
-                              form.new_customer_service_item_ids.includes(item.id) ? 'border-[#BA7517]' : 'fv-border hover:border-[#BA7517]/40']"
+                              form.new_customer_service_item_ids.includes(item.id) ? 'border-[var(--zv-gold, #BA7517)]' : 'fv-border hover:border-[var(--zv-gold, #BA7517)]/40']"
                             :style="form.new_customer_service_item_ids.includes(item.id) ? 'background:rgba(186,117,23,0.08);' : 'background:var(--fv-bg-input);'">
                             <input type="checkbox" class="hidden" :value="item.id" v-model="form.new_customer_service_item_ids" />
                             <div :class="['w-3.5 h-3.5 rounded flex items-center justify-center flex-shrink-0 border transition-all',
@@ -749,7 +749,7 @@
           <div class="flex items-start gap-4">
             <div class="w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0"
               style="background:rgba(239,68,68,0.10); border:1px solid rgba(239,68,68,0.25);">
-              <svg class="w-5 h-5" style="color:#f87171;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg class="w-5 h-5" style="color:var(--zv-red, #f87171);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                   d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
               </svg>
@@ -763,12 +763,12 @@
           <!-- What will be deleted list -->
           <div class="rounded-xl px-4 py-3 space-y-1.5"
             style="background:rgba(239,68,68,0.05); border:1px solid rgba(239,68,68,0.15);">
-            <p class="text-xs font-bold uppercase tracking-widest" style="color:#f87171;">Data that will be deleted:</p>
+            <p class="text-xs font-bold uppercase tracking-widest" style="color:var(--zv-red, #f87171);">Data that will be deleted:</p>
             <p class="text-xs fv-text-muted">• Revenue projections (all forecast stages)</p>
             <p class="text-xs fv-text-muted">• Collection terms</p>
             <p v-if="deleteModal.isCustomer" class="text-xs fv-text-muted">• Direct expenses for this customer</p>
             <p class="text-xs fv-text-muted">• Any entered actuals for this entity</p>
-            <p v-if="plan && plan.has_expenses" class="text-xs font-semibold" style="color:#fb923c;">
+            <p v-if="plan && plan.has_expenses" class="text-xs font-semibold" style="color:var(--zv-orange, #fb923c);">
               • Expense results will be marked for recalculation (% of revenue rows)
             </p>
           </div>

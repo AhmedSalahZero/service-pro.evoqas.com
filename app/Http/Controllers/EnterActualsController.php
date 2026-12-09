@@ -91,6 +91,19 @@ class EnterActualsController extends Controller
     {
         $this->authorizePlan($company, $plan);
 
+        // There is ONE actuals form per plan family and it belongs to the master plan.
+        // A link that points at a Modified plan (for example the Dashboard, when the active
+        // plan is a Modified one) is sent to the master's form instead of opening an empty one.
+        if ($plan->parent_plan_id !== null) {
+            $root = $plan;
+            while ($root->parent_plan_id !== null && ($parent = FinancialAnnualPlan::find($root->parent_plan_id))) {
+                $root = $parent;
+            }
+            if ($root->id !== $plan->id) {
+                return redirect()->route('company.plans.actuals', [$company->id, $root->id]);
+            }
+        }
+
         $monthLabels = $this->buildMonthLabels($plan);
 
         // ── Revenue rows (existing logic) ──────────────────────────
@@ -145,6 +158,10 @@ class EnterActualsController extends Controller
             'otherRevCostRows' => $otherRevCostRows,   // NEW
             'cashRows'         => $cashRows,
             'bsRows'           => $bsRows,
+            'openMonths'       => $this->endedMonthIndexes($plan),
+            // Rows for ROU amortization / lease interest only appear when the company has such items
+            'hasRouAssets'     => $this->openingBalanceHasItems($plan, 'rou_assets'),
+            'hasLeases'        => $this->openingBalanceHasItems($plan, 'lease_rent_liabilities'),
             'planNav'          => $this->buildPlanNav($company, $plan, 'actuals'),
         ]);
     }
@@ -177,7 +194,31 @@ class EnterActualsController extends Controller
             'sections.*.months.*'              => 'required|numeric',
         ]);
 
-        DB::transaction(function () use ($request, $plan) {
+        // A month that has not ended yet cannot receive actuals. Zeros for such months
+        // (the screen always sends all 12) are simply ignored; a real number is refused.
+        $ended  = $this->endedMonthIndexes($plan);
+        $errors = [];
+        foreach ($request->input('revenue', []) as $ri => $entry) {
+            foreach ($entry['months'] ?? [] as $mi => $data) {
+                if (in_array($mi, $ended, true)) continue;
+                if ((float) ($data['value'] ?? 0) != 0.0 || (float) ($data['quantity'] ?? 0) != 0.0) {
+                    $errors["revenue.$ri.months.$mi"] = $this->monthNotEndedMessage($plan, (int) $mi);
+                }
+            }
+        }
+        foreach ($request->input('sections', []) as $si => $entry) {
+            foreach ($entry['months'] ?? [] as $mi => $value) {
+                if (in_array($mi, $ended, true)) continue;
+                if ((float) $value != 0.0) {
+                    $errors["sections.$si.months.$mi"] = $this->monthNotEndedMessage($plan, (int) $mi);
+                }
+            }
+        }
+        if ($errors) {
+            throw \Illuminate\Validation\ValidationException::withMessages($errors);
+        }
+
+        DB::transaction(function () use ($request, $plan, $ended) {
 
             // ── 1. Revenue actuals (existing logic) ──────────────────
             foreach ($request->input('revenue', []) as $entry) {
@@ -188,6 +229,7 @@ class EnterActualsController extends Controller
                 $newName       = $entry['new_customer_name'] ?? null;
 
                 foreach ($entry['months'] as $monthIndex => $data) {
+                    if (!in_array($monthIndex, $ended, true)) continue;   // month not ended — nothing to save
                     PlanActual::updateOrCreate(
                         [
                             'plan_id'           => $plan->id,
@@ -215,6 +257,7 @@ class EnterActualsController extends Controller
                 $entityKey = $entry['entity_key'];
 
                 foreach ($entry['months'] as $monthIndex => $value) {
+                    if (!in_array($monthIndex, $ended, true)) continue;   // month not ended — nothing to save
                     PlanActual::updateOrCreate(
                         [
                             'plan_id'           => $plan->id,
@@ -278,6 +321,7 @@ class EnterActualsController extends Controller
         $highestRow     = $sheet->getHighestDataRow();
         $errors         = [];
         $parsedRows     = [];
+        $endedMonths    = $this->endedMonthIndexes($plan);
 
         for ($rowNumber = 5; $rowNumber <= $highestRow; $rowNumber++) {
             $rowType = (string) $sheet->getCellByColumnAndRow($metadataStart, $rowNumber)->getValue();
@@ -296,6 +340,11 @@ class EnterActualsController extends Controller
 
                 if (!is_numeric($cellValue) || (float) $cellValue < 0) {
                     $errors[] = "Row {$rowNumber}, {$sheet->getCellByColumnAndRow($monthIndex + 2, 4)->getValue()} must be a number greater than or equal to 0.";
+                    continue 2;
+                }
+
+                if ((float) $cellValue != 0.0 && !in_array($monthIndex, $endedMonths, true)) {
+                    $errors[] = "Row {$rowNumber}: " . $this->monthNotEndedMessage($plan, $monthIndex);
                     continue 2;
                 }
 
@@ -492,7 +541,9 @@ class EnterActualsController extends Controller
             $rows[] = [
                 'row_type'          => 'revenue',
                 'label'             => $this->revenueImportLabel($row, $plan),
-                'values'            => array_fill(0, 12, 0.0),
+                // The template starts from what is already saved, so importing a partly filled
+                // workbook never wipes the months that were not touched (ZSP-023).
+                'values'            => $this->numericMonths($row['months'] ?? null),
                 'customer_id'       => $row['customer_id'] ?? null,
                 'service_item_id'   => $row['service_item_id'],
                 'is_new_customer'   => (bool) ($row['is_new_customer'] ?? false),
@@ -529,12 +580,28 @@ class EnterActualsController extends Controller
                     'section_id' => $sectionId,
                     'entity_key' => $row['entity_key'],
                     'label'      => $row['label'] ?? $row['entity_key'],
-                    'values'     => array_fill(0, 12, 0.0),
+                    'values'     => $this->numericMonths($row['months'] ?? null),
                 ];
             }
         }
 
         return $rows;
+    }
+
+    /** Twelve numbers from a saved months array (missing or blank = 0). */
+    private function numericMonths($months): array
+    {
+        $out = [];
+        for ($i = 0; $i < 12; $i++) {
+            $v = $months[$i] ?? 0;
+            // Revenue months are saved as {quantity, value}; the workbook carries the value.
+            if (is_array($v)) {
+                $v = $v['value'] ?? 0;
+            }
+            $out[] = round((float) $v, 4);
+        }
+
+        return $out;
     }
 
     private function withSyntheticSectionRows(array $rows, array $actuals, int $sectionId, array $labelsByKey): array
@@ -577,22 +644,24 @@ class EnterActualsController extends Controller
         $newCustomerName  = $sheet->getCellByColumnAndRow($metadataStart + 7, $rowNumber)->getValue() ?: null;
         $customerId       = is_numeric($customerId) && (int) $customerId > 0 ? (int) $customerId : null;
 
+        $ended = $this->endedMonthIndexes($plan);
         foreach ($values as $monthIndex => $value) {
-            PlanActual::updateOrCreate(
-                [
-                    'plan_id'           => $plan->id,
-                    'customer_id'       => $customerId,
-                    'service_item_id'   => $serviceItemId,
-                    'is_new_customer'   => $isNewCustomer,
-                    'new_customer_slot' => $newCustomerSlot,
-                    'month'             => $monthIndex + 1,
-                ],
-                [
-                    'new_customer_name' => $newCustomerName,
-                    'quantity'          => 0,
-                    'value'             => $value,
-                ]
-            );
+            if (!in_array($monthIndex, $ended, true)) continue;   // month not ended
+            // The workbook carries revenue only. A quantity already saved on the screen is kept (ZSP-022).
+            $actual = PlanActual::firstOrNew([
+                'plan_id'           => $plan->id,
+                'customer_id'       => $customerId,
+                'service_item_id'   => $serviceItemId,
+                'is_new_customer'   => $isNewCustomer,
+                'new_customer_slot' => $newCustomerSlot,
+                'month'             => $monthIndex + 1,
+            ]);
+            if (! $actual->exists) {
+                $actual->quantity = 0;
+            }
+            $actual->new_customer_name = $newCustomerName;
+            $actual->value             = $value;
+            $actual->save();
         }
     }
 
@@ -605,7 +674,9 @@ class EnterActualsController extends Controller
             return;
         }
 
+        $ended = $this->endedMonthIndexes($plan);
         foreach ($values as $monthIndex => $value) {
+            if (!in_array($monthIndex, $ended, true)) continue;   // month not ended
             PlanActual::updateOrCreate(
                 [
                     'plan_id'           => $plan->id,
@@ -767,7 +838,8 @@ class EnterActualsController extends Controller
             ->orderBy('r.row_order')
             ->get();
 
-        // Group by department
+        // Group by department. The planned figure is the SUM of every title in the
+        // department, on the same basis as the plan's own salary cost (ZSP-021).
         $byDept = [];
         foreach ($rows as $row) {
             $dept = $row->department_name;
@@ -775,9 +847,11 @@ class EnterActualsController extends Controller
                 $byDept[$dept] = [
                     'department_name' => $dept,
                     'cost_center'     => $row->cost_center,
-                    // planned gross = net * (1 + taxes% + soc%) per headcount
-                    'planned'         => $this->computeManpowerPlannedMonthly($row),
+                    'planned'         => array_fill(0, 12, 0.0),
                 ];
+            }
+            foreach ($this->computeManpowerPlannedMonthly($row) as $m => $v) {
+                $byDept[$dept]['planned'][$m] = round($byDept[$dept]['planned'][$m] + $v, 2);
             }
         }
 
@@ -803,7 +877,10 @@ class EnterActualsController extends Controller
         $net     = (float) $row->net_salary;
         $taxPct  = (float) $row->salary_taxes_pct / 100;
         $socPct  = (float) $row->social_insurance_pct / 100;
-        $gross   = $net * (1 + $taxPct + $socPct);
+        // Same rule as the Manpower page: the net salary is grossed UP for salary tax and
+        // social insurance:  gross = net / (1 - tax% - insurance%).  (ZSP-021)
+        $divisor = 1 - $taxPct - $socPct;
+        $gross   = $divisor > 0 ? $net / $divisor : 0.0;
 
         for ($m = 0; $m < 12; $m++) {
             $count       = (float) ($counts[$m] ?? 0);
@@ -966,6 +1043,20 @@ class EnterActualsController extends Controller
     // Fixed cash line items that map to the cash flow statement
     // ─────────────────────────────────────────────────────────────────
 
+    /** True when the master plan's Opening Balance holds at least one item in the given JSON column. */
+    private function openingBalanceHasItems(FinancialAnnualPlan $plan, string $column): bool
+    {
+        $root = $plan;
+        while ($root->parent_plan_id !== null) {
+            $parent = FinancialAnnualPlan::find($root->parent_plan_id);
+            if (!$parent) break;
+            $root = $parent;
+        }
+        $raw   = DB::table('plan_opening_balances')->where('plan_id', $root->id)->value($column);
+        $items = is_string($raw) ? json_decode($raw, true) : $raw;
+        return is_array($items) && count($items) > 0;
+    }
+
     private function buildCashRows(FinancialAnnualPlan $plan, array $existing): array
     {
         // Fixed set of cash actuals lines — mirrors FinancialResults cash flow exactly
@@ -1003,6 +1094,21 @@ class EnterActualsController extends Controller
             ['key' => 'ob_other_lt_paid',    'label' => 'Other LT Liabilities — Opening Balance'],
         ];
 
+        // Other Debtors collected (opening balance) — only when the plan has such items
+        $obDebtorsRaw = DB::table('plan_opening_balances')->where('plan_id', $plan->id)->value('other_debtors');
+        $obDebtors    = is_string($obDebtorsRaw) ? json_decode($obDebtorsRaw, true) : $obDebtorsRaw;
+        if (is_array($obDebtors) && count($obDebtors) > 0) {
+            $pos = array_search('nr_collected', array_column($lines, 'key'), true);
+            array_splice($lines, $pos + 1, 0, [[
+                'key'   => 'other_debtors_collected',
+                'label' => 'Other Debtors Collected — Opening Balance',
+            ]]);
+        }
+
+        if (! $this->openingBalanceHasItems($plan, 'lease_rent_liabilities')) {
+            $lines = array_values(array_filter($lines, fn ($l) => ! in_array($l['key'], ['lease_rent_paid', 'lease_interest'], true)));
+        }
+
         $result = [];
         foreach ($lines as $line) {
             $key = 'cash_' . $line['key'];
@@ -1024,17 +1130,24 @@ class EnterActualsController extends Controller
     private function buildBalanceSheetRows(FinancialAnnualPlan $plan, array $existing): array
     {
         $lines = [
-            // Assets
+            // Assets — non-current (these come from the Opening Balances and were missing here)
+            ['key' => 'bs_lt_investments', 'label' => 'Long-Term Investments',         'section' => 'assets'],
+            ['key' => 'bs_rou_assets',     'label' => 'Right-of-Use Assets (IFRS 16)', 'section' => 'assets'],
+            ['key' => 'bs_other_lt_assets','label' => 'Other Long-Term Assets',        'section' => 'assets'],
+            // Assets — fixed + current
             ['key' => 'bs_net_fa',         'label' => 'Net Fixed Assets',             'section' => 'assets'],
             ['key' => 'bs_ar',             'label' => 'Accounts Receivable (Gross)',   'section' => 'assets'],
             ['key' => 'bs_wht_rec',        'label' => 'WHT Receivable (Tax Prepaid)',  'section' => 'assets'],
+            ['key' => 'bs_notes_receivable','label' => 'Notes Receivable',             'section' => 'assets'],
             ['key' => 'bs_other_debtors',  'label' => 'Other Debtors',                'section' => 'assets'],   // NEW
             ['key' => 'bs_cash',           'label' => 'Cash & Bank',                   'section' => 'assets'],
             // Liabilities
             ['key' => 'bs_fa_loan',        'label' => 'FA Bank Loan',                  'section' => 'liabilities'],
             ['key' => 'bs_oda',            'label' => 'ODA Balance',                   'section' => 'liabilities'],
+            ['key' => 'bs_lease_liability','label' => 'Lease Liability (IFRS 16)',     'section' => 'liabilities'],
             ['key' => 'bs_deferred_rev',   'label' => 'Deferred Revenue',              'section' => 'liabilities'],  // NEW
             ['key' => 'bs_ap',             'label' => 'Accounts Payable',              'section' => 'liabilities'],
+            ['key' => 'bs_notes_payable',  'label' => 'Notes Payable',                 'section' => 'liabilities'],
             ['key' => 'bs_vat_payable',    'label' => 'VAT Payable',                   'section' => 'liabilities'],
             ['key' => 'bs_salary_tax_pay', 'label' => 'Salary Taxes Payable',          'section' => 'liabilities'],
             ['key' => 'bs_soc_ins_pay',    'label' => 'Social Insurance Payable',      'section' => 'liabilities'],
@@ -1156,6 +1269,34 @@ class EnterActualsController extends Controller
         }
 
         return $labels;
+    }
+
+    /**
+     * Indexes (0-11) of the plan months that have ENDED. A month that has not finished
+     * yet (for example December while it is still December) cannot receive actuals,
+     * nor can any later month.
+     */
+    private function endedMonthIndexes(FinancialAnnualPlan $plan): array
+    {
+        $start = $plan->start_date
+            ? Carbon::parse($plan->start_date)->startOfMonth()
+            : Carbon::create((int) $plan->plan_year, 1, 1)->startOfMonth();
+        $today = Carbon::now()->startOfDay();
+
+        $ended = [];
+        for ($i = 0; $i < 12; $i++) {
+            $lastDay = $start->copy()->addMonths($i)->endOfMonth()->startOfDay();
+            if ($today->gt($lastDay)) {
+                $ended[] = $i;
+            }
+        }
+        return $ended;
+    }
+
+    private function monthNotEndedMessage(FinancialAnnualPlan $plan, int $monthIndex): string
+    {
+        $label = $this->buildMonthLabels($plan, 'F Y')[$monthIndex] ?? ('month ' . ($monthIndex + 1));
+        return "{$label} has not ended yet. Actuals can only be entered for months that have ended.";
     }
 
     private function resolveNewCustomerName(int $planId, int $slot, array $existing): ?string

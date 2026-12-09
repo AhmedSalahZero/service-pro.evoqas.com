@@ -173,10 +173,18 @@ class OpeningBalancePlanController extends Controller
 
         $ob->save();
 
-        // ── Mark status on plan (for PlanNav dot) ─────────────────────
+        // ── Mark the Opening Balance step as done (plan list dashes, PlanNav dot, progress) ──
+        // The Opening Balance belongs to the master plan, so its Modified plans are complete too.
+        $familyIds = [$plan->id];
+        do {
+            $children = DB::table('financial_annual_plans')->whereIn('parent_plan_id', $familyIds)->pluck('id')->all();
+            $new      = array_diff($children, $familyIds);
+            $familyIds = array_merge($familyIds, $new);
+        } while (! empty($new));
+
         DB::table('financial_annual_plans')
-            ->where('id', $plan->id)
-            ->update(['updated_at' => now()]);
+            ->whereIn('id', $familyIds)
+            ->update(['has_opening_balance' => true, 'updated_at' => now()]);
 
         return response()->json([
             'success'  => true,
@@ -243,6 +251,9 @@ class OpeningBalancePlanController extends Controller
         $statuses = [
             'opening_balance' => [
                 'is_saved' => PlanOpeningBalance::where('plan_id', $plan->id)->exists(),
+            ],
+            'prior_income_statement' => [
+                'is_saved' => DB::table('plan_prior_income_statements')->where('plan_id', $plan->id)->exists(),
             ],
         ];
 

@@ -120,14 +120,24 @@ class ManpowerAggregator
 
             // For locked months on Modified Plans: read from plan_actuals instead
             if (in_array($m, $this->lockedMonths) && !empty($manpowerActuals)) {
-                // Actuals are stored keyed by entity_key = 'mp_' . md5($deptName).
-                // Resolve each key back to the real department name using $hashToDeptName.
+                // Actuals are entered on the SAME basis the Enter Actuals screen shows as
+                // "planned" — the GROSS salary cost. The P&L therefore takes them as gross.
+                // Net salary, salary tax and social insurance (needed for cash timing only)
+                // are derived from the plan's own ratios for that month.
+                $fBreakdown = $row ? (json_decode($row->department_breakdown ?? '{}', true) ?: []) : [];
+                $fGross     = $row ? (float) ($row->gross_salary_cost ?? 0) : 0.0;
+                $rowNetPct  = $fGross > 0 ? (float) ($row->net_salary_cost      ?? 0) / $fGross : 1.0;
+                $rowTaxPct  = $fGross > 0 ? (float) ($row->salary_taxes_expense ?? 0) / $fGross : 0.0;
+                $rowSocPct  = $fGross > 0 ? (float) ($row->social_ins_expense   ?? 0) / $fGross : 0.0;
+
                 foreach ($manpowerActuals as $entityKey => $monthValues) {
                     // Resolve real department name from hash key
                     $deptName = $hashToDeptName[$entityKey] ?? $entityKey; // fallback to key if not found
 
-                    $dNet   = (float) ($monthValues[$m] ?? 0.0);
-                    $dGross = $dNet; // actuals store net; treat as gross for P&L consistency
+                    $dGross = (float) ($monthValues[$m] ?? 0.0);
+                    $fb     = $fBreakdown[$deptName] ?? null;
+                    $netPct = ($fb && (float) ($fb['gross'] ?? 0) > 0) ? (float) ($fb['net'] ?? 0) / (float) $fb['gross'] : $rowNetPct;
+                    $dNet   = $dGross * $netPct;
 
                     $costCenter = $deptCostCenter[$deptName] ?? 'admin_general';
 
@@ -137,7 +147,7 @@ class ManpowerAggregator
                             $cosNet[$m]     += $dNet;
                             break;
                         case 'sales_marketing':
-                            $salesGross[$m] += $dGross;
+                            $salesGross[$m] += $dGross;   // (was added twice before — doubled Sales manpower)
                             $salesNet[$m]   += $dNet;
                             break;
                         default:
@@ -160,6 +170,8 @@ class ManpowerAggregator
                     $gross[$m] += $dGross;
                     $net[$m]   += $dNet;
                 }
+                $taxExp[$m] = $gross[$m] * $rowTaxPct;
+                $socIns[$m] = $gross[$m] * $rowSocPct;
                 continue; // skip forecast-based logic for this month
             }
 

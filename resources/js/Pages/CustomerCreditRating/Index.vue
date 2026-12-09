@@ -1,4 +1,5 @@
 <template>
+  <Head title="Customer Appraisal" />
   <AuthenticatedLayout>
     <div class="max-w-7xl mx-auto px-4 py-8">
 
@@ -28,8 +29,8 @@
       <!-- ══ FLASH ════════════════════════════════════════════════════ -->
       <div v-if="flashMsg" class="mb-5 px-4 py-3 rounded-lg text-sm flex items-center gap-2"
         :style="flashMsg.type === 'success'
-          ? 'background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.25); color:#34d399;'
-          : 'background:rgba(248,113,113,0.08); border:1px solid rgba(248,113,113,0.25); color:#f87171;'">
+          ? 'background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.25); color:var(--zv-green, #34d399);'
+          : 'background:rgba(248,113,113,0.08); border:1px solid rgba(248,113,113,0.25); color:var(--zv-red, #f87171);'">
         {{ flashMsg.text }}
       </div>
 
@@ -47,8 +48,8 @@
             </h2>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
-                <label class="block text-xs fv-text-label mb-1">Customer <span style="color:#f87171;">*</span></label>
-                <select v-model="form.customer_id" class="fv-select w-full rounded-lg" style="color:#48C4D8; font-weight:600;">
+                <label class="block text-xs fv-text-label mb-1">Customer <span style="color:var(--zv-red, #f87171);">*</span></label>
+                <select v-model="form.customer_id" class="fv-select w-full rounded-lg" style="color:var(--zv-cyan, #48C4D8); font-weight:600;">
                   <option value="">— Select Customer —</option>
                   <option v-for="c in customers" :key="c.id" :value="c.id">
                     {{ c.customer_name }}{{ c.business_sector ? ' · ' + c.business_sector : '' }}
@@ -56,7 +57,7 @@
                 </select>
               </div>
               <div>
-                <label class="block text-xs fv-text-label mb-1">Session Name <span style="color:#f87171;">*</span></label>
+                <label class="block text-xs fv-text-label mb-1">Session Name <span style="color:var(--zv-red, #f87171);">*</span></label>
                 <input v-model="form.session_name" class="fv-input w-full rounded-lg"
                   placeholder="e.g. Acme Corp — Q2 2026" />
               </div>
@@ -93,13 +94,13 @@
                   <div class="flex items-center gap-3 flex-1">
                     <span class="w-6 h-6 rounded-full flex-shrink-0 flex items-center justify-center text-xs font-bold"
                       :style="answers[criterion.criterion_key]
-                        ? 'background:rgba(20,144,168,0.2); color:#48C4D8;'
+                        ? 'background:rgba(20,144,168,0.2); color:var(--zv-cyan, #48C4D8);'
                         : 'background:rgba(27,53,88,0.8); color:var(--fv-text-label);'">
                       {{ idx + 1 }}
                     </span>
                     <div>
                       <div class="fv-text-primary font-semibold text-sm">{{ criterion.criterion_label }}</div>
-                      <div v-if="answers[criterion.criterion_key]" class="text-xs mt-0.5" style="color:#48C4D8;">
+                      <div v-if="answers[criterion.criterion_key]" class="text-xs mt-0.5" style="color:var(--zv-cyan, #48C4D8);">
                         ✓ {{ answers[criterion.criterion_key].label }}
                       </div>
                     </div>
@@ -116,7 +117,7 @@
                     @click="selectOption(criterion.criterion_key, opt, criterion.weight)"
                     class="px-3 py-1.5 rounded-lg text-xs font-medium transition-all border"
                     :style="answers[criterion.criterion_key]?.label === opt.label
-                      ? 'background:rgba(20,144,168,0.2); color:#48C4D8; border-color:rgba(20,144,168,0.5);'
+                      ? 'background:rgba(20,144,168,0.2); color:var(--zv-cyan, #48C4D8); border-color:rgba(20,144,168,0.5);'
                       : 'background:rgba(11,34,64,0.6); color:var(--fv-text-label); border-color:var(--fv-border);'">
                     {{ opt.label }}
                     <span class="ml-1 opacity-50">({{ opt.score }})</span>
@@ -129,7 +130,7 @@
                     :placeholder="`Value${criterion.unit ? ' in ' + criterion.unit : ''}`"
                     :value="answers[criterion.criterion_key]?.rawValue ?? ''"
                     @input="handleQuantitative(criterion, $event.target.value)"
-                    class="fv-input rounded-lg w-44" style="color:#48C4D8; font-weight:600;" />
+                    class="fv-input rounded-lg w-44" style="color:var(--zv-cyan, #48C4D8); font-weight:600;" />
                   <span v-if="criterion.unit" class="text-xs fv-text-label">{{ criterion.unit }}</span>
                   <span v-if="criterion.threshold_operator" class="text-xs fv-text-label">
                     Threshold: {{ criterion.threshold_operator === 'gte' ? '≥' : '≤' }} {{ criterion.threshold_value }}{{ criterion.unit ? ' ' + criterion.unit : '' }}
@@ -256,7 +257,7 @@
 
 <script setup>
 import { ref, reactive, computed } from 'vue'
-import { router } from '@inertiajs/vue3'
+import { router, Head } from '@inertiajs/vue3'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
 
 const props = defineProps({

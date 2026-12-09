@@ -155,6 +155,12 @@ class CompanyController extends Controller
     // ── Private: shared validation ───────────────────────────────
     private function validateCompany(Request $request, ?int $ignoreId = null): array
     {
+        // The month list sends 1..12; the database keeps '01'..'12'. Accept both.
+        $fy = $request->input('fiscal_year_start');
+        if (is_numeric($fy) && (int) $fy >= 1 && (int) $fy <= 12 && floor((float) $fy) == (float) $fy) {
+            $request->merge(['fiscal_year_start' => str_pad((string) (int) $fy, 2, '0', STR_PAD_LEFT)]);
+        }
+
         return $request->validate([
             'name'                => 'required|string|max:255',
             'trade_name'          => 'nullable|string|max:255',

@@ -541,7 +541,7 @@ function fmtM(v) {
 function varianceColor(v) {
   const n = Number(v || 0)
   if (Math.abs(n) < 0.5) return 'var(--fv-text-muted)'
-  return n > 0 ? 'var(--fv-text-cyan)' : '#f87171'
+  return n > 0 ? 'var(--fv-text-cyan)' : 'var(--zv-red, #f87171)'
 }
 
 // ─────────────────────────────────────────────────────────────────

@@ -52,12 +52,12 @@
               class="hidden md:flex items-center gap-3 rounded-lg px-4 py-2 text-xs"
               style="background:var(--fv-bg-card); border:1px solid var(--fv-border);">
               <span style="color:var(--fv-text-primary);">
-                Positions: <span class="font-bold" style="color:#48C4D8;">{{ rows.length }}</span>
+                Positions: <span class="font-bold" style="color:var(--zv-cyan, #48C4D8);">{{ rows.length }}</span>
               </span>
               <span style="color:var(--fv-border);">|</span>
               <span style="color:var(--fv-text-primary);">
                 Monthly Cost (avg):
-                <span class="font-bold" style="color:#34d399;">{{ fmt(totalMonthlyAvgCost) }}</span>
+                <span class="font-bold" style="color:var(--zv-green, #34d399);">{{ fmt(totalMonthlyAvgCost) }}</span>
               </span>
             </div>
 
@@ -96,8 +96,8 @@
     <div v-if="flashMsg"
       class="mx-4 sm:mx-6 lg:mx-8 mt-4 px-4 py-3 rounded-lg text-sm font-medium flex items-center gap-2"
       :style="flashMsg.type === 'success'
-        ? 'background:rgba(52,211,153,0.08); border:1px solid rgba(52,211,153,0.25); color:#34d399;'
-        : 'background:rgba(248,113,113,0.08); border:1px solid rgba(248,113,113,0.25); color:#f87171;'">
+        ? 'background:rgba(52,211,153,0.08); border:1px solid rgba(52,211,153,0.25); color:var(--zv-green, #34d399);'
+        : 'background:rgba(248,113,113,0.08); border:1px solid rgba(248,113,113,0.25); color:var(--zv-red, #f87171);'">
       <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
         <path v-if="flashMsg.type === 'success'" stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
           d="M5 13l4 4L19 7"/>
@@ -199,7 +199,7 @@
                 <th class="text-center py-3 px-3 text-xs font-bold uppercase tracking-widest"
                   style="color:var(--fv-blue); min-width:110px;">Social Ins. %</th>
                 <th class="text-center py-3 px-3 text-xs font-bold uppercase tracking-widest"
-                  style="color:#34d399; min-width:130px;">Gross/month (auto)</th>
+                  style="color:var(--zv-green, #34d399); min-width:130px;">Gross/month (auto)</th>
               </tr>
             </thead>
             <tbody>
@@ -210,7 +210,7 @@
                   <!-- Row number -->
                   <td class="py-3 px-4">
                     <span class="w-6 h-6 rounded-full flex items-center justify-center text-xs font-bold"
-                      style="background:var(--fv-blue-dim); border:1px solid var(--fv-blue-border); color:#48C4D8;">
+                      style="background:var(--fv-blue-dim); border:1px solid var(--fv-blue-border); color:var(--zv-cyan, #48C4D8);">
                       {{ ri + 1 }}
                     </span>
                   </td>
@@ -301,7 +301,7 @@
                 <!-- 12 month columns -->
                 <th v-for="(lbl, mi) in monthLabels" :key="'h-m-'+mi"
                   class="text-center py-3 px-2 text-xs font-medium whitespace-nowrap"
-                  style="color:#48C4D8; min-width:68px;">
+                  style="color:var(--zv-cyan, #48C4D8); min-width:68px;">
                   {{ lbl }}
                 </th>
                 <!-- Year total -->
@@ -333,7 +333,7 @@
                     <button v-if="mi < monthLabels.length - 1"
                       type="button" @click="copyRight(row.monthly_count, mi)"
                       class="w-full flex items-center justify-center mt-0.5 transition-opacity opacity-40 hover:opacity-100"
-                      style="color:#48C4D8;" title="Copy to all months →">
+                      style="color:var(--zv-cyan, #48C4D8);" title="Copy to all months →">
                       <span class="text-xs leading-none tracking-tighter">···</span>
                     </button>
                     <div v-else class="mt-0.5 h-4"></div>
@@ -354,7 +354,7 @@
                   Total Headcount
                 </td>
                 <td v-for="(lbl, mi) in monthLabels" :key="'tot-m-'+mi"
-                  class="py-3 px-1 text-center text-xs font-bold" style="color:#48C4D8;">
+                  class="py-3 px-1 text-center text-xs font-bold" style="color:var(--zv-cyan, #48C4D8);">
                   {{ colTotal(mi) }}
                 </td>
                 <td class="py-3 px-3 text-center" style="background:var(--fv-gold-dim);">
@@ -421,7 +421,7 @@
                   style="color:var(--fv-blue); min-width:250px; background:var(--fv-bg-card);">Row</th>
                 <th v-for="r in results" :key="r.month_index"
                   class="text-center py-3 px-2 text-xs font-medium whitespace-nowrap"
-                  style="color:#48C4D8; min-width:90px;">
+                  style="color:var(--zv-cyan, #48C4D8); min-width:90px;">
                   {{ r.month }}
                 </th>
                 <th class="text-center py-3 px-3 text-xs font-bold whitespace-nowrap"
@@ -519,15 +519,15 @@
               <!-- Total Gross Cost -->
               <tr style="background:var(--fv-bg-card); border-top:2px solid var(--fv-border);">
                 <td class="py-3 px-4 sticky left-0 z-10" style="background:var(--fv-bg-card);">
-                  <div class="text-sm font-bold" style="color:#34d399;">Total Gross Cost</div>
+                  <div class="text-sm font-bold" style="color:var(--zv-green, #34d399);">Total Gross Cost</div>
                   <div class="text-xs mt-0.5" style="color:var(--fv-text-muted);">Net + Tax + Social Insurance</div>
                 </td>
                 <td v-for="r in results" :key="r.month_index"
-                  class="py-3 px-2 text-center text-xs font-bold whitespace-nowrap" style="color:#34d399;">
+                  class="py-3 px-2 text-center text-xs font-bold whitespace-nowrap" style="color:var(--zv-green, #34d399);">
                   {{ fmt(r.gross_salary_cost) }}
                 </td>
                 <td class="py-3 px-3 text-center text-xs font-bold whitespace-nowrap"
-                  style="color:#34d399; background:rgba(52,211,153,0.08);">
+                  style="color:var(--zv-green, #34d399); background:rgba(52,211,153,0.08);">
                   {{ fmt(sumResults('gross_salary_cost')) }}
                 </td>
               </tr>
@@ -572,13 +572,13 @@
                   </tr>
                   <tr style="border-bottom:2px solid var(--fv-border); background:var(--fv-bg);">
                     <td class="py-2 px-4 text-xs font-bold sticky left-0 z-10"
-                      style="color:#34d399; background:var(--fv-bg);">Gross Cost</td>
+                      style="color:var(--zv-green, #34d399); background:var(--fv-bg);">Gross Cost</td>
                     <td v-for="r in results" :key="r.month_index"
-                      class="py-2 px-2 text-center text-xs font-bold whitespace-nowrap" style="color:#34d399;">
+                      class="py-2 px-2 text-center text-xs font-bold whitespace-nowrap" style="color:var(--zv-green, #34d399);">
                       {{ fmt(r.department_breakdown?.[deptName]?.gross ?? 0) }}
                     </td>
                     <td class="py-2 px-3 text-center text-xs font-bold"
-                      style="color:#34d399; background:rgba(52,211,153,0.08);">
+                      style="color:var(--zv-green, #34d399); background:rgba(52,211,153,0.08);">
                       {{ fmt(sumDeptResults(deptName, 'gross')) }}
                     </td>
                   </tr>
@@ -825,38 +825,38 @@ function fmt(n) {
 </script>
 
 <style scoped>
-/* ── Number inputs (qty / salary) — Cyan #48C4D8 ─────────────────── */
+/* ── Number inputs (qty / salary) — Cyan var(--zv-cyan, #48C4D8) ─────────────────── */
 .cell-input-number {
   background: var(--fv-bg-input);
   border: 1px solid rgba(72, 196, 216, 0.35);
   border-radius: 6px;
   padding: 4px 6px;
-  color: #48C4D8;
+  color: var(--zv-cyan, #48C4D8);
   font-size: 0.75rem;
   font-weight: 600;
   outline: none;
   transition: border-color 0.15s;
 }
 .cell-input-number:focus {
-  border-color: #48C4D8;
+  border-color: var(--zv-cyan, #48C4D8);
   box-shadow: 0 0 0 2px rgba(72, 196, 216, 0.15);
 }
 .cell-input-number::placeholder { color: #475569; }
 
-/* ── Percentage inputs — Green #86efac ───────────────────────────── */
+/* ── Percentage inputs — Green var(--zv-pct, #86efac) ───────────────────────────── */
 .cell-input-pct {
   background: var(--fv-bg-input);
   border: 1px solid rgba(134, 239, 172, 0.3);
   border-radius: 6px;
   padding: 4px 6px;
-  color: #86efac;
+  color: var(--zv-pct, #86efac);
   font-size: 0.75rem;
   font-weight: 600;
   outline: none;
   transition: border-color 0.15s;
 }
 .cell-input-pct:focus {
-  border-color: #86efac;
+  border-color: var(--zv-pct, #86efac);
   box-shadow: 0 0 0 2px rgba(134, 239, 172, 0.12);
 }
 </style>

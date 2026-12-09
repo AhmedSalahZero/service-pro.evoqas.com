@@ -8,6 +8,8 @@ use Illuminate\Support\Facades\Auth;
 use Illuminate\Support\Facades\Storage;
 use Inertia\Inertia;
 use App\Models\Company;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 
 class ProjectController extends Controller
 {
@@ -26,6 +28,32 @@ class ProjectController extends Controller
         }
 
         return $company;
+    }
+
+    /** The project must belong to the company in the address — otherwise 404 (never touch another company's data). */
+    private function ownedProject(int $company, int $project): object
+    {
+        $row = DB::table('projects')->where('id', $project)->where('company_id', $company)->first();
+        abort_if(!$row, 404);
+        return $row;
+    }
+
+    /** The task must belong to that project — otherwise 404. */
+    private function ownedTask(int $project, int $task): object
+    {
+        $row = DB::table('project_tasks')->where('id', $task)->where('project_id', $project)->first();
+        abort_if(!$row, 404);
+        return $row;
+    }
+
+    /** A "depends on" task must be a task of the same project. */
+    private function checkDependency(int $project, ?int $dependsOn, ?int $selfTask = null): void
+    {
+        if (!$dependsOn) return;
+        $ok = DB::table('project_tasks')->where('id', $dependsOn)->where('project_id', $project)->exists();
+        if (!$ok || ($selfTask !== null && $dependsOn === $selfTask)) {
+            throw ValidationException::withMessages(['depends_on_task_id' => 'The selected dependency is not a task of this project.']);
+        }
     }
 
     /** Build full project data including tasks, assignees, logs, expenses */
@@ -271,6 +299,7 @@ class ProjectController extends Controller
     public function update(Request $request, int $company, int $project)
     {
         $this->getCompany($company);
+        $this->ownedProject($company, $project);
 
         $data = $request->validate([
             'name'        => 'required|string|max:255',
@@ -282,7 +311,7 @@ class ProjectController extends Controller
             'currency'    => 'nullable|string|max:10',
         ]);
 
-        DB::table('projects')->where('id', $project)->update(array_merge($data, ['updated_at' => now()]));
+        DB::table('projects')->where('id', $project)->where('company_id', $company)->update(array_merge($data, ['updated_at' => now()]));
 
         return response()->json(['success' => true]);
     }
@@ -303,6 +332,7 @@ class ProjectController extends Controller
     public function storeTask(Request $request, int $company, int $project)
     {
         $this->getCompany($company);
+        $this->ownedProject($company, $project);
 
         $data = $request->validate([
             'name'               => 'required|string|max:255',
@@ -314,8 +344,9 @@ class ProjectController extends Controller
             'due_date'           => 'nullable|date',
             'depends_on_task_id' => 'nullable|exists:project_tasks,id',
             'assignee_ids'       => 'nullable|array',
-            'assignee_ids.*'     => 'exists:users,id',
+            'assignee_ids.*'     => [Rule::exists('users', 'id')->where('company_id', $company)],
         ]);
+        $this->checkDependency($project, $data['depends_on_task_id'] ?? null);
 
         // Get max order
         $maxOrder = DB::table('project_tasks')->where('project_id', $project)->max('order') ?? 0;
@@ -356,6 +387,8 @@ class ProjectController extends Controller
     public function updateTask(Request $request, int $company, int $project, int $task)
     {
         $this->getCompany($company);
+        $this->ownedProject($company, $project);
+        $this->ownedTask($project, $task);
 
         $data = $request->validate([
             'name'               => 'required|string|max:255',
@@ -368,10 +401,11 @@ class ProjectController extends Controller
             'progress_pct'       => 'nullable|integer|min:0|max:100',
             'depends_on_task_id' => 'nullable|exists:project_tasks,id',
             'assignee_ids'       => 'nullable|array',
-            'assignee_ids.*'     => 'exists:users,id',
+            'assignee_ids.*'     => [Rule::exists('users', 'id')->where('company_id', $company)],
         ]);
+        $this->checkDependency($project, $data['depends_on_task_id'] ?? null, $task);
 
-        DB::table('project_tasks')->where('id', $task)->update([
+        DB::table('project_tasks')->where('id', $task)->where('project_id', $project)->update([
             'name'               => $data['name'],
             'description'        => $data['description'] ?? null,
             'priority'           => $data['priority'],
@@ -404,6 +438,7 @@ class ProjectController extends Controller
     public function destroyTask(int $company, int $project, int $task)
     {
         $this->getCompany($company);
+        $this->ownedProject($company, $project);
         DB::table('project_tasks')->where('id', $task)->where('project_id', $project)->delete();
         return response()->json(['success' => true]);
     }
@@ -414,6 +449,8 @@ class ProjectController extends Controller
     public function storeLog(Request $request, int $company, int $project, int $task)
     {
         $this->getCompany($company);
+        $this->ownedProject($company, $project);
+        $this->ownedTask($project, $task);
 
         $data = $request->validate([
             'log_date'     => 'required|date',
@@ -444,6 +481,8 @@ class ProjectController extends Controller
     public function destroyLog(int $company, int $project, int $task, int $log)
     {
         $this->getCompany($company);
+        $this->ownedProject($company, $project);
+        $this->ownedTask($project, $task);
         DB::table('project_task_logs')->where('id', $log)->where('project_task_id', $task)->delete();
         return response()->json(['success' => true]);
     }
@@ -454,6 +493,7 @@ class ProjectController extends Controller
     public function storeExpense(Request $request, int $company, int $project)
     {
         $this->getCompany($company);
+        $this->ownedProject($company, $project);
 
         $data = $request->validate([
             'category'        => 'required|in:consultant,freelancer,legal,accounting,software,saas_subscription,hardware,purchase,raw_materials,travel,accommodation,marketing,training,government_fees,bank_charges,insurance,maintenance,logistics,other',
@@ -491,11 +531,13 @@ class ProjectController extends Controller
     public function destroyExpense(int $company, int $project, int $expense)
     {
         $this->getCompany($company);
-        $exp = DB::table('project_expenses')->where('id', $expense)->first();
-        if ($exp && $exp->receipt_path) {
+        $this->ownedProject($company, $project);
+        $exp = DB::table('project_expenses')->where('id', $expense)->where('project_id', $project)->first();
+        abort_if(!$exp, 404);
+        if ($exp->receipt_path) {
             Storage::disk('local')->delete($exp->receipt_path);
         }
-        DB::table('project_expenses')->where('id', $expense)->delete();
+        DB::table('project_expenses')->where('id', $expense)->where('project_id', $project)->delete();
         return response()->json(['success' => true]);
     }
 
@@ -508,7 +550,7 @@ class ProjectController extends Controller
 
         $data = $request->validate([
             'rates'              => 'required|array',
-            'rates.*.user_id'    => 'required|exists:users,id',
+            'rates.*.user_id'    => ['required', Rule::exists('users', 'id')->where('company_id', $company)],
             'rates.*.daily_rate' => 'nullable|numeric|min:0',
             'rates.*.hourly_rate'=> 'nullable|numeric|min:0',
             'rates.*.currency'   => 'nullable|string|max:10',
@@ -536,14 +578,15 @@ class ProjectController extends Controller
     public function reorderTasks(Request $request, int $company, int $project)
     {
         $this->getCompany($company);
+        $this->ownedProject($company, $project);
 
         $data = $request->validate([
             'order'   => 'required|array',
-            'order.*' => 'integer|exists:project_tasks,id',
+            'order.*' => ['integer', Rule::exists('project_tasks', 'id')->where('project_id', $project)],
         ]);
 
         foreach ($data['order'] as $index => $taskId) {
-            DB::table('project_tasks')->where('id', $taskId)
+            DB::table('project_tasks')->where('id', $taskId)->where('project_id', $project)
                 ->update(['order' => $index, 'updated_at' => now()]);
         }
 
@@ -556,6 +599,7 @@ class ProjectController extends Controller
     public function refresh(int $company, int $project)
     {
         $this->getCompany($company);
+        $this->ownedProject($company, $project);
         return response()->json($this->buildProjectDetail($project));
     }
 }

@@ -1,7 +1,7 @@
 <template>
   <Head :title="`Financial Annual Plans — ${company.name}`" />
   <AuthenticatedLayout>
-    <div class="min-h-screen fv-bg">
+    <div class="min-h-screen fv-bg" :class="{ 'fv-ro-create': !canDo('create'), 'fv-ro-edit': !canDo('edit'), 'fv-ro-delete': !canDo('delete') }">
 
       <!-- ══ PAGE HEADER ══════════════════════════════════════════════ -->
       <div class="fv-header-bg border-b fv-border">
@@ -28,7 +28,7 @@
               </div>
             </div>
 
-            <button @click="openCreate" :disabled="!canCreate"
+            <button class="fv-w-create" @click="openCreate" :disabled="!canCreate"
               :title="!canCreate ? 'Complete Company Settings first' : ''"
               :class="['inline-flex items-center gap-2 text-sm font-semibold px-5 py-2.5 rounded-lg transition-all',
                 canCreate
@@ -50,7 +50,7 @@
         <!-- Flash -->
         <div v-if="$page.props.flash?.success"
           class="flex items-center gap-3 rounded-lg px-4 py-3 text-sm"
-          style="background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.25); color:#34d399;">
+          style="background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.25); color:var(--zv-green, #34d399);">
           <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/>
           </svg>
@@ -60,7 +60,7 @@
         <!-- ══ READINESS BAR ══════════════════════════════════════════ -->
         <div v-if="canCreate" class="flex items-center gap-2">
           <span class="inline-flex items-center gap-1.5 text-xs font-semibold px-3 py-1.5 rounded-full"
-            style="background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.2); color:#34d399;">
+            style="background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.2); color:var(--zv-green, #34d399);">
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M5 13l4 4L19 7"/>
             </svg>
@@ -102,7 +102,7 @@
                 :class="i < missingItems.length - 1 ? 'border-b fv-border' : ''">
                 <div class="w-4 h-4 rounded-full flex items-center justify-center flex-shrink-0"
                   style="background:rgba(239,68,68,0.12); border:1px solid rgba(239,68,68,0.25);">
-                  <svg class="w-2.5 h-2.5" style="color:#f87171;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                  <svg class="w-2.5 h-2.5" style="color:var(--zv-red, #f87171);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                     <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M6 18L18 6M6 6l12 12"/>
                   </svg>
                 </div>
@@ -119,7 +119,7 @@
         <div class="fv-card-bg rounded-xl px-5 py-4 flex items-start gap-3 border fv-border">
           <div class="w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 mt-0.5"
             style="background:var(--fv-blue-dim); border:1px solid var(--fv-blue-border);">
-            <svg class="w-4 h-4" style="color:#48C4D8;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg class="w-4 h-4" style="color:var(--zv-cyan, #48C4D8);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                 d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
             </svg>
@@ -129,7 +129,7 @@
             <p class="text-xs text-cyan-400 leading-relaxed">
               Build a Master Plan, then refine with Modified Q1 / Q2 / Q3 as the year progresses.
               Enter actuals monthly to get an
-              <span class="font-medium" style="color:#48C4D8;">Adjusted Plan</span>
+              <span class="font-medium" style="color:var(--zv-cyan, #48C4D8);">Adjusted Plan</span>
               showing where you'll land if current trends continue.
             </p>
           </div>
@@ -140,7 +140,7 @@
           class="flex flex-col items-center justify-center py-24 fv-card-bg border fv-border border-dashed rounded-xl text-center">
           <div class="w-16 h-16 rounded-2xl flex items-center justify-center mb-4"
             style="background:var(--fv-blue-dim); border:1px solid var(--fv-blue-border);">
-            <svg class="w-8 h-8" style="color:#48C4D8;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <svg class="w-8 h-8" style="color:var(--zv-cyan, #48C4D8);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5"
                 d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
             </svg>
@@ -148,7 +148,7 @@
           <h3 class="text-lg font-semibold fv-text-primary mb-1">No Annual Plans Yet</h3>
           <p class="fv-text-muted text-sm mb-6 max-w-sm">Create your first 12-month financial plan for {{ company.name }}.</p>
           <button v-if="canCreate" @click="openCreate"
-            class="text-sm font-semibold px-5 py-2.5 rounded-lg text-white transition-all hover:opacity-90"
+            class="fv-w-create text-sm font-semibold px-5 py-2.5 rounded-lg text-white transition-all hover:opacity-90"
             style="background:var(--fv-blue); border:1px solid var(--fv-blue-border);">
             Create First Plan
           </button>
@@ -170,7 +170,7 @@
               </svg>
 
               <span class="text-sm font-bold px-3 py-1 rounded-md"
-                style="background:var(--fv-gold-dim); color:#FAC775; border:1px solid var(--fv-gold-border);">
+                style="background:var(--fv-gold-dim); color:var(--zv-amber, #FAC775); border:1px solid var(--fv-gold-border);">
                 {{ group.year }}
               </span>
               <span class="text-xs fv-text-muted">
@@ -179,12 +179,12 @@
               <div class="ml-auto flex items-center gap-2">
                 <span v-if="group.masters.filter(p => p.progress === 100).length > 0"
                   class="text-[11px] font-semibold px-2 py-0.5 rounded-full"
-                  style="background:rgba(16,185,129,0.12); color:#34d399; border:1px solid rgba(16,185,129,0.25);">
+                  style="background:rgba(16,185,129,0.12); color:var(--zv-green, #34d399); border:1px solid rgba(16,185,129,0.25);">
                   {{ group.masters.filter(p => p.progress === 100).length }} Complete
                 </span>
                 <span v-if="group.masters.filter(p => p.progress < 100).length > 0"
                   class="text-[11px] font-semibold px-2 py-0.5 rounded-full"
-                  style="background:rgba(245,158,11,0.12); color:#fbbf24; border:1px solid rgba(245,158,11,0.25);">
+                  style="background:rgba(245,158,11,0.12); color:var(--zv-amber, #fbbf24); border:1px solid rgba(245,158,11,0.25);">
                   {{ group.masters.filter(p => p.progress < 100).length }} In Progress
                 </span>
               </div>
@@ -224,7 +224,7 @@
                             <!-- Allocation -->
                             <button @click="openAllocationOverview(plan)"
                               class="inline-flex items-center gap-1.5 text-[11px] font-semibold px-3 py-1.5 rounded-md transition-all hover:opacity-90"
-                              style="background:rgba(72,196,216,0.12); color:#48C4D8; border:1px solid rgba(72,196,216,0.3);">
+                              style="background:rgba(72,196,216,0.12); color:var(--zv-cyan, #48C4D8); border:1px solid rgba(72,196,216,0.3);">
                               📊 Allocation
                             </button>
 
@@ -243,8 +243,8 @@
                             <button
                               v-if="modifiedPlansCount(plan.id) < 3"
                               @click="openCreateModified(plan)"
-                              class="inline-flex items-center gap-1.5 text-[11px] font-semibold px-3 py-1.5 rounded-md transition-all hover:opacity-90"
-                              style="background:rgba(72,196,216,0.12); color:#48C4D8; border:1px solid rgba(72,196,216,0.3);">
+                              class="fv-w-create inline-flex items-center gap-1.5 text-[11px] font-semibold px-3 py-1.5 rounded-md transition-all hover:opacity-90"
+                              style="background:rgba(72,196,216,0.12); color:var(--zv-cyan, #48C4D8); border:1px solid rgba(72,196,216,0.3);">
                               <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
                               </svg>
@@ -259,10 +259,10 @@
 
                         <!-- Active toggle -->
                         <td class="px-4 py-3.5 text-center">
-                          <button @click="toggleActive(plan)"
+                          <button class="fv-w-edit" @click="toggleActive(plan)"
                             :title="plan.is_active ? 'Active — click to deactivate' : 'Set as active dashboard plan'"
                             :class="['relative inline-flex h-5 w-9 items-center rounded-full transition-colors duration-200 focus:outline-none',
-                              plan.is_active ? '' : 'bg-white/10']"
+                              plan.is_active ? '' : 'pl-toggle-off']"
                             :style="plan.is_active ? 'background:var(--fv-gold);' : ''">
                             <span :class="['inline-block h-3.5 w-3.5 rounded-full bg-white shadow transition-transform duration-200',
                               plan.is_active ? 'translate-x-4' : 'translate-x-1']"/>
@@ -276,8 +276,8 @@
                         <td class="px-4 py-3.5">
                           <span class="fv-badge"
                             :style="plan.plan_basis === 'by_customer'
-                              ? 'background:var(--fv-gold-dim); color:#FAC775; border:1px solid var(--fv-gold-border);'
-                              : 'background:var(--fv-blue-dim); color:#48C4D8; border:1px solid var(--fv-blue-border);'">
+                              ? 'background:var(--fv-gold-dim); color:var(--zv-amber, #FAC775); border:1px solid var(--fv-gold-border);'
+                              : 'background:var(--fv-blue-dim); color:var(--zv-cyan, #48C4D8); border:1px solid var(--fv-blue-border);'">
                             {{ plan.plan_basis === 'by_customer' ? 'Customer' : 'Service' }}
                           </span>
                         </td>
@@ -295,7 +295,7 @@
                           <div class="flex items-center gap-1 mb-1.5">
                             <div v-for="step in progressSteps(plan)" :key="step.label"
                               :title="step.label"
-                              :class="['h-1.5 flex-1 rounded-full transition-all', step.done ? '' : 'bg-white/10']"
+                              :class="['h-1.5 flex-1 rounded-full transition-all', step.done ? '' : 'pl-toggle-off']"
                               :style="step.done ? 'background:var(--fv-blue);' : ''"/>
                           </div>
                           <div class="flex items-center gap-2">
@@ -321,7 +321,7 @@
                             <Link :href="route('company.plans.results', { company: company.id, plan: plan.id })"
                               title="Financial Results"
                               class="fv-action-btn w-8 h-8 rounded-lg"
-                              style="background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.25); color:#34d399;">
+                              style="background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.25); color:var(--zv-green, #34d399);">
                               <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                   d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
@@ -332,7 +332,7 @@
                             <Link :href="route('company.plans.variance', { company: company.id, plan: plan.id })"
                               title="Variance Analysis"
                               class="fv-action-btn w-8 h-8 rounded-lg"
-                              style="background:rgba(186,117,23,0.08); border:1px solid rgba(186,117,23,0.25); color:#FAC775;">
+                              style="background:rgba(186,117,23,0.08); border:1px solid rgba(186,117,23,0.25); color:var(--zv-amber, #FAC775);">
                               <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                   d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a2 2 0 01-2 2H6a2 2 0 01-2-2V4z"/>
@@ -343,7 +343,7 @@
                             <Link :href="planEntryUrl(plan)"
                               title="Continue Plan"
                               class="fv-action-btn w-8 h-8 rounded-lg"
-                              style="background:rgba(72,196,216,0.08); border:1px solid rgba(72,196,216,0.25); color:#48C4D8;">
+                              style="background:rgba(72,196,216,0.08); border:1px solid rgba(72,196,216,0.25); color:var(--zv-cyan, #48C4D8);">
                               <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                   d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
@@ -353,8 +353,8 @@
                             <!-- Edit -->
                             <Link :href="route('company.plans.edit', { company: company.id, plan: plan.id })"
                               title="Edit Plan"
-                              class="fv-action-btn w-8 h-8 rounded-lg"
-                              style="background:rgba(186,117,23,0.08); border:1px solid rgba(186,117,23,0.25); color:#FAC775;">
+                              class="fv-w-edit fv-action-btn w-8 h-8 rounded-lg"
+                              style="background:rgba(186,117,23,0.08); border:1px solid rgba(186,117,23,0.25); color:var(--zv-amber, #FAC775);">
                               <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                   d="M15.232 5.232l3.536 3.536M9 13l6.586-6.586a2 2 0 112.828 2.828L11.828 15H9v-2z"/>
@@ -364,7 +364,7 @@
                             <!-- Delete -->
                             <button @click="confirmDelete(plan)"
                               title="Delete Plan"
-                              class="fv-action-btn fv-action-btn-danger w-8 h-8 rounded-lg">
+                              class="fv-w-delete fv-action-btn fv-action-btn-danger w-8 h-8 rounded-lg">
                               <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                   d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
@@ -388,7 +388,7 @@
                               <div class="font-semibold fv-text-primary text-sm">{{ mod.name }}</div>
                               <div class="flex items-center gap-2 mt-0.5">
                                 <span class="text-[10px] font-bold px-1.5 py-0.5 rounded"
-                                  style="background:rgba(72,196,216,0.12); color:#48C4D8; border:1px solid rgba(72,196,216,0.2);">
+                                  style="background:rgba(72,196,216,0.12); color:var(--zv-cyan, #48C4D8); border:1px solid rgba(72,196,216,0.2);">
                                   {{ stageLabelMap[mod.modified_stage] ?? mod.modified_stage?.toUpperCase() }}
                                 </span>
                                 <span class="text-xs fv-text-muted">{{ mod.study_currency }}</span>
@@ -399,9 +399,9 @@
 
                         <!-- Active toggle -->
                         <td class="px-4 py-2.5 text-center">
-                          <button @click="toggleActive(mod)"
+                          <button class="fv-w-edit" @click="toggleActive(mod)"
                             :class="['relative inline-flex h-5 w-9 items-center rounded-full transition-colors duration-200 focus:outline-none',
-                              mod.is_active ? '' : 'bg-white/10']"
+                              mod.is_active ? '' : 'pl-toggle-off']"
                             :style="mod.is_active ? 'background:var(--fv-gold);' : ''">
                             <span :class="['inline-block h-3.5 w-3.5 rounded-full bg-white shadow transition-transform duration-200',
                               mod.is_active ? 'translate-x-4' : 'translate-x-1']"/>
@@ -421,7 +421,7 @@
                         <!-- Progress (modified plans are always full — just show stage) -->
                         <td class="px-4 py-2.5">
                           <span class="text-[10px] font-semibold px-2 py-0.5 rounded-full"
-                            style="background:rgba(72,196,216,0.12); color:#48C4D8; border:1px solid rgba(72,196,216,0.2);">
+                            style="background:rgba(72,196,216,0.12); color:var(--zv-cyan, #48C4D8); border:1px solid rgba(72,196,216,0.2);">
                             {{ stageLabelMap[mod.modified_stage] ?? 'Modified' }}
                           </span>
                         </td>
@@ -439,7 +439,7 @@
                             <Link :href="route('company.plans.results', { company: company.id, plan: mod.id })"
                               title="Financial Results"
                               class="fv-action-btn w-8 h-8 rounded-lg"
-                              style="background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.25); color:#34d399;">
+                              style="background:rgba(16,185,129,0.08); border:1px solid rgba(16,185,129,0.25); color:var(--zv-green, #34d399);">
                               <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                   d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"/>
@@ -450,7 +450,7 @@
                             <Link :href="route('company.plans.variance', { company: company.id, plan: mod.id })"
                               title="Variance Analysis"
                               class="fv-action-btn w-8 h-8 rounded-lg"
-                              style="background:rgba(186,117,23,0.08); border:1px solid rgba(186,117,23,0.25); color:#FAC775;">
+                              style="background:rgba(186,117,23,0.08); border:1px solid rgba(186,117,23,0.25); color:var(--zv-amber, #FAC775);">
                               <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                   d="M7 12l3-3 3 3 4-4M8 21l4-4 4 4M3 4h18M4 4h16v12a2 2 0 01-2 2H6a2 2 0 01-2-2V4z"/>
@@ -461,7 +461,7 @@
                             <Link :href="planEntryUrl(mod)"
                               title="Edit Forecast Months"
                               class="fv-action-btn w-8 h-8 rounded-lg"
-                              style="background:rgba(72,196,216,0.08); border:1px solid rgba(72,196,216,0.25); color:#48C4D8;">
+                              style="background:rgba(72,196,216,0.08); border:1px solid rgba(72,196,216,0.25); color:var(--zv-cyan, #48C4D8);">
                               <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                   d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"/>
@@ -471,7 +471,7 @@
                             <!-- Delete modified plan -->
                             <button @click="confirmDelete(mod)"
                               title="Delete Modified Plan"
-                              class="fv-action-btn fv-action-btn-danger w-8 h-8 rounded-lg">
+                              class="fv-w-delete fv-action-btn fv-action-btn-danger w-8 h-8 rounded-lg">
                               <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
                                   d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"/>
@@ -500,7 +500,7 @@
           <div class="flex items-center gap-3 mb-4">
             <div class="w-9 h-9 rounded-lg flex items-center justify-center flex-shrink-0"
               style="background:rgba(72,196,216,0.12); border:1px solid rgba(72,196,216,0.25);">
-              <svg class="w-4.5 h-4.5" style="color:#48C4D8;" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+              <svg class="w-4.5 h-4.5" style="color:var(--zv-cyan, #48C4D8);" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
               </svg>
             </div>
@@ -508,7 +508,7 @@
               <h3 class="text-base font-bold fv-text-primary">Create Modified Plan</h3>
               <p class="text-xs fv-text-muted mt-0.5">
                 Based on: <strong class="fv-text-primary">{{ createModifiedModal.masterName }}</strong>
-                · Stage: <strong style="color:#48C4D8;">{{ nextModifiedStageLabel }}</strong>
+                · Stage: <strong style="color:var(--zv-cyan, #48C4D8);">{{ nextModifiedStageLabel }}</strong>
               </p>
             </div>
           </div>
@@ -516,7 +516,7 @@
           <p class="text-xs fv-text-muted mb-4 leading-relaxed"
             style="background:rgba(72,196,216,0.05); border:1px solid rgba(72,196,216,0.15); border-radius:8px; padding:10px 12px;">
             The new plan will copy all forecasts from the previous stage.
-            <strong style="color:#48C4D8;">{{ lockedMonthsLabel }}</strong> will be locked using actuals.
+            <strong style="color:var(--zv-cyan, #48C4D8);">{{ lockedMonthsLabel }}</strong> will be locked using actuals.
             You can then edit the remaining open months.
           </p>
 
@@ -567,7 +567,7 @@
           </div>
 
           <div v-else-if="allocationStore.error" class="m-6 rounded-lg px-4 py-3 text-sm"
-            style="background:rgba(248,113,113,.12);color:#f87171;border:1px solid rgba(248,113,113,.35);">
+            style="background:rgba(248,113,113,.12);color:var(--zv-red, #f87171);border:1px solid rgba(248,113,113,.35);">
             {{ allocationStore.error }}
           </div>
 
@@ -640,7 +640,7 @@
             </div>
 
             <div v-if="allocationValidationError" class="rounded-lg px-4 py-3 text-xs"
-              style="background:rgba(248,113,113,.12);color:#f87171;border:1px solid rgba(248,113,113,.35);">
+              style="background:rgba(248,113,113,.12);color:var(--zv-red, #f87171);border:1px solid rgba(248,113,113,.35);">
               {{ allocationValidationError }}
             </div>
 
@@ -667,7 +667,7 @@
                       :value="allocation.percentage"
                       @input="setAllocationPercentage(index, $event.target.value)"
                       class="fv-input rounded-lg px-3 py-2 text-right text-xs w-28"
-                      :style="manualSumExceeds100 ? 'border-color:rgba(248,113,113,.7);color:#f87171;' : ''" />
+                      :style="manualSumExceeds100 ? 'border-color:rgba(248,113,113,.7);color:var(--zv-red, #f87171);' : ''" />
                     <span v-else class="inline-flex justify-end rounded-lg px-3 py-2 text-xs w-28"
                       style="background:rgba(255,255,255,.05);color:var(--fv-text-muted);border:1px solid var(--fv-border);">
                       {{ allocation.percentage.toFixed(2) }}
@@ -722,13 +722,13 @@
           <p class="text-xs fv-text-muted mb-2">Type <strong class="fv-text-primary">DELETE</strong> to confirm:</p>
           <input v-model="deleteModal.confirmation" type="text" placeholder="DELETE"
             class="fv-input w-full rounded-lg px-4 py-2.5 text-sm mb-4"
-            style="font-family:monospace; color:#f87171;" />
+            style="font-family:monospace; color:var(--zv-red, #f87171);" />
           <div class="flex justify-end gap-3">
             <button @click="deleteModal.show = false"
               class="fv-btn-secondary text-sm font-medium px-4 py-2 rounded-lg">Cancel</button>
             <button @click="executeDelete" :disabled="deleteModal.confirmation !== 'DELETE' || deleteModal.loading"
               class="text-sm font-semibold px-4 py-2 rounded-lg transition-all disabled:opacity-40"
-              style="background:rgba(239,68,68,0.15); border:1px solid rgba(239,68,68,0.35); color:#f87171;">
+              style="background:rgba(239,68,68,0.15); border:1px solid rgba(239,68,68,0.35); color:var(--zv-red, #f87171);">
               {{ deleteModal.loading ? 'Deleting…' : 'Delete Plan' }}
             </button>
           </div>
@@ -740,9 +740,15 @@
 
 <script setup>
 import { ref, computed, reactive, nextTick, watch } from 'vue'
-import { Head, Link, router } from '@inertiajs/vue3'
+import { Head, Link, router, usePage } from '@inertiajs/vue3'
 import AuthenticatedLayout from '@/Layouts/AuthenticatedLayout.vue'
 import { useAllocationStore } from '@/stores/allocations'
+
+// What this user's role may do with plans (null permissions = Company Admin: everything)
+const canDo = (action) => {
+  const p = usePage().props.auth?.permissions ?? null
+  return p === null || !!p?.plans?.[action]
+}
 
 const props = defineProps({
   company:   Object,
@@ -911,7 +917,9 @@ async function openAllocationOverview(plan) {
   allocationModal.plan = plan
   allocationModal.show = true
   allocationCellModal.show = false
-  await allocationStore.loadOverview(props.company.id, plan.id)
+  try {
+    await allocationStore.loadOverview(props.company.id, plan.id)
+  } catch (e) { /* the store keeps the message in allocationStore.error */ }
 }
 
 async function openAllocationCell(row, month) {
@@ -919,7 +927,10 @@ async function openAllocationCell(row, month) {
   allocationCellModal.month = month
   allocationCellModal.show = true
 
-  const cell = await allocationStore.loadCell(props.company.id, allocationModal.plan.id, row.id, month.month)
+  let cell
+  try {
+    cell = await allocationStore.loadCell(props.company.id, allocationModal.plan.id, row.id, month.month)
+  } catch (e) { return }
   allocationActualValue.value = Number(cell.actual_value || 0)
   allocationDraft.value = cell.allocations.map((allocation, index, arr) => ({
     ...allocation,
@@ -975,9 +986,9 @@ const allocationValidationError = computed(() => {
 })
 
 const allocationTotalColor = computed(() => {
-  if (allocationTotalPct.value > 100.01) return '#f87171'
-  if (Math.abs(allocationTotalPct.value - 100) <= 0.01) return '#34d399'
-  return '#fbbf24'
+  if (allocationTotalPct.value > 100.01) return 'var(--zv-red, #f87171)'
+  if (Math.abs(allocationTotalPct.value - 100) <= 0.01) return 'var(--zv-green, #34d399)'
+  return 'var(--zv-amber, #fbbf24)'
 })
 
 const allocationTotalStatus = computed(() => {
@@ -998,14 +1009,16 @@ function resetAllocationDraft() {
 async function saveAllocationCell() {
   if (allocationValidationError.value) return
 
-  await allocationStore.saveCell(props.company.id, allocationModal.plan.id, allocationCellModal.row.id, {
-    month: allocationCellModal.month.month,
-    allocations: allocationDraft.value.map(allocation => ({
-      business_unit_id: allocation.business_unit_id,
-      percentage: allocation.percentage,
-      is_auto_calculated: allocation.is_auto_calculated,
-    })),
-  })
+  try {
+    await allocationStore.saveCell(props.company.id, allocationModal.plan.id, allocationCellModal.row.id, {
+      month: allocationCellModal.month.month,
+      allocations: allocationDraft.value.map(allocation => ({
+        business_unit_id: allocation.business_unit_id,
+        percentage: allocation.percentage,
+        is_auto_calculated: allocation.is_auto_calculated,
+      })),
+    })
+  } catch (e) { return }                       // keep the window open; the store holds the message
   allocationCellModal.show = false
 }
 
@@ -1017,9 +1030,9 @@ function allocationStatusLabel(status) {
 }
 
 function allocationDotColor(status) {
-  if (status === 'full') return '#34d399'
-  if (status === 'partial') return '#fbbf24'
-  if (status === 'over') return '#f87171'
+  if (status === 'full') return 'var(--zv-green, #34d399)'
+  if (status === 'partial') return 'var(--zv-amber, #fbbf24)'
+  if (status === 'over') return 'var(--zv-red, #f87171)'
   return 'rgba(148,163,184,.8)'
 }
 
